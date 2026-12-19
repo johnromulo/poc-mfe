@@ -17,6 +17,7 @@ ou web) e na extensão "Draw.io Integration" do VS Code.
 | 9 · Times | [9. Times: apps, componentes e donos](#9-times-apps-componentes-e-donos) |
 | 10 · Hub | [10. Hub: os times publicam no próprio ambiente](#10-hub-os-times-publicam-no-próprio-ambiente) |
 | 11 · API mock | [11. Dados por API (mock): SSR e browser](#11-dados-por-api-mock-ssr-e-browser) |
+| 12 · Comandos | [README: Tudo com um comando](../README.md#tudo-com-um-comando) |
 
 ---
 
