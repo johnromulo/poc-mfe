@@ -43,6 +43,11 @@ teams/
     components/cart-badge/       minicart do header (usado também no app de produto)
   marketing/                 TIME DE MARKETING · só publica componentes
     components/promo-banner/     banner (island sem JS)
+  pedidos/                   TIME DE PEDIDOS (novo, FORA do cadastro do hub de propósito) · contratos orders.*
+    apps/shell-pedidos/      micro front-end Meus pedidos (:3002, /pedidos)
+    components/order-tracker/    rastreio; dono do dado de pedidos (orders.tracking@1, orders.history@1)
+    components/buy-again/        compre de novo: histórico + product-card do produto por <Remote>
+    README.md                roteiro da apresentação: cadastrar o time e ver os componentes aparecerem
 design/  docs/               design (Huashu) e arquitetura (diagrama + texto)
 ```
 
@@ -66,7 +71,8 @@ design/  docs/               design (Huashu) e arquitetura (diagrama + texto)
 O `platform/registry` não recebe upload nem compila código de time. Ele é um **hub**:
 
 1. **Cadastro uma vez só** (`pnpm --filter component-registry hub:register <time>`): URL do ambiente do time,
-   chave **pública** do time, contratos e eventos dele → `hub/teams.json`.
+   chave **pública** do time, contratos e eventos dele → `hub/teams.json`. O hub relê o cadastro sozinho (em até
+   2 s), sem reiniciar. Roteiro com um time novo: [`teams/pedidos/README.md`](teams/pedidos/README.md).
 2. **O time publica no ambiente dele**, pela pipeline dele (`team:publish <time>`): compila, assina o manifesto do
    time com a **chave do time** e grava na CDN/servidor do time. Antes de gravar, pergunta ao hub
    (`POST /validate`): versão imutável, dono do nome, contrato e evento, faixas e **ciclo no grafo de todos os
@@ -293,7 +299,7 @@ for d in platform/registry teams/produto/apps/shell-home teams/checkout/apps/she
 
 ```bash
 pnpm install
-pnpm dev             # hub (:4001), ambientes dos times (:4011 produto, :4021 checkout, :4031 marketing), home (:3000) e checkout (:3001)
+pnpm dev             # hub (:4001), ambientes dos times (:4011 produto, :4021 checkout, :4031 marketing, :4041 pedidos), apps (:3000 home, :3001 checkout, :3002 pedidos)
 pnpm typecheck       # tsc em todos os pacotes (Turborepo)
 ```
 
@@ -303,7 +309,7 @@ O `next build` da Home **pré-renderiza** os componentes remotos cacheados (PPR)
 precisa estar no ar durante o build:
 
 ```bash
-pnpm start:registry      # terminal 1: publicação de cada time + ambientes dos times (:4011/:4021/:4031) + hub (:4001)
+pnpm start:registry      # terminal 1: publicação de cada time + ambientes dos times (:4011/:4021/:4031/:4041) + hub (:4001)
 pnpm build               # terminal 2: chaves, componentes, next build das duas zonas
 pnpm start:apps          # terminal 2: next start (:3000 e :3001)
 ```

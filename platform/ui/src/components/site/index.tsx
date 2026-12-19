@@ -5,7 +5,7 @@ import { buttonVariants } from "../ui/button.js";
 import { Badge } from "../ui/badge.js";
 
 /** página atual; "admin" = telas do motor (nenhum item do menu fica marcado) */
-export type Zone = "home" | "lab" | "checkout" | "admin";
+export type Zone = "home" | "lab" | "checkout" | "pedidos" | "admin";
 
 /** Container das zonas (o Raio-X usa `.host-wrap` para achar a margem do conteúdo). */
 export function Wrap({ className, children }: { className?: string; children: ReactNode }) {
@@ -28,7 +28,7 @@ function BrandMark() {
   );
 }
 
-const ZONE_LABEL: Record<Exclude<Zone, "admin">, string> = { home: "shell-home", lab: "shell-home", checkout: "shell-checkout" };
+const ZONE_LABEL: Record<Exclude<Zone, "admin">, string> = { home: "shell-home", lab: "shell-home", checkout: "shell-checkout", pedidos: "shell-pedidos" };
 
 function NavLink({ href, current, className, children }: { href: string; current: boolean; className?: string; children: ReactNode }) {
   return (
@@ -74,6 +74,11 @@ export function SiteHeader({ zone, cart, host }: { zone: Zone; cart: ReactNode; 
             <li>
               <NavLink href="/lab" current={zone === "lab"}>
                 Laboratório
+              </NavLink>
+            </li>
+            <li className="hidden sm:block">
+              <NavLink href="/pedidos" current={zone === "pedidos"}>
+                Meus pedidos
               </NavLink>
             </li>
             <li className="ml-1 md:ml-2">{cart}</li>

@@ -9,7 +9,7 @@
 //   - GET /teams: estado de cada time (última sincronização, recusas)
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { createHash, createPrivateKey, createPublicKey, sign, verify, type KeyObject } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { Readable } from "node:stream";
 import { fileURLToPath } from "node:url";
@@ -26,7 +26,7 @@ const REG_FILE = path.join(root, "hub", "teams.json");
 const HUB_DIR = path.join(root, "storage", "hub");
 const CACHE_DIR = path.join(HUB_DIR, "cache");
 const MEDIA_DIR = path.join(root, "media");
-const WEBHOOKS = (process.env.REGISTRY_WEBHOOKS ?? "http://localhost:3000/api/remote-revalidate").split(",").filter(Boolean);
+const WEBHOOKS = (process.env.REGISTRY_WEBHOOKS ?? "http://localhost:3000/api/remote-revalidate").split(",").map((u) => u.trim()).filter(Boolean);
 const DEFAULT_SHARED = { react: "^19.0.0", "react/jsx-runtime": "^19.0.0" };
 
 /** Cadastro de um time no hub (feito uma vez: hub-register). */
@@ -62,23 +62,48 @@ const hubKey: KeyObject = (() => {
   throw new Error("sem chave do hub: copie platform/registry/.env.example para .env");
 })();
 
-const registrations: Record<string, Registration> = existsSync(REG_FILE)
-  ? (JSON.parse(readFileSync(REG_FILE, "utf8")) as Record<string, Registration>)
-  : {};
-const teamKeys = new Map(
-  Object.values(registrations).map((r) => [r.name, createPublicKey({ key: Buffer.from(r.publicKey, "base64"), format: "der", type: "spki" })]),
-);
+let registrations: Record<string, Registration> = {};
+const teamKeys = new Map<string, KeyObject>();
+const teams = new Map<string, TeamState>();
 mkdirSync(path.join(HUB_DIR, "teams"), { recursive: true });
 const indexFile = path.join(HUB_DIR, "index.json");
 const hubIndex: HubIndex = existsSync(indexFile) ? (JSON.parse(readFileSync(indexFile, "utf8")) as HubIndex) : { owners: {}, seen: {} };
-const teams = new Map<string, TeamState>(
-  Object.keys(registrations).map((name) => {
+let regMtime = -1;
+
+/**
+ * Lê o cadastro (hub/teams.json) quando ele muda — sem reiniciar o hub. Time novo entra e é
+ * sincronizado; time removido sai do manifesto global. (Em produção: cadastro por API + banco.)
+ */
+function loadRegistrations(): { added: string[]; removed: string[] } {
+  const mtime = existsSync(REG_FILE) ? statSync(REG_FILE).mtimeMs : 0;
+  if (mtime === regMtime) return { added: [], removed: [] };
+  regMtime = mtime;
+  const next = mtime ? (JSON.parse(readFileSync(REG_FILE, "utf8")) as Record<string, Registration>) : {};
+  const added = Object.keys(next).filter((n) => !teams.has(n));
+  const removed = [...teams.keys()].filter((n) => !next[n]);
+  registrations = next;
+  teamKeys.clear();
+  for (const r of Object.values(next)) teamKeys.set(r.name, createPublicKey({ key: Buffer.from(r.publicKey, "base64"), format: "der", type: "spki" }));
+  for (const n of removed) teams.delete(n);
+  for (const n of added) {
     // último manifesto aceito sobrevive a reinício do hub (e a time fora do ar)
-    const saved = path.join(HUB_DIR, "teams", `${name}.json`);
+    const saved = path.join(HUB_DIR, "teams", `${n}.json`);
     const manifest = existsSync(saved) ? (JSON.parse(readFileSync(saved, "utf8")) as Manifest) : null;
-    return [name, { manifest, etag: null, lastSync: null, lastError: null, inflight: null }];
-  }),
-);
+    teams.set(n, { manifest, etag: null, lastSync: null, lastError: null, inflight: null });
+  }
+  return { added, removed };
+}
+loadRegistrations();
+
+/** Checa o cadastro; se mudou, sincroniza quem entrou e refaz o manifesto global. */
+async function refreshRegistrations() {
+  const { added, removed } = loadRegistrations();
+  if (!added.length && !removed.length) return;
+  if (added.length) log(`cadastro: time(s) novo(s) ${added.join(", ")} — sincronizando`);
+  if (removed.length) log(`cadastro: time(s) removido(s) ${removed.join(", ")} — componentes saem do manifesto global`);
+  await Promise.all(added.map(sync));
+  await rebuildGlobal();
+}
 
 /** caminho público no hub → URL original no ambiente do time (só o que está em manifesto aceito) */
 let allowed = new Map<string, string>();
@@ -372,6 +397,7 @@ createServer(async (req, res) => {
     }
     if (req.method === "GET" && pathname.startsWith("/t/")) return serveArtifact(res, pathname);
     if (req.method === "POST" && /^\/t\/[a-z0-9-]+\/(rsc|data)\//.test(pathname)) return proxyToTeam(req, res, pathname);
+    if (req.method === "POST") await refreshRegistrations();
     if (req.method === "POST" && pathname === "/validate") {
       // o CI do time pergunta ANTES de publicar: o catálogo global continua válido com esta versão?
       const { team, body } = await teamRequest(req);
@@ -402,4 +428,5 @@ createServer(async (req, res) => {
     await new Promise((r) => setTimeout(r, 1000));
   }
   setInterval(() => void Promise.all(Object.keys(registrations).map(sync)), POLL_MS).unref();
+  setInterval(() => void refreshRegistrations(), 2_000).unref();
 });

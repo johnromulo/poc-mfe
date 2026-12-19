@@ -88,6 +88,21 @@
       "dependsOn": [
         "build"
       ]
+    },
+    "shell-pedidos#build": {
+      "dependsOn": [
+        "^build",
+        "component-registry#build"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        ".env",
+        ".env.local"
+      ],
+      "outputs": [
+        ".next/**",
+        "!.next/cache/**"
+      ]
     }
   }
 }

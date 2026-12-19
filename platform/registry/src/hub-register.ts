@@ -43,4 +43,4 @@ all[TEAM] = {
 mkdirSync(path.dirname(file), { recursive: true });
 writeFileSync(file, JSON.stringify(Object.fromEntries(Object.entries(all).sort()), null, 2) + "\n");
 console.log(`[hub] time ${TEAM} ${before ? "atualizado" : "cadastrado"}: ${url} · contratos ${JSON.stringify(teamJson.contracts ?? [])} · eventos ${JSON.stringify(teamJson.events ?? [])}`);
-console.log("[hub] reinicie o hub para carregar o cadastro");
+console.log("[hub] o hub carrega o cadastro sozinho em até 2 s (não precisa reiniciar)");

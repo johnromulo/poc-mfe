@@ -584,6 +584,11 @@ async function askHub(route: string, body: Record<string, unknown>, key: KeyObje
     return;
   }
   const out = (await res.json().catch(() => ({}))) as { ok?: boolean; errors?: string[] };
+  if (res.status === 404 && (out.errors ?? []).some((e) => e.includes("não está cadastrado"))) {
+    // o time pode publicar no ambiente dele antes do cadastro; os apps só veem depois
+    console.warn(`[${TEAM}] time ainda NÃO cadastrado no hub: publicado no ambiente do time, mas os apps só veem depois de \`hub:register ${TEAM}\``);
+    return;
+  }
   if (!res.ok || out.ok === false) {
     const msg = `hub recusou (${route}): ${(out.errors ?? [`HTTP ${res.status}`]).join(" | ")}`;
     if (strict) throw new Error(msg);

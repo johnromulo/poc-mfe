@@ -408,6 +408,7 @@ daquele time. Fora dos times ficam o SDK (motor do runtime) e a plataforma (regi
 | **produto** | `shell-home` (Home, Laboratório) | `product-card`, `product-shelf`, `recommendations` | contratos `catalog.*` (ex.: `catalog.recommendations@1`) |
 | **checkout** | `shell-checkout` (Checkout) | `cart-summary`, `cart-badge` (minicart) | contratos `cart.*`, evento `cart.change` |
 | **marketing** | — | `promo-banner` | — |
+| **pedidos** (novo, fora do cadastro) | `shell-pedidos` (Meus pedidos) | `order-tracker`, `buy-again` | contratos `orders.*` (`orders.tracking@1`, `orders.history@1`) |
 
 Uso entre times (todo em runtime, cada app escolhe a versão na tela dele):
 - o **Checkout** mostra "Recomendados para você": componente, regra e dados do **time de produto**;
@@ -473,4 +474,13 @@ Garantias:
 Na POC cada "ambiente de time" é um processo (`team-server --team <time>`) servindo `storage/teams/<time>`; na
 empresa é a CDN e o serviço de cada time. Testado: `recommendations` 1.1.0 publicado pelo time de produto chegou à
 Home e ao Checkout sem deploy dos apps; `product-card` com ciclo foi recusado no `/validate`, antes do deploy.
+
+### Time novo: o fluxo de entrar no ecossistema
+
+O time **pedidos** mostra o caminho de um time que chega: ele já tem micro front-end e componentes publicados no
+próprio ambiente (`:4041`), mas fica **fora do cadastro** até a plataforma cadastrá-lo. Antes do cadastro, o app
+Meus pedidos mostra os componentes dos outros times e cai no fallback nos dele; o CI do time avisa que publicou
+sem cadastro. Depois de `hub:register pedidos`, o hub relê o cadastro (sem reiniciar), puxa, valida, assina o
+manifesto global e avisa os três apps: um reload e os componentes aparecem. Roteiro passo a passo em
+[`teams/pedidos/README.md`](../teams/pedidos/README.md).
 

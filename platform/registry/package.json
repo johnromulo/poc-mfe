@@ -13,8 +13,8 @@
     "team:server": "node --conditions=react-server dist/team-server.js --team",
     "hub": "node --env-file-if-exists=.env dist/hub.js",
     "hub:register": "node dist/hub-register.js --team",
-    "start": "for t in produto checkout marketing; do NODE_ENV=production node --conditions=react-server dist/team-server.js --team $t & done; node --env-file-if-exists=.env dist/hub.js & wait",
-    "dev": "pnpm compile && (for t in produto checkout marketing; do node --conditions=react-server dist/team-server.js --team $t & done; node --env-file-if-exists=.env dist/hub.js & node dist/team-publish.js --all --watch & wait)"
+    "start": "for t in produto checkout marketing pedidos; do NODE_ENV=production node --conditions=react-server dist/team-server.js --team $t & done; node --env-file-if-exists=.env dist/hub.js & wait",
+    "dev": "pnpm compile && (for t in produto checkout marketing pedidos; do node --conditions=react-server dist/team-server.js --team $t & done; node --env-file-if-exists=.env dist/hub.js & node dist/team-publish.js --all --watch & wait)"
   },
   "dependencies": {
     "react": "19.3.1",
@@ -22,14 +22,16 @@
     "react-server-dom-webpack": "19.3.1"
   },
   "devDependencies": {
+    "@checkout/cart-badge": "workspace:*",
+    "@checkout/cart-summary": "workspace:*",
+    "@marketing/promo-banner": "workspace:*",
+    "@pedidos/buy-again": "workspace:*",
+    "@pedidos/order-tracker": "workspace:*",
     "@poc/commerce": "workspace:*",
     "@poc/remote-runtime": "workspace:*",
     "@poc/ui": "workspace:*",
-    "@checkout/cart-badge": "workspace:*",
-    "@checkout/cart-summary": "workspace:*",
     "@produto/product-card": "workspace:*",
     "@produto/product-shelf": "workspace:*",
-    "@marketing/promo-banner": "workspace:*",
     "@produto/recommendations": "workspace:*",
     "@tailwindcss/cli": "^4.3.5",
     "@types/node": "^24",

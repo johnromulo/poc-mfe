@@ -1,0 +1,6 @@
+/* Tema shadcn + chrome do host vêm do design system. O CSS dos componentes remotos
+   NÃO passa por aqui: chega em runtime, publicado pelo registry. */
+@import "@poc/ui/globals.css";
+
+/* classes usadas nas páginas desta zona */
+@source "./";

@@ -1,0 +1,6 @@
+{
+  "name": "pedidos",
+  "description": "Time de pedidos (pós-venda): rastreio, histórico e compre de novo. Dono do micro front-end Meus pedidos.",
+  "contracts": ["orders"],
+  "events": []
+}

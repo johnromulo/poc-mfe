@@ -8,8 +8,9 @@
     "keys": "turbo keys --filter=component-registry",
     "build:components": "turbo build --filter=component-registry",
     "start:registry": "turbo start --filter=component-registry",
-    "start:apps": "turbo start --filter=shell-home --filter=shell-checkout",
-    "test": "turbo test"
+    "start:apps": "turbo start --filter=shell-home --filter=shell-checkout --filter=shell-pedidos",
+    "test": "turbo test",
+    "dev:pedidos": "pnpm --filter shell-pedidos dev"
   },
   "engines": {
     "node": ">=24"
