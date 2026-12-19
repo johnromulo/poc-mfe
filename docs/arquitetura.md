@@ -18,6 +18,7 @@ ou web) e na extensão "Draw.io Integration" do VS Code.
 | 10 · Hub | [10. Hub: os times publicam no próprio ambiente](#10-hub-os-times-publicam-no-próprio-ambiente) |
 | 11 · API mock | [11. Dados por API (mock): SSR e browser](#11-dados-por-api-mock-ssr-e-browser) |
 | 12 · Comandos | [README: Tudo com um comando](../README.md#tudo-com-um-comando) |
+| 13 · Esqueleto | [Esqueleto de carregamento do próprio componente](#esqueleto-de-carregamento-do-próprio-componente-sem-cls) |
 
 ---
 
