@@ -1,21 +1,58 @@
 {
   "name": "@poc/remote-next",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
-  "description": "Integração Next.js do motor de componentes remotos (RemoteComponent, ilha client, config)",
+  "description": "Integração Next.js do motor de componentes remotos (RemoteComponent, ilha, config, tela de versões)",
   "exports": {
-    ".": "./src/index.ts",
-    "./config": "./src/config.mjs",
-    "./cart": "./src/cart.ts",
-    "./cached": "./src/cached.tsx"
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./config": {
+      "types": "./dist/config.d.ts",
+      "default": "./dist/config.js"
+    },
+    "./cart": {
+      "types": "./dist/cart.d.ts",
+      "default": "./dist/cart.js"
+    },
+    "./cached": {
+      "types": "./dist/cached.d.ts",
+      "default": "./dist/cached.js"
+    },
+    "./versions": {
+      "types": "./dist/versions/index.d.ts",
+      "default": "./dist/versions/index.js"
+    }
   },
   "dependencies": {
     "@poc/remote-runtime": "workspace:*",
-    "server-only": "^0.0.1"
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "server-only": "^0.0.1",
+    "tailwind-merge": "^3.7.3"
   },
   "peerDependencies": {
     "next": ">=15",
     "react": "^19",
     "react-dom": "^19"
+  },
+  "type": "module",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.json",
+    "dev": "tsc -p tsconfig.json --watch --preserveWatchOutput",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^24",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "typescript": "^5"
   }
 }

@@ -1,23 +1,45 @@
 {
   "name": "@poc/remote-runtime",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
+  "description": "Motor de componentes remotos: manifesto assinado, versões por host, SRI, vm com shared scope, Flight",
   "type": "module",
+  "files": ["dist"],
   "exports": {
     "./server": {
-      "types": "./src/server.d.ts",
-      "default": "./src/server.js"
+      "types": "./dist/server.d.ts",
+      "default": "./dist/server.js"
     },
     "./client": {
-      "types": "./src/client.d.ts",
-      "default": "./src/client.js"
+      "types": "./dist/client.d.ts",
+      "default": "./dist/client.js"
+    },
+    "./manifest": {
+      "types": "./dist/manifest.d.ts",
+      "default": "./dist/manifest.js"
     }
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.json",
+    "dev": "tsc -p tsconfig.json --watch --preserveWatchOutput",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "peerDependencies": {
     "react": "^19",
     "react-dom": "^19"
   },
   "dependencies": {
-    "react-server-dom-webpack": "19.3.1"
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "react-server-dom-webpack": "19.3.1",
+    "tailwind-merge": "^3.7.3"
+  },
+  "devDependencies": {
+    "@types/node": "^24",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "typescript": "^5"
   }
 }

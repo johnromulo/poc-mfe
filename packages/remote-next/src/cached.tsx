@@ -1,7 +1,7 @@
 // Entrypoint separado: `use cache` só compila em apps com `cacheComponents: true`.
 // Micro front-ends sem Cache Components importam apenas "@poc/remote-next".
 import { cacheLife, cacheTag } from "next/cache";
-import { renderRemote, type RemoteProps } from "./RemoteComponent";
+import { renderRemote, type RemoteProps } from "./RemoteComponent.js";
 
 type CacheProfile = "seconds" | "minutes" | "hours" | "days" | "weeks" | "max";
 

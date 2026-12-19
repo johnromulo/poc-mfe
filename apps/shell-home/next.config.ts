@@ -7,7 +7,7 @@ const CHECKOUT_URL = process.env.CHECKOUT_ZONE_URL ?? "http://localhost:3001";
 // O checkout NÃO liga — cada micro front-end escolhe seu modelo de renderização.
 export default withRemoteComponents({
   cacheComponents: true,
-  transpilePackages: ["@poc/vitrine-ui"],
+  transpilePackages: ["@poc/ui"],
   partialPrefetching: true,
   async rewrites() {
     return [

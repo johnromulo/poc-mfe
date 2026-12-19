@@ -1,19 +1,20 @@
 "use client";
 
 import * as React from "react";
-import * as JSXRuntime from "react/jsx-runtime";
 import { hydrateRoot, type Root } from "react-dom/client";
-import { loadClientComponent, provideSharedScope, scheduleHydration } from "@poc/remote-runtime/client";
+import { loadClientComponent, scheduleHydration } from "@poc/remote-runtime/client";
 import type { Artifact, HydrateMode } from "@poc/remote-runtime/server";
+import { provideHostSharedScope } from "./shared.js";
 
-// O host compartilha SUA instância de React com os componentes remotos (singleton).
+// O host compartilha SUA instância de React (e a base do shadcn) com os remotos (singleton).
 if (typeof window !== "undefined") {
-  provideSharedScope({ react: React, "react/jsx-runtime": JSXRuntime });
+  provideHostSharedScope();
 }
 
 type Props = {
   name: string;
   version: string;
+  latest: string;
   html: string;
   hydrate: HydrateMode;
   client: Artifact | null;
@@ -24,7 +25,7 @@ type Props = {
   cached?: boolean;
 };
 
-export function RemoteIsland({ name, version, html, hydrate, client, props, allowedOrigins, origin, renderMs, cached }: Props) {
+export function RemoteIsland({ name, version, latest, html, hydrate, client, props, allowedOrigins, origin, renderMs, cached }: Props) {
   const ref = React.useRef<HTMLDivElement>(null);
   const [status, setStatus] = React.useState<"ssr" | "hydrated" | "error">("ssr");
 
@@ -67,6 +68,7 @@ export function RemoteIsland({ name, version, html, hydrate, client, props, allo
       className="rt-boundary"
       data-remote-name={name}
       data-remote-version={version}
+      data-remote-latest={latest}
       data-remote-kind="island"
       data-remote-hydrate={hydrate || "nenhuma"}
       data-remote-origin={origin}

@@ -4,4 +4,5 @@ packages:
   - "remotes/*"
 
 allowBuilds:
+  '@parcel/watcher': false
   esbuild: true

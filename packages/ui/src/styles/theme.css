@@ -1,0 +1,62 @@
+/* Mapeamento do tema shadcn para o Tailwind v4. Importado pelo host (globals.css)
+   E pelo build de CSS de cada componente remoto no registry — por isso não define
+   valores, só referencia as variáveis que o host define em tokens.css. */
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-stage: var(--stage);
+  --color-faint: var(--faint);
+  --color-warning: var(--warning);
+  --color-signal: var(--signal);
+  --color-signal-ink: var(--signal-ink);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  /* faces self-hosted pelo host (next/font) */
+  --font-sans: var(--font-instrument), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-bricolage), var(--font-instrument), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, "SF Mono", monospace;
+}
+
+@theme {
+  --ease-signal: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --animate-bump: bump 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
+  --animate-shimmer: shimmer 1.4s linear infinite;
+  @keyframes bump {
+    35% { transform: scale(1.35); }
+  }
+  @keyframes shimmer {
+    to { background-position: -150% 0; }
+  }
+}
+
+/* pedestal de luz sob as fotos de produto */
+@utility bg-pedestal {
+  background: radial-gradient(60% 55% at 50% 100%, rgba(255, 244, 222, 0.16), rgba(255, 244, 222, 0) 70%),
+    var(--stage);
+}
+@utility bg-shimmer {
+  background: linear-gradient(100deg, var(--card) 40%, var(--secondary) 50%, var(--card) 60%) 0 0 / 300% 100%;
+}

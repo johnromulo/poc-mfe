@@ -3,7 +3,6 @@ node_modules
 dist
 keys
 .env.local
-dist-rsc
 *.tsbuildinfo
 .DS_Store
 .turbo
@@ -15,3 +14,9 @@ dist-rsc
 
 # huashu-design: estado local do skill (ledger/aprendizados)
 .huashu-design
+.tw
+
+# registry: artefatos publicados e índice de versões (estado do servidor, não código)
+apps/component-registry/storage
+# escolha de versão de cada micro front-end (store em arquivo do motor)
+.remote

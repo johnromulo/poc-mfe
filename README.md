@@ -5,13 +5,31 @@ publicados em runtime** por um registry separado. Publicar um componente novo (c
 **não exige rebuild nem deploy dos micro front-ends**.
 
 A loja de demonstração é a **Vitrine Viva**, com design feito pelo método
-[Huashu Design](https://github.com/alchaincyf/huashu-design) (ver [Design](#design)).
+[Huashu Design](https://github.com/alchaincyf/huashu-design) e implementado com **shadcn/ui**
+(Tailwind v4), tanto no host quanto nos microcomponentes remotos (ver [Design](#design)).
 
-## Monorepo (pnpm + Turborepo)
+> **Arquitetura**: diagrama em [`docs/arquitetura.drawio`](docs/arquitetura.drawio) (6 páginas, do macro ao micro) e
+> explicação em [`docs/arquitetura.md`](docs/arquitetura.md).
+
+## Monorepo só para organizar a POC
+
+Aqui tudo mora num repositório só (pnpm + Turborepo) para facilitar a apresentação. Na empresa,
+cada parte vai para um repositório independente:
+
+| Repositório | Conteúdo | Como os outros usam |
+|---|---|---|
+| motor | `packages/remote-runtime` + `packages/remote-next` | libs no npm interno |
+| componentes | `remotes/*`, `packages/ui`, `packages/commerce` e o `component-registry` | em **runtime**: manifesto assinado + CDN |
+| um por micro front-end | `apps/shell-home`, `apps/shell-checkout` | dependem só das libs do motor e do design system |
+
+Nada aqui depende do Turborepo para funcionar: a ligação entre micro front-ends e componentes é
+toda em runtime (URL do registry + chave pública). O Turbo só ordena os builds locais.
 
 ```
 apps/
-  component-registry/   # time dono dos componentes: descobre remotes/, compila, assina, serve (:4001) e roda RSC (:4002)
+  component-registry/   # publica os componentes: compila, assina, serve (:4001) e roda RSC (:4002)
+    src/                # TypeScript: publish.ts, server.ts, rsc-server.ts, keygen.ts → dist/
+    storage/            # estado do registry (fora do git): artefatos públicos, código RSC e index.json com TODAS as versões
     media/              # fotos do catálogo, servidas pela CDN do registry (/media)
   shell-home/           # micro front-end Next 16: Home e Laboratório, zona raiz (:3000)
   shell-checkout/       # micro front-end Next 16: Checkout, basePath /checkout (:3001)
@@ -21,13 +39,17 @@ remotes/                # MICROCOMPONENTES: um pacote por componente, publicados
   cart-badge/           # island, hidrata em idle
   cart-summary/         # island, hidrata na hora (checkout)
   product-shelf/        # rsc: Server Component executado no registry
-packages/
-  remote-runtime/       # o motor, agnóstico de framework: loader SSR (Node) + loader client
-  remote-next/          # integração Next: <RemoteComponent>, <CachedRemoteComponent>, RemoteClient, webhook, config
+packages/               # bibliotecas: TypeScript em src/, compiladas com tsc para dist/ (é o que se publica)
+  remote-runtime/       # o MOTOR, agnóstico de framework: manifesto, versões, loader SSR (Node) e client, Flight
+  remote-next/          # integração Next: <RemoteComponent>, <CachedRemoteComponent>, webhook, config, tela de versões
   commerce/             # domínio compartilhado pelos remotes: carrinho em cookie, eventos, preço, URL das fotos
-  vitrine-ui/           # design system do HOST: tokens --vv-*, cabeçalho, fontes e o Raio-X
+  ui/                   # design system: shadcn/ui (new-york, Tailwind v4), tema "Sinal ao vivo", chrome dos shells e Raio-X
 design/                 # entregáveis do Huashu: spec, 6 direções, 3 rascunhos, direção aprovada, créditos das fotos
 ```
+
+Todo o código é TypeScript e vira JavaScript no build (`tsc` nas libs e no registry, esbuild nos
+componentes, `next build` nos apps). As únicas exceções são os `postcss.config.mjs` dos apps, formato
+que a integração do Tailwind com o Next espera.
 
 Cada pacote em `remotes/` declara no `package.json` como é publicado:
 
@@ -36,8 +58,8 @@ Cada pacote em `remotes/` declara no `package.json` como é publicado:
   "name": "@remotes/product-card",
   "version": "1.3.0",           // vira a versão no manifesto assinado
   "main": "src/index.tsx",
-  "style": "src/styles.css",    // CSS publicado como artefato próprio (hash + SRI)
-  "mfe": { "kind": "island", "hydrate": "visible" }
+  "mfe": { "kind": "island", "hydrate": "visible" },
+  "dependencies": { "@poc/ui": "workspace:*" }   // Button, Card, Badge... do shadcn
 }
 ```
 
@@ -108,7 +130,7 @@ export default withRemoteComponents({ basePath: "/minha-zona" });
 ## Design
 
 Feito com o skill **huashu-design** (instalado por projeto em `.claude/skills/`, registrado em
-`skills-lock.json`, mesmo padrão dos outros monorepos do time). O método obriga a mostrar 3 direções
+`skills-lock.json`; a pasta do skill fica fora do Git). O método obriga a mostrar 3 direções
 antes de implementar:
 
 1. `design/spec.md`: o que a página precisa comunicar (loja real + "o que veio em runtime").
@@ -116,23 +138,89 @@ antes de implementar:
    (capturas em `design-demos/shots/`, rodadas de polimento em `polish-log.md`).
 3. `design/direction-approved.md`: a escolha (**Dir-1 · Sinal ao vivo**) e as premissas da implementação.
 
-Na implementação:
+Na implementação, com **shadcn/ui** (estilo new-york, Tailwind v4, ícones lucide), em `packages/ui`.
+Os componentes são os oficiais do shadcn; as personalizações da direção (botão em pílula, tamanhos com
+44 px de área de toque, variantes `warning`/`muted` do Badge) estão comentadas no próprio arquivo.
 
-- **Tokens são do host** (`packages/vitrine-ui/src/tokens.css`). O CSS de cada remote usa só classes
-  `.vv-<componente>__*` e consome `var(--vv-*)`: o host muda a marca, o componente acompanha.
-- **O estilo também é runtime**: o registry publica `styles.css` de cada remote como artefato imutável
-  (`/c/<nome>/<versão>-<hash>.css`) com SRI no manifesto assinado. O host renderiza
-  `<link rel="stylesheet" precedence="remote" integrity>`; o React 19 sobe para o `<head>`, deduplica e
-  só revela o conteúdo depois que a folha carregou (sem FOUC, inclusive em streaming). Um RSC leva também
-  o CSS dos componentes de cliente que ele referencia (`clientRefs`).
-- **Fotos na CDN do registry** (`/media`); nos props vai só a chave (`image: "tenis-runner.jpg"`). A URL
-  pública é injetada nos bundles no momento da publicação.
+- **O tema do shadcn é o contrato host ↔ remotos.** Só o host define os valores (`tokens.css`:
+  `--background`, `--primary`, `--card`... com a paleta da Dir-1, mais `--stage`, `--faint`, `--warning`
+  e `--signal`, o verde que significa "chegou em runtime"). `theme.css` só mapeia as variáveis para o Tailwind e é usado pelos dois lados.
+- **Os remotes usam os componentes do shadcn** (`Button`, `Card`, `Badge`, `Skeleton`) e classes Tailwind.
+- **O CSS de cada remote é gerado na publicação.** O registry roda o Tailwind só sobre os arquivos que
+  entraram no bundle daquele componente (metafile do esbuild): sem preflight, só os utilitários usados
+  (~2–3 KB gzip). Vira artefato imutável (`/c/<nome>/<versão>-<hash>.css`) com SRI no manifesto
+  assinado. O host renderiza `<link rel="stylesheet" precedence="remote" integrity>`; o React 19 sobe para
+  o `<head>`, deduplica e só revela o conteúdo depois que a folha carregou (sem FOUC, inclusive em
+  streaming). Um RSC leva também o CSS dos componentes de cliente que referencia (`clientRefs`).
+- **Isolamento de CSS com `@scope`.** Host e remotes usam os mesmos nomes de classe; sem isolamento, o
+  `.grid-cols-2` de um remote carregado depois venceria o `xl:grid-cols-4` do host (aconteceu na
+  migração). Cada remote embrulha a saída em `<div data-remote-root="<nome>" style="display:contents">`
+  e o registry gera o CSS dentro de `@scope ([data-remote-root="<nome>"]) to ([data-remote-root])`:
+  vale só dentro do componente, para na raiz de outro remote aninhado (o card dentro da vitrine RSC) e,
+  pela proximidade de escopo, vence as regras globais do host nos próprios elementos.
+- **Shared scope inclui a base do shadcn**: `clsx`, `tailwind-merge` e `class-variance-authority` vêm
+  do host (singleton, como o React). O que sobra em cada bundle é o `Slot` do Radix, as variantes do
+  componente e os ícones usados.
+- **Fotos na CDN do registry** (`/media`); nos props vai só a chave (`image: "tenis-runner.jpg"`).
 - **Fontes** (Bricolage Grotesque, Instrument Sans, JetBrains Mono) via `next/font`, self-hosted.
-- **Raio-X** (botão no canto ou tecla **X**, ou `#xray` na URL): o host lê os atributos `data-remote-*`
+- **Raio-X** (botão no canto, tecla **X** ou `#xray` na URL): o host lê os atributos `data-remote-*`
   que o motor grava em cada fronteira e desenha nome@versão, tipo, estratégia de hidratação, tempo de
   render, status (`ssr → hydrated`, `streamed (Flight)`, `erro → fallback`) e a origem (`:4001`/`:4002`),
   com uma linha de sinal ligando cada componente ao servidor de onde veio.
 - Fotos: Wikimedia Commons, autores e licenças em `design/assets/CREDITS.md`.
+
+## Versões dos componentes
+
+Cada componente publicado guarda **todas** as versões. Uma versão publicada é imutável: os arquivos
+têm versão e hash no nome (`/c/promo-banner/1.3.0-<hash>.css`) e o registry **recusa** publicar de novo
+a mesma versão com outro conteúdo (o erro diz qual artefato mudou e pede para subir a versão). Por isso
+publicar a 1.3.0 não mexe em quem está na 1.2.0.
+
+O manifesto assinado lista, por componente, `latest` e todas as `versions`. Cada micro front-end
+escolhe a sua:
+
+- **Sempre a mais recente** (padrão): versão nova entra sozinha, sem deploy (o webhook do registry
+  invalida o cache).
+- **Fixar numa versão**: o app fica nela até alguém trocar. Saiu uma versão mais nova → a tela e o
+  Raio-X mostram a **divergência** ("usa 1.2.0, já existe 1.3.0").
+
+A escolha é feita numa tela que o **motor** fornece. O app só cria a rota:
+
+```tsx
+// app/config/components/page.tsx
+import { createVersionsPage } from "@poc/remote-next/versions";
+export { versionsMetadata as metadata } from "@poc/remote-next/versions";
+export default createVersionsPage({ host: "shell-home" });
+```
+
+- Home: http://localhost:3000/config/components · Checkout: http://localhost:3000/checkout/config/components
+  (cada micro front-end tem as suas escolhas; link no rodapé).
+- Lista os componentes que o app **já renderizou** (o motor registra o uso) e, à parte, os publicados que
+  ele ainda não usa.
+- **Prévia**: cada linha mostra o componente renderizado. Ao mudar o seletor (ou marcar "sempre a mais
+  recente"), a prévia passa para a versão escolhida **antes de salvar**. As props de exemplo vêm do
+  próprio componente (`mfe.preview` no `package.json`, publicadas no manifesto assinado):
+
+  ```jsonc
+  "mfe": { "kind": "island", "hydrate": "visible",
+           "preview": { "props": { "name": "Tênis Runner", "price": 399.9, "image": "tenis-runner.jpg" }, "width": 300 } }
+  ```
+
+  Na prévia a ilha não hidrata (só HTML, sem efeitos como adicionar ao carrinho) e não conta como uso.
+- Trocar a versão vale na hora: a ação invalida o cache dos remotos (`updateTag("remote")`) e a página.
+- Acesso: `REMOTE_ADMIN_TOKEN` no ambiente do app (o `keygen` gera um local em
+  `apps/component-registry/keys/admin.token`). Sem token, a tela fica aberta em dev e **desligada** em
+  produção.
+- Onde a escolha fica: `VersionStore` plugável do motor. O padrão é um arquivo (`.remote/versions.json`
+  no app); com várias instâncias do mesmo app, use um store compartilhado (Redis, banco, KV).
+
+Versões publicadas para a demonstração: `product-card` 1.4.0, 1.5.0 (parcelamento), 1.6.0 (selo de frete
+grátis) e **2.0.0** (redesign: cartão claro e botão verde); `promo-banner` 1.2.0, 1.3.0 (ponto ao vivo) e
+**2.0.0** (banner verde); `cart-badge` 1.3.0 e 1.4.0 (ícone da sacola no desktop).
+
+Para publicar outra: mude algo em `remotes/promo-banner`, suba a versão no `package.json` e rode
+`node apps/component-registry/dist/publish.js` com o registry no ar. A Home passa para a nova; fixe a
+anterior na tela e veja o aviso de divergência (também no Raio-X, tecla `X`).
 
 ## Rodar
 
@@ -161,8 +249,8 @@ serviço de catálogo e chega em streaming depois da casca.
 
 Abra http://localhost:3000 (Home) e http://localhost:3000/checkout (zona de Checkout, servida pela
 Home via rewrite de multi-zones). Para ver o runtime (com `pnpm dev`): edite
-`remotes/product-card/src/index.tsx` ou `remotes/product-card/src/styles.css` (o watcher republica)
-e recarregue a página. O host pega a versão nova sem rebuild.
+`remotes/product-card/src/index.tsx` (uma classe Tailwind, um texto) e salve: o watcher republica
+código e CSS, o webhook invalida o cache da Home e um reload mostra a versão nova, sem rebuild dos apps.
 
 ## Como funciona
 
@@ -179,10 +267,10 @@ e recarregue a página. O host pega a versão nova sem rebuild.
                                 └───── CDN: artefatos imutáveis (hash no nome)            hydrateRoot com o React do host
 ```
 
-- **Shared scope (ideia do Module Federation)**: React não vai nos bundles remotos. No servidor o
-  `require` do vm só entrega `react`/`react/jsx-runtime`; no cliente o host publica sua instância em
-  `globalThis.__MFE_SHARED__`. O manifesto declara `shared: { react: "^19" }` e o host recusa se o
-  major não bater (singleton + requiredVersion). Resultado: componentes de 1–2 KB.
+- **Shared scope (ideia do Module Federation)**: React e a base do shadcn (`clsx`, `tailwind-merge`,
+  `class-variance-authority`) não vão nos bundles remotos. No servidor o `require` do vm só entrega esses
+  módulos; no cliente o host publica as instâncias dele em `globalThis.__MFE_SHARED__`. O manifesto
+  declara `shared` e o host recusa se o major do React não bater (singleton + requiredVersion).
 - **Hidratação por estratégia** (declarada no registry): `false` (só SSR, 0 KB de JS — ex. banner),
   `"visible"` (IntersectionObserver), `"idle"` (requestIdleCallback), `"eager"`.
 - **Comunicação entre componentes/MFEs**: estado do carrinho num cookie first-party (`mfe_cart`), que
@@ -232,6 +320,15 @@ Testado: chave pública errada → `bad_signature`; artefato alterado na CDN →
 - **Versões de React**: o Next 16.5 empacota `19.3.0-canary`; o motor (ilhas e deserializador Flight)
   usa `19.3.1` do `node_modules`. Funciona porque o formato dos elementos é o mesmo no React 19, mas em
   produção fixe as versões.
+- **Tailwind em micro front-ends**: classes iguais em folhas diferentes brigam pela ordem de carga
+  (ver isolamento com `@scope` em [Design](#design)). E no `@scope` um seletor comum só alcança
+  descendentes da raiz, daí o wrapper `display: contents`.
+- **`platform: "neutral"` do esbuild** não lê `main`/`module`: dependências sem `exports` não resolvem
+  no bundle de servidor; o build define `mainFields`.
+- **CSS não determinístico**: o Tailwind também varre automaticamente a pasta do arquivo de entrada.
+  Com as entradas de todos os componentes na mesma pasta, o CSS de um herdava classes dos outros e a
+  mesma versão saía com hash diferente a cada publicação. Agora cada componente gera o CSS numa pasta
+  limpa e com `@tailwind utilities source(none)` (só os `@source` explícitos).
 - **`fs.watch` sem eventos** em alguns ambientes (sandbox/containers): o watcher do registry faz
   polling de `mtime`, com builds serializados.
 
@@ -246,7 +343,8 @@ Um próximo passo viável é usar `@module-federation/runtime` só no loader cli
 ## Próximos passos
 
 - Render server-side em `worker_threads` (timeout real de render, isolamento de crash/memória).
-- Versionamento por *range* no host (`product-card@^1`) + canário/rollback por porcentagem no manifesto.
+- Política por *range* (`^1`: correções entram sozinhas, versão major não) além de "mais recente" e "fixa"; canário por porcentagem.
+- Store de versões compartilhado (Redis/banco) e histórico de quem trocou o quê.
 - Autenticação servidor→servidor no endpoint RSC (mTLS ou token assinado) e assinatura do stream Flight.
 - `'use cache: remote'` (cache compartilhado entre instâncias) para as árvores RSC remotas.
 - Fotos com nome por hash (hoje `/media` tem cache de 1 dia, não `immutable`) e variantes responsivas.

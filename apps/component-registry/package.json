@@ -1,20 +1,30 @@
 {
   "name": "component-registry",
   "private": true,
+  "description": "Registry dos componentes remotos: publica versões imutáveis, assina o manifesto, serve artefatos (CDN) e executa os RSC",
   "type": "module",
   "scripts": {
-    "keys": "node scripts/keygen.mjs",
-    "build": "node scripts/build.mjs",
-    "dev": "node scripts/build.mjs --watch & node scripts/server.mjs & node --conditions=react-server scripts/rsc-server.mjs & wait",
-    "start": "node scripts/build.mjs && (node scripts/server.mjs & NODE_ENV=production node --conditions=react-server scripts/rsc-server.mjs & wait)"
-  },
-  "devDependencies": {
-    "@types/react": "^19",
-    "esbuild": "^0.28.2"
+    "compile": "rm -rf dist && tsc -p tsconfig.json",
+    "keys": "pnpm compile && node dist/keygen.js",
+    "build": "pnpm compile && node dist/publish.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "dev": "pnpm compile && (node dist/publish.js --watch & node dist/server.js & node --conditions=react-server dist/rsc-server.js & wait)",
+    "start": "node dist/server.js & NODE_ENV=production node --conditions=react-server dist/rsc-server.js & wait"
   },
   "dependencies": {
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-server-dom-webpack": "19.3.1"
+  },
+  "devDependencies": {
+    "@poc/commerce": "workspace:*",
+    "@poc/remote-runtime": "workspace:*",
+    "@poc/ui": "workspace:*",
+    "@tailwindcss/cli": "^4.3.5",
+    "@types/node": "^24",
+    "@types/react": "^19",
+    "esbuild": "^0.28.2",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5"
   }
 }

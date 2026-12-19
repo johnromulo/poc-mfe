@@ -1,16 +1,25 @@
 {
   "name": "@remotes/product-shelf",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "description": "Vitrine RSC: roda no servidor do registry, dados privados do catálogo nunca saem de lá",
   "private": true,
   "type": "module",
   "main": "src/index.tsx",
-  "style": "src/styles.css",
   "mfe": {
-    "kind": "rsc"
+    "kind": "rsc",
+    "preview": {
+      "props": {
+        "category": "treino",
+        "title": "Prévia",
+        "columns": 2
+      },
+      "width": 640
+    }
   },
   "dependencies": {
-    "@remotes/product-card": "workspace:*"
+    "@poc/ui": "workspace:*",
+    "@remotes/product-card": "workspace:*",
+    "lucide-react": "^1.94.0"
   },
   "peerDependencies": {
     "react": "^19.0.0"

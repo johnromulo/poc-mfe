@@ -5,6 +5,8 @@ import * as React from "react";
 export type FrameMeta = {
   name: string;
   version?: string;
+  /** maior versão publicada (o Raio-X avisa quando o host está numa anterior) */
+  latest?: string;
   kind: "island" | "client" | "rsc" | "?";
   hydrate: string;
   origin?: string;
@@ -29,6 +31,7 @@ export function RemoteFrame({ meta, children }: { meta: FrameMeta; children: Rea
       className="rt-boundary"
       data-remote-name={meta.name}
       data-remote-version={meta.version}
+      data-remote-latest={meta.latest}
       data-remote-kind={meta.kind}
       data-remote-hydrate={meta.hydrate}
       data-remote-origin={meta.origin}

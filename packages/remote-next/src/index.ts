@@ -1,3 +1,3 @@
-export { RemoteComponent } from "./RemoteComponent";
-export { registry } from "./registry";
-export { createRevalidateHandler } from "./revalidate";
+export { RemoteComponent } from "./RemoteComponent.js";
+export { registry } from "./registry.js";
+export { createRevalidateHandler } from "./revalidate.js";

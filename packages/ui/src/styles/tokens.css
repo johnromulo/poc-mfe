@@ -1,0 +1,43 @@
+/* =========================================================
+   TOKENS da Vitrine Viva — tema shadcn com a direção "Sinal ao vivo"
+   (Huashu, Dir-1). Contrato host ↔ remotos: SÓ o host define estes
+   valores; os componentes remotos (CSS publicado pelo registry) usam
+   as mesmas classes do shadcn e herdam o tema.
+   ========================================================= */
+:root {
+  color-scheme: dark;
+  --radius: 0.625rem;
+
+  /* shadcn: superfícies (grafite quente) e texto */
+  --background: #121212;
+  --foreground: #eeeae2;
+  --card: #1b1b1a;
+  --card-foreground: #eeeae2;
+  --popover: #1b1b1a;
+  --popover-foreground: #eeeae2;
+  /* ação de compra: neutra e clara (o verde NÃO é cor de ação) */
+  --primary: #eeeae2;
+  --primary-foreground: #141413;
+  --secondary: #242422;
+  --secondary-foreground: #eeeae2;
+  --muted: #242422;
+  --muted-foreground: #aba69b;
+  --accent: #242422;
+  --accent-foreground: #eeeae2;
+  --destructive: #ff6b5e;
+  --destructive-foreground: #141413;
+  --border: #34332f;
+  --input: #4a4944; /* também a borda forte (seletores de quantidade) */
+  --ring: #aba69b;
+
+  /* extensões da Vitrine Viva (nomes da direção "Sinal ao vivo") */
+  --stage: #161615; /* palco sob as fotos de produto */
+  --faint: #8f8a80; /* texto terciário (rodapé, desabilitado) */
+  --warning: #f2b84b; /* estoque baixo */
+
+  /* sinal: significa APENAS "isto chegou em runtime" (Raio-X, chegada) */
+  --signal: #8cff6e;
+  --signal-ink: #0d1a08;
+  --signal-dim: rgba(140, 255, 110, 0.16);
+  --signal-glow: rgba(140, 255, 110, 0.38);
+}

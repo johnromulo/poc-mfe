@@ -1,17 +1,25 @@
 {
   "name": "@remotes/cart-badge",
-  "version": "1.2.0",
+  "version": "1.4.0",
   "description": "Badge do carrinho, sincroniza com o cookie mfe_cart (hidrata no idle)",
   "private": true,
   "type": "module",
   "main": "src/index.tsx",
-  "style": "src/styles.css",
   "mfe": {
     "kind": "island",
-    "hydrate": "idle"
+    "hydrate": "idle",
+    "preview": {
+      "props": {
+        "initialCount": 3,
+        "href": "#"
+      },
+      "width": 220
+    }
   },
   "dependencies": {
-    "@poc/commerce": "workspace:*"
+    "@poc/commerce": "workspace:*",
+    "@poc/ui": "workspace:*",
+    "lucide-react": "^1.94.0"
   },
   "peerDependencies": {
     "react": "^19.0.0"

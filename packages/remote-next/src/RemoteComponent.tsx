@@ -1,14 +1,14 @@
 import { preload } from "react-dom";
 import { connection } from "next/server";
 import type { ReactNode } from "react";
-import type { Artifact } from "@poc/remote-runtime/server";
-import { registry } from "./registry";
-import { RemoteIsland } from "./RemoteIsland";
-import { RemoteClient } from "./RemoteClient";
-import { RemoteBoundary } from "./RemoteBoundary";
-import { RemoteFrame } from "./RemoteFrame";
+import type { Artifact, RemoteKind } from "@poc/remote-runtime/server";
+import { registry } from "./registry.js";
+import { RemoteIsland } from "./RemoteIsland.js";
+import { RemoteClient } from "./RemoteClient.js";
+import { RemoteBoundary } from "./RemoteBoundary.js";
+import { RemoteFrame } from "./RemoteFrame.js";
 
-export type RemoteMode = "island" | "client" | "rsc";
+export type RemoteMode = RemoteKind;
 
 export type RemoteProps = {
   name: string;
@@ -49,15 +49,26 @@ export async function renderRemote({
   fallback = null,
   mode,
   cached = false,
-}: RemoteProps & { cached?: boolean }) {
+  version,
+  preview = false,
+}: RemoteProps & {
+  cached?: boolean;
+  /** renderiza esta versão em vez da escolhida pelo host (prévia da tela de versões) */
+  version?: string;
+  /** prévia: ilha sem hidratação (HTML do SSR, sem JS nem efeitos como o carrinho) */
+  preview?: boolean;
+}) {
+  const o = { version };
   const t0 = performance.now();
   try {
-    const kind = mode ?? ((await registry.kindOf(name)) as RemoteMode);
-    const sheets = await registry.stylesFor(name);
+    // versão que ESTE host usa (política da tela /config/components) e a mais recente publicada
+    const { entry, latest } = await registry.resolve(name, o);
+    const kind = mode ?? entry.kind;
+    const sheets = await registry.stylesFor(name, o);
 
     if (kind === "rsc") {
       // Árvore vinda do servidor RSC do registry; partes com <Suspense> chegam em streaming.
-      const r = await registry.renderRSC(name, props);
+      const r = await registry.renderRSC(name, props, o);
       return (
         <>
           <Styles sheets={sheets} />
@@ -65,6 +76,7 @@ export async function renderRemote({
             meta={{
               name,
               version: r.version,
+              latest,
               kind,
               hydrate: "nenhuma (Flight)",
               origin: r.origin,
@@ -82,7 +94,7 @@ export async function renderRemote({
     }
 
     if (kind === "client") {
-      const remote = await registry.describeClient(name);
+      const remote = await registry.describeClient(name, o);
       return (
         <>
           <Styles sheets={sheets} />
@@ -90,6 +102,7 @@ export async function renderRemote({
             meta={{
               name,
               version: remote.version,
+              latest,
               kind,
               hydrate: "com o host",
               origin: remote.origin,
@@ -105,8 +118,8 @@ export async function renderRemote({
       );
     }
 
-    const r = await registry.render(name, props);
-    if (r.client) {
+    const r = await registry.render(name, props, o);
+    if (r.client && !preview) {
       // Começa o download do JS em paralelo ao HTML (mesmo modo/SRI do fetch do loader).
       preload(r.client.url, { as: "fetch", crossOrigin: "anonymous", integrity: r.client.integrity });
     }
@@ -116,8 +129,9 @@ export async function renderRemote({
         <RemoteIsland
           name={r.name}
           version={r.version}
+          latest={r.latest}
           html={r.html}
-          hydrate={r.hydrate}
+          hydrate={preview ? false : r.hydrate}
           client={r.client}
           props={props}
           allowedOrigins={registry.allowedOrigins}

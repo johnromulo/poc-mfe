@@ -2,7 +2,10 @@ import { Suspense } from "react";
 import { RemoteComponent, registry } from "@poc/remote-next";
 import { CachedRemoteComponent } from "@poc/remote-next/cached";
 import { countItems, getCart } from "@poc/remote-next/cart";
-import { CartPlaceholder, RemoteFallback, SiteFooter, SiteHeader } from "@poc/vitrine-ui";
+import { ChevronDown } from "lucide-react";
+import { Badge } from "@poc/ui/components/badge";
+import { Button } from "@poc/ui/components/button";
+import { CartPlaceholder, RemoteFallback, SectionHead, SiteFooter, SiteHeader, Wrap } from "@poc/ui/site";
 
 // `image` é a chave da foto no CDN do registry, não uma URL do app.
 const featured = [
@@ -26,8 +29,8 @@ export default function Home() {
         }
       />
 
-      <main className="host-main" id="inicio">
-        <div className="host-wrap">
+      <main className="host-main pt-8" id="inicio">
+        <Wrap>
           <CachedRemoteComponent
             name="promo-banner"
             props={{
@@ -36,35 +39,26 @@ export default function Home() {
               subtitle: "Esta vitrine foi publicada em runtime: nenhum app foi recompilado.",
             }}
           />
-        </div>
+        </Wrap>
 
-        <section className="host-section" aria-labelledby="destaques-h">
-          <div className="host-wrap">
-            <div className="host-section__head host-dim">
-              <h2 className="host-h2" id="destaques-h">
-                Produtos em destaque
-              </h2>
-            </div>
-            <div className="host-grid">
+        <section className="pt-11 md:pt-[72px]" aria-labelledby="destaques-h">
+          <Wrap>
+            <SectionHead id="destaques-h" title="Produtos em destaque" />
+            <div className="host-grid grid grid-cols-2 gap-3 md:gap-6 xl:grid-cols-4">
               {featured.map((p) => (
                 <CachedRemoteComponent key={p.id} name="product-card" props={p} />
               ))}
             </div>
-          </div>
+          </Wrap>
         </section>
 
-        <section className="host-lab" aria-labelledby="rsc-h">
-          <div className="host-wrap">
-            <div className="host-section__head host-section__head--stack host-dim">
-              <h2 className="host-h2" id="rsc-h">
-                Vitrine ao vivo
-              </h2>
-              <p className="host-lede">
-                Renderizada inteira no servidor do registry e enviada como Flight. O estoque e o token da API de
-                catálogo nunca passam pelo navegador. Os cards dentro dela são o mesmo product-card de cima.
-              </p>
-            </div>
-            <div className="host-split">
+        <section className="host-band mt-16 border-y bg-card py-12 md:mt-24 md:pt-[72px] md:pb-20" aria-labelledby="rsc-h">
+          <Wrap>
+            <SectionHead id="rsc-h" title="Vitrine ao vivo">
+              Renderizada inteira no servidor do registry e enviada como Flight. O estoque e o token da API de catálogo
+              nunca passam pelo navegador. Os cards dentro dela são o mesmo product-card de cima.
+            </SectionHead>
+            <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
               <Suspense fallback={null}>
                 <RemoteComponent
                   name="product-shelf"
@@ -80,19 +74,19 @@ export default function Home() {
                 />
               </Suspense>
             </div>
-            <p className="host-note host-dim">
-              Quer ver os três tipos lado a lado? Abra o <a href="/lab">Laboratório</a>.
+            <p className="host-dim mt-3.5 text-sm text-faint">
+              Quer ver os três tipos lado a lado? Abra o{" "}
+              <a className="underline underline-offset-4" href="/lab">
+                Laboratório
+              </a>
+              .
             </p>
-          </div>
+          </Wrap>
         </section>
 
-        <section className="host-section" aria-labelledby="rec-h">
-          <div className="host-wrap">
-            <div className="host-section__head host-dim">
-              <h2 className="host-h2" id="rec-h">
-                Recomendados para você
-              </h2>
-            </div>
+        <section className="pt-11 md:pt-[72px]" aria-labelledby="rec-h">
+          <Wrap>
+            <SectionHead id="rec-h" title="Recomendados para você" />
             {/* "recomendados" não existe no manifesto: o slot cai no fallback do host */}
             <Suspense fallback={null}>
               <RemoteComponent
@@ -101,20 +95,25 @@ export default function Home() {
               />
             </Suspense>
 
-            <details className="host-manifest host-dim">
-              <summary>
+            <details className="host-dim group mt-[72px] rounded-xl border bg-card">
+              <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 px-5 font-semibold [&::-webkit-details-marker]:hidden">
                 Manifesto em uso
-                <span className="host-manifest__sig">verificado com Ed25519 · SRI sha384</span>
+                <span className="flex items-center gap-4">
+                  <Badge variant="muted" className="hidden font-mono font-normal sm:inline-flex">
+                    verificado com Ed25519 · SRI sha384
+                  </Badge>
+                  <ChevronDown className="size-4 text-faint transition-transform group-open:rotate-180" aria-hidden="true" />
+                </span>
               </summary>
-              <Suspense fallback={<pre>carregando…</pre>}>
+              <Suspense fallback={<pre className="m-0 border-t p-5 font-mono text-xs">carregando…</pre>}>
                 <ManifestDump />
               </Suspense>
             </details>
-          </div>
+          </Wrap>
         </section>
       </main>
 
-      <SiteFooter />
+      <SiteFooter versionsHref="/config/components" />
     </>
   );
 }
@@ -126,9 +125,9 @@ async function CartBadge() {
       name="cart-badge"
       props={{ initialCount: countItems(cart), href: "/checkout" }}
       fallback={
-        <a className="host-nav__link" href="/checkout">
-          Carrinho
-        </a>
+        <Button asChild variant="ghost" size="xl">
+          <a href="/checkout">Carrinho</a>
+        </Button>
       }
     />
   );
@@ -138,5 +137,9 @@ async function ManifestDump() {
   const { connection } = await import("next/server");
   await connection();
   const manifest = await registry.getManifest().catch(() => null);
-  return <pre>{manifest ? JSON.stringify(manifest, null, 2) : "registry indisponível"}</pre>;
+  return (
+    <pre className="m-0 max-h-[420px] overflow-auto border-t p-5 font-mono text-xs leading-relaxed text-muted-foreground">
+      {manifest ? JSON.stringify(manifest, null, 2) : "registry indisponível"}
+    </pre>
+  );
 }

@@ -1,7 +1,7 @@
 import "server-only";
 import { createPublicKey, verify } from "node:crypto";
 import { revalidateTag } from "next/cache";
-import { registry } from "./registry";
+import { registry } from "./registry.js";
 
 /**
  * Route Handler do webhook de publicação. O registry assina o corpo com a MESMA chave

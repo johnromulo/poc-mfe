@@ -1,0 +1,245 @@
+# Arquitetura — micro front-ends com componentes em runtime
+
+Este documento vai do macro ao micro. Cada seção corresponde a uma página do diagrama
+[`arquitetura.drawio`](./arquitetura.drawio), que abre no [draw.io](https://app.diagrams.net) (desktop
+ou web) e na extensão "Draw.io Integration" do VS Code.
+
+| Página do diagrama | Seção |
+|---|---|
+| 1 · Visão macro | [1. As peças e quem fala com quem](#1-as-peças-e-quem-fala-com-quem) |
+| 2 · Repositórios e builds | [2. Repositórios e formato de build](#2-repositórios-e-formato-de-build) |
+| 3 · Publicação de uma versão | [3. Como um componente é publicado](#3-como-um-componente-é-publicado) |
+| 4 · Uma requisição em runtime | [4. Como um componente chega à página](#4-como-um-componente-chega-à-página) |
+| 5 · Versões por micro front-end | [5. Versões por micro front-end](#5-versões-por-micro-front-end) |
+| 6 · Segurança e isolamento | [6. Segurança e isolamento](#6-segurança-e-isolamento) |
+
+---
+
+## 1. As peças e quem fala com quem
+
+São quatro peças com responsabilidades separadas:
+
+| Peça | O que é | Onde roda (POC) |
+|---|---|---|
+| **Micro front-ends** | Apps Next 16 por área do site. Cada um no seu repositório e com seu deploy. | `shell-home` :3000 (zona raiz) · `shell-checkout` :3001 (`/checkout`) |
+| **Motor** | Biblioteca que busca, valida e renderiza componentes remotos. Vai dentro de cada micro front-end. | `@poc/remote-runtime` + `@poc/remote-next` |
+| **Registry** | Serviço que publica versões, assina o manifesto, serve os arquivos e roda os componentes RSC. | CDN :4001 · RSC :4002 |
+| **Componentes** | Os microcomponentes (banner, card, carrinho...) e o design system. Publicados no registry. | `remotes/*`, `@poc/ui`, `@poc/commerce` |
+
+Numa visita à Home:
+
+1. O browser pede a página ao micro front-end.
+2. O micro front-end, pelo motor, busca o **manifesto assinado** e o **bundle SSR** do componente no
+   registry e renderiza o HTML.
+3. Componentes do tipo RSC são executados **no registry**: o app manda as props e recebe um stream Flight.
+4. O browser baixa do registry o JS de hidratação, o CSS e as fotos, sempre com verificação de integridade (SRI).
+
+Quando um componente é publicado, o registry avisa os micro front-ends por um **webhook assinado**, que
+invalida o cache. **Nenhum app é recompilado.**
+
+Multi-zones: a Home faz rewrite de `/checkout/*` para a zona de checkout. Para o usuário é um site só;
+por trás são dois apps.
+
+## 2. Repositórios e formato de build
+
+O monorepo (pnpm + Turborepo) existe só para organizar a POC. Na empresa ele vira repositórios
+independentes, e nada quebra, porque a ligação entre eles é runtime (URL do registry + chave pública):
+
+| Repositório | Fonte | Build | Saída | Quem consome |
+|---|---|---|---|---|
+| **Motor** | `packages/remote-runtime/src/*.ts`, `packages/remote-next/src/*.ts(x)` | `tsc` | `dist/*.js` + `.d.ts` | npm interno → micro front-ends |
+| **Componentes** | `remotes/<nome>/src/index.tsx` + `package.json` (`version`, `mfe`) | publish do registry: esbuild + Tailwind CLI | artefatos `<versão>-<hash>.*` | os apps, **em runtime** |
+| **Registry** | `apps/component-registry/src/*.ts` | `tsc` | `dist/publish.js`, `server.js`, `rsc-server.js`, `keygen.js` | CI (publish) + servidores |
+| **Micro front-end** | `apps/shell-*/app/**/*.tsx` | `next build` | `.next/` | browser |
+
+`@poc/ui` e `@poc/commerce` também compilam com `tsc` para `dist/`. Os componentes os embutem no
+bundle, e os micro front-ends usam `@poc/ui` como pacote npm para o próprio "chrome" (cabeçalho, rodapé, Raio-X).
+
+**Por que o motor é lib e os componentes não?** O motor muda pouco e precisa casar com a versão de
+Next/React do app, por isso entra no build. Os componentes mudam toda hora e cada app escolhe a versão,
+por isso entram em runtime, protegidos por assinatura e SRI.
+
+Tudo é TypeScript compilado para JavaScript. A única exceção é o `postcss.config.mjs` dos apps, formato
+que a integração do Tailwind com o Next espera.
+
+## 3. Como um componente é publicado
+
+Cada componente declara no `package.json` como é publicado:
+
+```jsonc
+{
+  "name": "@remotes/product-card",
+  "version": "2.0.0",
+  "main": "src/index.tsx",
+  "mfe": {
+    "kind": "island",            // island | client | rsc
+    "hydrate": "visible",        // false | visible | idle | eager
+    "preview": {                 // props de exemplo para a tela de versões
+      "props": { "id": "previa-tenis", "name": "Tênis Runner", "price": 399.9, "image": "tenis-runner.jpg" },
+      "width": 300
+    }
+  }
+}
+```
+
+`node dist/publish.js`, que na empresa roda no CI do repositório de componentes, faz:
+
+1. **Descobre** os pacotes em `remotes/` que têm o campo `mfe`.
+2. **Compila com esbuild**, conforme o tipo:
+
+   | Alvo | Formato | Para quê |
+   |---|---|---|
+   | `*.server.cjs` | CommonJS, `platform: neutral` | SSR dentro do app (island e client) |
+   | `*.client.mjs` | ESM, browser | hidratação no browser |
+   | `rsc/*.mjs` | ESM, `conditions: react-server` | executado só no servidor RSC do registry |
+
+   React, `react/jsx-runtime`, `clsx`, `tailwind-merge` e `class-variance-authority` ficam **fora** do
+   bundle (*shared scope*): o app entrega a instância dele.
+3. **Gera o CSS** com Tailwind v4, só com as classes que aparecem no código que entrou no bundle, sem
+   preflight e dentro de `@scope ([data-remote-root="<nome>"])`.
+4. **Grava artefatos imutáveis** em `/c/<nome>/<versão>-<hash>.*`, servidos com
+   `Cache-Control: immutable` e o `integrity` (sha384) registrado.
+5. **Atualiza o `index.json`**, que guarda todas as versões já publicadas. Publicar de novo **a mesma
+   versão com outro conteúdo é recusado**: o erro diz qual artefato mudou e pede para subir a versão.
+6. **Assina o manifesto** (Ed25519) com todas as versões de todos os componentes.
+7. **Dispara o webhook** assinado para os micro front-ends, com os componentes que mudaram.
+
+Formato do manifesto (`/manifest.json`):
+
+```jsonc
+{
+  "payload": "{...json abaixo...}",
+  "signature": "<Ed25519, base64>"
+}
+// payload:
+{
+  "schema": 2,
+  "registry": "http://localhost:4001",
+  "issuedAt": 1797679848000,
+  "expiresAt": 1798284648000,          // +7 dias
+  "shared": { "react": "^19.0.0", "clsx": "^2.1.0", "tailwind-merge": "^3.0.0", "class-variance-authority": "^0.7.0" },
+  "components": {
+    "product-card": {
+      "latest": "2.0.0",
+      "preview": { "props": { "...": "..." }, "width": 300 },
+      "versions": {
+        "1.4.0": {
+          "version": "1.4.0", "kind": "island", "hydrate": "visible", "publishedAt": 1797679076000,
+          "server": { "url": ".../c/product-card/1.4.0-a1b2c3d4e5f6.server.cjs", "integrity": "sha384-...", "size": 13033 },
+          "client": { "url": ".../c/product-card/1.4.0-....client.mjs", "integrity": "sha384-...", "size": 13663 },
+          "css":    { "url": ".../c/product-card/1.4.0-....css", "integrity": "sha384-...", "size": 16137 }
+        },
+        "2.0.0": { "...": "..." }
+      }
+    },
+    "product-shelf": {
+      "latest": "1.6.0",
+      "versions": {
+        "1.6.0": { "kind": "rsc", "rsc": { "url": "http://localhost:4002/rsc/product-shelf/1.6.0-f73232312ae4" },
+                   "clientRefs": ["product-card"], "css": { "...": "..." } }
+      }
+    }
+  }
+}
+```
+
+O estado do registry fica em `apps/component-registry/storage/`, fora do git:
+- `public/` é servido pela CDN;
+- `rsc/` só é lido pelo servidor RSC;
+- `index.json` guarda todas as versões.
+
+## 4. Como um componente chega à página
+
+No app, um componente remoto é uma linha:
+
+```tsx
+<RemoteComponent name="product-card" props={{ id: "tenis", name: "Tênis Runner", price: 399.9 }} fallback={...} />
+// ou, com Cache Components (entra na casca estática / PPR):
+<CachedRemoteComponent name="promo-banner" props={{ title: "Semana dos componentes" }} />
+```
+
+Passo a passo (página 4 do diagrama):
+
+1. **GET /** chega ao micro front-end.
+2. `RemoteComponent` (dinâmico) ou `CachedRemoteComponent` (`'use cache'` + tag `remote:<nome>`) chama o motor.
+3. **`getManifest()`**: cache de 2 s com *stale-while-revalidate*, `ETag`/304. O I/O usa `node:http`,
+   fora do `fetch` do Next.
+4. **Validação**:
+   - assinatura Ed25519;
+   - `expiresAt`;
+   - anti-rollback (não aceita manifesto mais antigo que o já visto);
+   - origens permitidas;
+   - versão do React do registry igual à do app.
+5. **Resolução da versão**: o `VersionStore` do app diz se aquele componente usa "a mais recente" ou uma
+   versão fixada (ver seção 5). O motor registra que o app usa o componente.
+6. **Renderização por tipo**:
+
+   | Tipo | O que acontece | JS no browser |
+   |---|---|---|
+   | **island** | baixa `server.cjs`, confere o SRI, executa num `vm` (só pode pedir o *shared scope*), `renderToString` → HTML. Hidrata isolado com `hydrateRoot`. | só se `hydrate` ≠ `false` |
+   | **client** | o componente vira parte da árvore React do app: `<RemoteClient>` usa `React.use(loadClientComponent)`, com SSR e hidratação junto com o app. | sim |
+   | **rsc** | o app faz POST das props para `:4002`, recebe o stream Flight e monta a árvore. Referências `"use client"` (ex.: product-card dentro da vitrine) viram componentes de cliente **na versão que o app escolheu**. | só o dos componentes de cliente referenciados |
+
+7. O HTML sai em streaming (Suspense) com:
+   - `<link rel="stylesheet" integrity precedence="remote">` para o CSS de cada componente; o React sobe
+     o link para o `<head>`, deduplica e só revela o conteúdo depois que o CSS carregou;
+   - uma fronteira com atributos `data-remote-*`, lidos pelo Raio-X.
+8. No browser, a ilha hidrata conforme o manifesto (`visible`, `idle`, `eager`):
+   1. baixa o `client.mjs`;
+   2. confere o SRI;
+   3. importa via `blob:`;
+   4. recebe React e a base do shadcn de `globalThis.__MFE_SHARED__`.
+
+Se qualquer passo falhar, o app mostra o `fallback` dele dentro da fronteira, e o Raio-X marca
+"erro → fallback". A página continua de pé.
+
+## 5. Versões por micro front-end
+
+- O registry guarda **todas** as versões. Publicar a 2.0.0 não mexe em quem está na 1.4.0.
+- Cada micro front-end escolhe, por componente:
+  - **Sempre a mais recente** (padrão): uma versão nova entra sozinha, sem deploy, via webhook.
+  - **Fixar numa versão**: o app fica nela até alguém trocar. Saiu uma versão mais nova → aviso de
+    **divergência**.
+
+A escolha é feita na tela que o motor entrega pronta. O app só cria a rota:
+
+```tsx
+// app/config/components/page.tsx
+import { createVersionsPage } from "@poc/remote-next/versions";
+export { versionsMetadata as metadata } from "@poc/remote-next/versions";
+export default createVersionsPage({ host: "shell-home" });
+```
+
+O que a tela faz:
+
+| Recurso | Como funciona |
+|---|---|
+| Acesso | `REMOTE_ADMIN_TOKEN` → cookie httpOnly. Sem token: aberta em dev, **desligada** em produção. |
+| Lista | componentes que o app já renderizou + publicados que ele ainda não usa |
+| Política | ◉ sempre a mais recente · ○ fixar na versão [▾] |
+| Prévia | ao mudar o seletor, renderiza a versão escolhida com as props de `mfe.preview`, **antes de salvar** (ilha sem hidratar, sem contar uso) |
+| Salvar | `registry.setPolicy` (valida no manifesto) → `updateTag("remote")` + `revalidatePath` → vale na hora |
+| Divergência | "usa 1.2.0, já existe 2.0.0" + botão "Usar a 2.0.0". O Raio-X da página também mostra "existe 2.0.0". |
+
+Onde a escolha fica: `VersionStore`, que é plugável. O padrão é um arquivo (`.remote/versions.json` no
+app). Com várias instâncias do mesmo app, troque por um store compartilhado (Redis, banco, KV).
+
+## 6. Segurança e isolamento
+
+1. **Manifesto assinado** (Ed25519). O app só conhece a chave pública.
+2. **Validade e anti-rollback**: `expiresAt` e recusa de manifesto mais antigo.
+3. **SRI** em `server.cjs`, `client.mjs` e CSS, conferido antes de executar ou aplicar.
+4. **Allowlist de origens** dos artefatos, no motor e no loader do browser.
+5. **`vm` com require allowlist**: contexto vazio, sem `process`, `fetch` ou `eval`. Não é sandbox contra
+   código malicioso: a confiança vem de 1–4.
+6. **CSP do app**: scripts só `self` + `blob:`; `connect`, `style` e `img` só `self` + registry.
+7. **Isolamento de CSS**: `@scope` "donut" por componente. O CSS de um não vaza para o app nem para outro
+   componente. O wrapper `display: contents` com `data-remote-root` é a raiz do escopo.
+8. **Webhook assinado** com a mesma chave; evento antigo ou repetido → 409.
+9. **Props só JSON**: nada de funções ou segredos cruzando a fronteira. O código RSC roda do lado do registry.
+
+Próximos passos:
+- render em `worker_threads` (timeout real e isolamento de memória);
+- autenticação servidor→servidor no endpoint RSC;
+- assinatura do stream Flight;
+- store de versões compartilhado com histórico de quem trocou o quê.

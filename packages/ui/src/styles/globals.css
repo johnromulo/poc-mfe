@@ -1,0 +1,22 @@
+/* CSS global do HOST (cada shell importa este arquivo). Os componentes remotos
+   não dependem dele: o registry gera o CSS de cada um com o mesmo theme.css. */
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "./theme.css";
+@import "./tokens.css";
+@import "./host.css";
+
+@source "../components";
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    scroll-behavior: smooth;
+  }
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+    transition: background-color 0.4s var(--ease-signal);
+  }
+}

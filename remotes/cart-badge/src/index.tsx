@@ -1,6 +1,11 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
+import { ShoppingBag } from "lucide-react";
+import { Badge } from "@poc/ui/components/badge";
+import { Button } from "@poc/ui/components/button";
+import { cn } from "@poc/ui/lib/utils";
 import { countItems, readCart, EVT_CHANGE, type CartItem } from "@poc/commerce";
 
 // initialCount vem do SSR (a zona lê o cookie) → sem "pulo" de 0 para N na hidratação.
@@ -25,17 +30,31 @@ export default function CartBadge({ initialCount = 0, href = "/checkout" }: Prop
 
   const label = count === 1 ? "1 item" : `${count} itens`;
   return (
-    <a className="vv-cart-badge" href={href} aria-label={`Carrinho, ${label}`}>
-      <svg className="vv-cart-badge__icon" width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
-        <path d="M4 7h14l-1.2 11H5.2L4 7zM8 7V5.5a3 3 0 0 1 6 0V7" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
-      </svg>
-      <span className="vv-cart-badge__word">Carrinho</span>
-      <span
-        key={bump}
-        className={`vv-cart-badge__count${count ? "" : " vv-cart-badge__count--empty"}${bump ? " is-bump" : ""}`}
-      >
-        {count}
-      </span>
-    </a>
+    <Root>
+      <Button asChild variant="ghost" size="xl" className="gap-2.5 pr-2 pl-3 font-medium md:pl-3.5">
+        <a href={href} aria-label={`Carrinho, ${label}`}>
+          {/* 1.4.0: ícone da sacola também no desktop */}
+          <ShoppingBag className="size-[22px] md:size-5" aria-hidden="true" />
+          <span className="max-md:sr-only">Carrinho</span>
+          <Badge
+            key={bump}
+            variant={count ? "default" : "muted"}
+            className={cn("h-7 min-w-7 rounded-full px-2 text-sm font-semibold tabular-nums", bump > 0 && "animate-bump")}
+          >
+            {count}
+          </Badge>
+        </a>
+      </Button>
+    </Root>
+  );
+}
+
+// Raiz do componente para o isolamento de CSS (@scope no registry). `display: contents`:
+// não gera caixa, então não muda o layout de quem hospeda.
+function Root({ children }: { children: ReactNode }) {
+  return (
+    <div data-remote-root="cart-badge" style={{ display: "contents" }}>
+      {children}
+    </div>
   );
 }

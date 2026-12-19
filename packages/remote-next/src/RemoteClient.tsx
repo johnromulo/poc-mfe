@@ -5,12 +5,12 @@
 // React.use() — no SSR (Node) e no browser — e a hidratação espera o módulo chegar
 // (selective hydration), mantendo o HTML do servidor na tela enquanto isso.
 import * as React from "react";
-import * as JSXRuntime from "react/jsx-runtime";
 import { preload } from "react-dom";
-import { loadClientComponent, provideSharedScope } from "@poc/remote-runtime/client";
+import { loadClientComponent } from "@poc/remote-runtime/client";
+import { provideHostSharedScope } from "./shared.js";
 
 // Shared scope: no SSR é o React do SSR do Next; no browser, o React do browser.
-provideSharedScope({ react: React, "react/jsx-runtime": JSXRuntime });
+provideHostSharedScope();
 
 export type RemoteDescriptor = {
   name: string;

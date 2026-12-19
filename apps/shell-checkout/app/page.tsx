@@ -1,6 +1,7 @@
 import { RemoteComponent } from "@poc/remote-next";
 import { countItems, getCart } from "@poc/remote-next/cart";
-import { RemoteFallback, SiteFooter, SiteHeader } from "@poc/vitrine-ui";
+import { Button } from "@poc/ui/components/button";
+import { RemoteFallback, SectionHead, SiteFooter, SiteHeader, Wrap } from "@poc/ui/site";
 
 export const dynamic = "force-dynamic";
 
@@ -23,42 +24,39 @@ export default async function Checkout() {
             name="cart-badge"
             props={{ initialCount: countItems(cart), href: "/checkout" }}
             fallback={
-              <a className="host-nav__link" href="/checkout">
-                Carrinho
-              </a>
+              <Button asChild variant="ghost" size="xl">
+                <a href="/checkout">Carrinho</a>
+              </Button>
             }
           />
         }
       />
 
-      <main className="host-main">
-        <div className="host-wrap">
-          <div className="host-section__head host-section__head--stack host-dim">
-            <h1 className="host-h1">Seu carrinho</h1>
-            <p className="host-lede">Os itens vieram da Home: o carrinho mora num cookie que as duas zonas leem no servidor.</p>
-          </div>
+      <main className="host-main pt-8">
+        <Wrap>
+          <SectionHead as="h1" title="Seu carrinho">
+            Os itens vieram da Home: o carrinho mora num cookie que as duas zonas leem no servidor.
+          </SectionHead>
 
-          <div className="host-checkout">
+          <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
             <RemoteComponent
               name="cart-summary"
               props={{ initialItems: cart }}
               fallback={<RemoteFallback>Não foi possível carregar o carrinho agora.</RemoteFallback>}
             />
-            <aside className="host-checkout__aside" aria-labelledby="also-h">
-              <h2 className="host-h3 host-dim" id="also-h">
-                Leve também
-              </h2>
-              <div className="host-grid host-grid--2">
+            <aside aria-labelledby="also-h">
+              <SectionHead as="h3" id="also-h" title="Leve também" className="mb-4" />
+              <div className="host-grid grid grid-cols-2 gap-3 md:gap-6">
                 {alsoBuy.map((p) => (
                   <RemoteComponent key={p.id} name="product-card" props={p} />
                 ))}
               </div>
             </aside>
           </div>
-        </div>
+        </Wrap>
       </main>
 
-      <SiteFooter />
+      <SiteFooter versionsHref="/checkout/config/components" />
     </>
   );
 }

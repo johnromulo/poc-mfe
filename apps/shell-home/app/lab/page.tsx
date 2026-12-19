@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { RemoteComponent } from "@poc/remote-next";
 import { CachedRemoteComponent } from "@poc/remote-next/cached";
-import { CartPlaceholder, RemoteFallback, SiteFooter, SiteHeader } from "@poc/vitrine-ui";
+import { CartPlaceholder, RemoteFallback, SectionHead, SiteFooter, SiteHeader, Wrap } from "@poc/ui/site";
 
 // O mesmo produto nos três canais: para quem compra, os três são iguais.
 const product = { id: "mochila-trilha", name: "Mochila Trilha", price: 249.0, image: "mochila-trilha.jpg", compact: true };
@@ -20,23 +20,18 @@ export default function Lab() {
       />
 
       <main className="host-main">
-        <section className="host-lab host-lab--page" aria-labelledby="lab-h">
-          <div className="host-wrap">
-            <div className="host-section__head host-section__head--stack host-dim">
-              <h1 className="host-h1" id="lab-h">
-                Os três tipos de microcomponente
-              </h1>
-              <p className="host-lede">
-                O mesmo produto, entregue de três formas diferentes. Para quem compra, os três são iguais. Ligue o
-                Raio-X (tecla X) para ver a diferença.
-              </p>
-            </div>
+        <section className="host-band border-b bg-card pt-12 pb-14 md:pt-[72px] md:pb-20" aria-labelledby="lab-h">
+          <Wrap>
+            <SectionHead as="h1" id="lab-h" title="Os três tipos de microcomponente">
+              O mesmo produto, entregue de três formas diferentes. Para quem compra, os três são iguais. Ligue o Raio-X
+              (tecla X) para ver a diferença.
+            </SectionHead>
 
-            <div className="host-channels">
-              <div className="host-channel" data-lab="island">
+            <div className="grid divide-y rounded-xl border lg:grid-cols-3 lg:divide-x lg:divide-y-0">
+              <div className="flex min-w-0 flex-col gap-5 px-4 py-5 md:p-7 [&>.rt-boundary]:max-lg:max-w-[420px]" data-lab="island">
                 <div className="host-dim">
-                  <h2 className="host-channel__kind">island</h2>
-                  <p className="host-channel__desc">
+                  <h2 className="m-0 font-mono text-[15px] font-medium">island</h2>
+                  <p className="mt-1.5 mb-0 text-sm text-muted-foreground lg:min-h-[4.5em]">
                     HTML renderizado pelo motor no servidor do host, com uma raiz React própria hidratada no cliente
                     quando fica visível.
                   </p>
@@ -45,10 +40,10 @@ export default function Lab() {
                   <RemoteComponent name="product-card" mode="island" props={product} />
                 </Suspense>
               </div>
-              <div className="host-channel" data-lab="client">
+              <div className="flex min-w-0 flex-col gap-5 px-4 py-5 md:p-7 [&>.rt-boundary]:max-lg:max-w-[420px]" data-lab="client">
                 <div className="host-dim">
-                  <h2 className="host-channel__kind">client</h2>
-                  <p className="host-channel__desc">
+                  <h2 className="m-0 font-mono text-[15px] font-medium">client</h2>
+                  <p className="mt-1.5 mb-0 text-sm text-muted-foreground lg:min-h-[4.5em]">
                     Módulo ESM baixado em runtime (SRI conferido) que roda dentro da árvore React do host: mesmos
                     contexts, mesma hidratação.
                   </p>
@@ -57,10 +52,10 @@ export default function Lab() {
                   <RemoteComponent name="product-card" mode="client" props={product} />
                 </Suspense>
               </div>
-              <div className="host-channel" data-lab="rsc">
+              <div className="flex min-w-0 flex-col gap-5 px-4 py-5 md:p-7 [&>.rt-boundary]:max-lg:max-w-[420px]" data-lab="rsc">
                 <div className="host-dim">
-                  <h2 className="host-channel__kind">rsc</h2>
-                  <p className="host-channel__desc">
+                  <h2 className="m-0 font-mono text-[15px] font-medium">rsc</h2>
+                  <p className="mt-1.5 mb-0 text-sm text-muted-foreground lg:min-h-[4.5em]">
                     Server Component executado no registry e enviado como Flight. Estoque e token da API ficam no
                     servidor; o card vira referência de cliente.
                   </p>
@@ -75,20 +70,19 @@ export default function Lab() {
               </div>
             </div>
 
-            <div className="host-shelf-head host-dim">
-              <h2 className="host-h3">Vitrine RSC + use cache</h2>
-              <p className="host-lede">
-                A mesma árvore RSC remota, agora cacheada no host com <code>use cache</code> (cacheLife “minutes”, tag{" "}
-                <code>remote:product-shelf</code>). Recarregue: o horário desta fica igual, o da vitrine acima muda.
-                Publicar uma versão nova no registry invalida a tag via webhook assinado.
-              </p>
+            <SectionHead as="h2" title="Vitrine RSC + use cache" className="mt-14 mb-5">
+              A mesma árvore RSC remota, agora cacheada no host com <code>use cache</code> (cacheLife “minutes”, tag{" "}
+              <code>remote:product-shelf</code>). Recarregue: o horário desta fica igual, o da vitrine acima muda.
+              Publicar uma versão nova no registry invalida a tag via webhook assinado.
+            </SectionHead>
+            <div className="max-w-[640px]">
+              <CachedRemoteComponent name="product-shelf" props={{ category: "treino", title: "Treino (cacheado)", columns: 2 }} />
             </div>
-            <CachedRemoteComponent name="product-shelf" props={{ category: "treino", title: "Treino (cacheado)", columns: 2 }} />
-          </div>
+          </Wrap>
         </section>
       </main>
 
-      <SiteFooter />
+      <SiteFooter versionsHref="/config/components" />
     </>
   );
 }
