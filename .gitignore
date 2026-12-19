@@ -2,7 +2,9 @@ node_modules
 .next
 dist
 keys
+.env
 .env.local
+!.env.example
 *.tsbuildinfo
 .DS_Store
 .turbo

@@ -214,7 +214,7 @@ O que a tela faz:
 
 | Recurso | Como funciona |
 |---|---|
-| Acesso | `REMOTE_ADMIN_TOKEN` → cookie httpOnly. Sem token: aberta em dev, **desligada** em produção. |
+| Acesso | `REMOTE_ADMIN_TOKEN` → cookie httpOnly (no `.env.example`: `dev-admin-token`). Sem token: aberta em dev, **desligada** em produção. |
 | Lista | componentes que o app já renderizou + publicados que ele ainda não usa |
 | Política | ◉ sempre a mais recente · ○ fixar na versão [▾] |
 | Prévia | ao mudar o seletor, renderiza a versão escolhida com as props de `mfe.preview`, **antes de salvar** (ilha sem hidratar, sem contar uso) |

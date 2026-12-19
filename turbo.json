@@ -4,7 +4,7 @@
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
-      "inputs": ["$TURBO_DEFAULT$", ".env.local"],
+      "inputs": ["$TURBO_DEFAULT$", ".env", ".env.local"],
       "outputs": ["dist/**", ".next/**", "!.next/cache/**"]
     },
     "typecheck": {
@@ -20,12 +20,12 @@
     },
     "shell-home#build": {
       "dependsOn": ["^build", "component-registry#build"],
-      "inputs": ["$TURBO_DEFAULT$", ".env.local"],
+      "inputs": ["$TURBO_DEFAULT$", ".env", ".env.local"],
       "outputs": [".next/**", "!.next/cache/**"]
     },
     "shell-checkout#build": {
       "dependsOn": ["^build", "component-registry#build"],
-      "inputs": ["$TURBO_DEFAULT$", ".env.local"],
+      "inputs": ["$TURBO_DEFAULT$", ".env", ".env.local"],
       "outputs": [".next/**", "!.next/cache/**"]
     },
     "dev": {

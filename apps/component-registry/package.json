@@ -5,11 +5,12 @@
   "type": "module",
   "scripts": {
     "compile": "rm -rf dist && tsc -p tsconfig.json",
-    "keys": "pnpm compile && node dist/keygen.js",
-    "build": "pnpm compile && node dist/publish.js",
+    "keys": "pnpm compile && node --env-file-if-exists=.env dist/keygen.js",
+    "build": "pnpm compile && node --env-file-if-exists=.env dist/publish.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "dev": "pnpm compile && (node dist/publish.js --watch & node dist/server.js & node --conditions=react-server dist/rsc-server.js & wait)",
-    "start": "node dist/server.js & NODE_ENV=production node --conditions=react-server dist/rsc-server.js & wait"
+    "dev": "pnpm compile && (node --env-file-if-exists=.env dist/publish.js --watch & node --env-file-if-exists=.env dist/server.js & node --env-file-if-exists=.env --conditions=react-server dist/rsc-server.js & wait)",
+    "start": "node --env-file-if-exists=.env dist/server.js & NODE_ENV=production node --env-file-if-exists=.env --conditions=react-server dist/rsc-server.js & wait",
+    "publish:components": "node --env-file-if-exists=.env dist/publish.js"
   },
   "dependencies": {
     "react": "19.3.1",

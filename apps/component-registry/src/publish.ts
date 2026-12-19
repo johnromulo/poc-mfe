@@ -279,6 +279,19 @@ function diffOf(a: VersionEntry, b: VersionEntry) {
     .join(", ");
 }
 
+/**
+ * Chave que assina o manifesto e o webhook. Ordem: REGISTRY_PRIVATE_KEY do .env (PKCS#8 DER em
+ * base64 — na POC vem do .env.example, chave só de desenvolvimento) ou keys/registry.key (pnpm keys).
+ * Em produção a chave vem de um cofre (KMS / secret do CI), nunca do repositório.
+ */
+function signingKey(): KeyObject {
+  const fromEnv = process.env.REGISTRY_PRIVATE_KEY?.trim();
+  if (fromEnv) return createPrivateKey({ key: Buffer.from(fromEnv, "base64"), format: "der", type: "pkcs8" });
+  const file = path.join(root, "keys/registry.key");
+  if (existsSync(file)) return createPrivateKey(readFileSync(file));
+  throw new Error("sem chave de assinatura: copie .env.example para .env ou rode `pnpm keys`");
+}
+
 /** Gera os artefatos de UMA versão (arquivos com hash no nome: nunca sobrescreve outro conteúdo). */
 async function buildVersion(name: string, def: RemoteDef, clientIdsByPath: Map<string, string>, now: number) {
   const outDir = path.join(PUBLIC_DIR, "c", name);
@@ -402,7 +415,7 @@ async function publishAll() {
     ),
   };
   const payload = JSON.stringify(manifest);
-  const key = createPrivateKey(readFileSync(path.join(root, "keys/registry.key")));
+  const key = signingKey();
   const signature = sign(null, Buffer.from(payload), key).toString("base64");
   writeFileSync(manifestFile, JSON.stringify({ payload, signature } satisfies SignedManifest));
 

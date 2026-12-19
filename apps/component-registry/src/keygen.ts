@@ -1,4 +1,5 @@
-// Gera o par de chaves Ed25519 que assina o manifesto e o token da tela de versões.
+// Gera o par de chaves Ed25519 que assina o manifesto e o token da tela de versões, para quem
+// não usa o .env de exemplo (ex.: gerar um par novo só seu).
 // Em produção: a chave privada vive no CI/KMS; os hosts só conhecem a pública, e o token
 // de administração vem do cofre de segredos de cada micro front-end.
 import { generateKeyPairSync, randomBytes } from "node:crypto";
@@ -11,6 +12,13 @@ const keysDir = path.join(root, "keys");
 const privPath = path.join(keysDir, "registry.key");
 const pubPath = path.join(keysDir, "registry.pub");
 const adminPath = path.join(keysDir, "admin.token");
+
+// Com a chave no .env (fluxo padrão da POC: .env.example → .env) não há nada a gerar, e os apps
+// já têm a chave pública e o token nos .env deles.
+if (process.env.REGISTRY_PRIVATE_KEY?.trim()) {
+  console.log("[keygen] REGISTRY_PRIVATE_KEY definida no .env — usando essa chave, nada a gerar");
+  process.exit(0);
+}
 
 mkdirSync(keysDir, { recursive: true });
 if (!existsSync(privPath)) {

@@ -208,8 +208,8 @@ export default createVersionsPage({ host: "shell-home" });
 
   Na prévia a ilha não hidrata (só HTML, sem efeitos como adicionar ao carrinho) e não conta como uso.
 - Trocar a versão vale na hora: a ação invalida o cache dos remotos (`updateTag("remote")`) e a página.
-- Acesso: `REMOTE_ADMIN_TOKEN` no ambiente do app (o `keygen` gera um local em
-  `apps/component-registry/keys/admin.token`). Sem token, a tela fica aberta em dev e **desligada** em
+- Acesso: `REMOTE_ADMIN_TOKEN` no ambiente do app (no `.env.example`: `dev-admin-token`). Sem token, a
+  tela fica aberta em dev e **desligada** em
   produção.
 - Onde a escolha fica: `VersionStore` plugável do motor. O padrão é um arquivo (`.remote/versions.json`
   no app); com várias instâncias do mesmo app, use um store compartilhado (Redis, banco, KV).
@@ -225,6 +225,22 @@ anterior na tela e veja o aviso de divergência (também no Raio-X, tecla `X`).
 ## Rodar
 
 Requisitos: Node 24 (`.nvmrc`) e pnpm (`corepack enable`).
+
+Cada app tem um `.env.example` **já preenchido com valores de desenvolvimento**. Basta renomear:
+
+```bash
+for d in apps/component-registry apps/shell-home apps/shell-checkout; do cp $d/.env.example $d/.env; done
+```
+
+| Arquivo | O que tem |
+|---|---|
+| `apps/component-registry/.env` | `REGISTRY_PRIVATE_KEY` (assina o manifesto), URLs públicas, portas, webhooks |
+| `apps/shell-*/.env` | URL do registry, `REMOTE_REGISTRY_PUBLIC_KEY` (par da chave acima), `REMOTE_ADMIN_TOKEN=dev-admin-token` |
+
+> ⚠️ O par de chaves Ed25519 e o token desses arquivos são **de desenvolvimento e públicos** (estão no
+> repositório). Servem só para a POC rodar sem configuração. Para produção: gere um par novo
+> (`pnpm keys` sem `REGISTRY_PRIVATE_KEY` no ambiente gera um em `keys/`), guarde a chave privada num
+> cofre (KMS / secret do CI) e use um token forte por micro front-end.
 
 ```bash
 pnpm install
