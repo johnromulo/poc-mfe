@@ -1,0 +1,6 @@
+{
+  "name": "checkout",
+  "description": "Time de checkout: carrinho, minicart e fechamento do pedido. Dono do micro front-end do Checkout.",
+  "contracts": ["cart"],
+  "events": ["cart.change"]
+}

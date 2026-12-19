@@ -1,0 +1,6 @@
+{
+  "name": "marketing",
+  "description": "Time de marketing: banners e campanhas. Só publica componentes (não tem micro front-end).",
+  "contracts": [],
+  "events": []
+}

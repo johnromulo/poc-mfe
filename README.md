@@ -8,56 +8,66 @@ A loja de demonstração é a **Vitrine Viva**, com design feito pelo método
 [Huashu Design](https://github.com/alchaincyf/huashu-design) e implementado com **shadcn/ui**
 (Tailwind v4), tanto no host quanto nos microcomponentes remotos (ver [Design](#design)).
 
-> **Arquitetura**: diagrama em [`docs/arquitetura.drawio`](docs/arquitetura.drawio) (6 páginas, do macro ao micro) e
+> **Arquitetura**: diagrama em [`docs/arquitetura.drawio`](docs/arquitetura.drawio) (9 páginas, do macro ao micro) e
 > explicação em [`docs/arquitetura.md`](docs/arquitetura.md).
 
-## Monorepo só para organizar a POC
+## Estrutura: times, plataforma e SDK
 
-Aqui tudo mora num repositório só (pnpm + Turborepo) para facilitar a apresentação. Na empresa,
-cada parte vai para um repositório independente:
-
-| Repositório | Conteúdo | Como os outros usam |
-|---|---|---|
-| motor | `packages/remote-runtime` + `packages/remote-next` | libs no npm interno |
-| componentes | `remotes/*`, `packages/ui`, `packages/commerce` e o `component-registry` | em **runtime**: manifesto assinado + CDN |
-| um por micro front-end | `apps/shell-home`, `apps/shell-checkout` | dependem só das libs do motor e do design system |
-
-Nada aqui depende do Turborepo para funcionar: a ligação entre micro front-ends e componentes é
-toda em runtime (URL do registry + chave pública). O Turbo só ordena os builds locais.
+O repositório está dividido como a empresa funcionaria: **cada time** tem os seus micro front-ends (as
+páginas) e publica componentes que outros times usam; fora dos times ficam o **SDK** (o motor do
+runtime) e a **plataforma** (infraestrutura comum). Hoje tudo mora num monorepo (pnpm + Turborepo) só
+para organizar a POC; cada pasta de time vira um repositório próprio, e nada depende do monorepo para
+funcionar, porque a ligação é toda em runtime (URL do registry + chave pública).
 
 ```
-apps/
-  component-registry/   # publica os componentes: compila, assina, serve (:4001) e roda RSC (:4002)
-    src/                # TypeScript: publish.ts, server.ts, rsc-server.ts, keygen.ts → dist/
-    storage/            # estado do registry (fora do git): artefatos públicos, código RSC e index.json com TODAS as versões
-    media/              # fotos do catálogo, servidas pela CDN do registry (/media)
-  shell-home/           # micro front-end Next 16: Home e Laboratório, zona raiz (:3000)
-  shell-checkout/       # micro front-end Next 16: Checkout, basePath /checkout (:3001)
-remotes/                # MICROCOMPONENTES: um pacote por componente, publicados em runtime (fora do build dos apps)
-  promo-banner/         # island, sem hidratação (0 KB de JS)
-  product-card/         # island, hidrata ao ficar visível (também usado como client e dentro do RSC)
-  cart-badge/           # island, hidrata em idle
-  cart-summary/         # island, hidrata na hora (checkout)
-  product-shelf/        # rsc: Server Component executado no registry; dono do catálogo (oferece catalog.recommendations@1)
-  recommendations/      # island que usa o product-card por <Remote> e consome dados do catálogo
-packages/               # bibliotecas: TypeScript em src/, compiladas com tsc para dist/ (é o que se publica)
-  remote-runtime/       # o MOTOR, agnóstico de framework: manifesto, versões, loader SSR (Node) e client, Flight
-  remote-api/           # o que um componente usa do motor: <Remote>, dados (implementação vem do app)
-  remote-next/          # integração Next: <RemoteSlot>, <RemoteComponent>, webhook, config, tela de versões
-  commerce/             # fundação dos remotes: formatação de moeda e URL das fotos (sem regra de negócio)
-  ui/                   # design system: shadcn/ui (new-york, Tailwind v4), tema "Sinal ao vivo", chrome dos shells e Raio-X
-design/                 # entregáveis do Huashu: spec, 6 direções, 3 rascunhos, direção aprovada, créditos das fotos
+sdk/                         MOTOR DO RUNTIME (lib; repositório próprio, npm interno)
+  remote-runtime/            agnóstico de framework: manifesto, versões, SSR (vm), loader client, Flight, ciclos
+  remote-next/               integração Next: <RemoteSlot>, webhook, config, tela /config/components
+  remote-api/                o que um componente usa do motor: <Remote>, dados (o app fornece a implementação)
+platform/                    INFRAESTRUTURA COMUM (de nenhum time de produto)
+  registry/                  recebe publicações dos times, assina o manifesto, serve (:4001) e roda RSC/loaders (:4002)
+    storage/                 estado (fora do git): artefatos, código RSC/loaders, index.json (versões e donos)
+  ui/                        design system: shadcn/ui + tema "Sinal ao vivo", chrome dos apps e Raio-X
+  commerce/                  fundação: moeda e URL das fotos (sem regra de negócio)
+teams/
+  produto/                   TIME DE PRODUTO · team.json: contratos catalog.*
+    apps/shell-home/         micro front-end da Home e do Laboratório (:3000, zona raiz)
+    components/product-card/     card de produto (island)
+    components/product-shelf/    vitrine RSC; dono do catálogo; oferece catalog.recommendations@1
+    components/recommendations/  recomendações: product-card por <Remote> + dados do catálogo
+  checkout/                  TIME DE CHECKOUT · team.json: contratos cart.*, evento cart.change
+    apps/shell-checkout/     micro front-end do Checkout (:3001, /checkout)
+    components/cart-summary/     resumo do carrinho; dono do domínio carrinho (regra + CartStore)
+    components/cart-badge/       minicart do header (usado também no app de produto)
+  marketing/                 TIME DE MARKETING · só publica componentes
+    components/promo-banner/     banner (island sem JS)
+design/  docs/               design (Huashu) e arquitetura (diagrama + texto)
 ```
+
+### Regras entre times
+
+- **Escopo npm = time.** `@produto/product-card` só pode morar em `teams/produto/`. O registry recusa
+  pacote fora do escopo do time da pasta.
+- **Dono do nome.** O primeiro time que publica um componente é o dono; outro time não publica por cima
+  ("o componente promo-banner pertence ao time marketing").
+- **Dono do contrato e do evento.** O `team.json` diz quais prefixos de contrato de dados (`catalog`) e quais
+  eventos de página (`cart.change`) são do time. Só o dono oferece `catalog.*`; evento usado tem que ter dono.
+- **Publicação por time**, como o CI de cada repositório faria:
+  `pnpm --filter component-registry publish:team produto`. Ciclos e contratos são conferidos no grafo de
+  **todos** os times (um ciclo pode atravessar três times).
+- **Uso entre times** é runtime: o Checkout mostra as recomendações do time de produto; a Home mostra o
+  minicart do time de checkout e o banner do marketing. Cada app escolhe a versão do componente do outro
+  time na tela `/config/components`, e o Raio-X mostra o time dono de cada fronteira.
 
 Todo o código é TypeScript e vira JavaScript no build (`tsc` nas libs e no registry, esbuild nos
 componentes, `next build` nos apps). As únicas exceções são os `postcss.config.mjs` dos apps, formato
 que a integração do Tailwind com o Next espera.
 
-Cada pacote em `remotes/` declara no `package.json` como é publicado:
+Cada componente (em `teams/<time>/components/`) declara no `package.json` como é publicado:
 
 ```jsonc
 {
-  "name": "@remotes/product-card",
+  "name": "@produto/product-card",
   "version": "1.3.0",           // vira a versão no manifesto assinado
   "main": "src/index.tsx",
   "mfe": { "kind": "island", "hydrate": "visible" },
@@ -78,7 +88,8 @@ Um componente pode renderizar outro por `<Remote name="...">` e consumir dados d
 
 Os apps usam os componentes em runtime (registry). Como pacote, só importam a regra do dono do domínio
 quando precisam dela no servidor (ex.: `getCart()` com o `parseCartCookie` do `cart-summary`). Criar um
-componente novo = criar um pacote em `remotes/` com o campo `mfe` e as camadas que ele precisar.
+componente novo = criar um pacote em `teams/<time>/components/` com o escopo do time, o campo `mfe` e as
+camadas que ele precisar.
 
 ## Os 3 tipos de componente remoto
 
@@ -152,7 +163,7 @@ antes de implementar:
    (capturas em `design-demos/shots/`, rodadas de polimento em `polish-log.md`).
 3. `design/direction-approved.md`: a escolha (**Dir-1 · Sinal ao vivo**) e as premissas da implementação.
 
-Na implementação, com **shadcn/ui** (estilo new-york, Tailwind v4, ícones lucide), em `packages/ui`.
+Na implementação, com **shadcn/ui** (estilo new-york, Tailwind v4, ícones lucide), em `platform/ui`.
 Os componentes são os oficiais do shadcn; as personalizações da direção (botão em pílula, tamanhos com
 44 px de área de toque, variantes `warning`/`muted` do Badge) estão comentadas no próprio arquivo.
 
@@ -235,8 +246,8 @@ Versões publicadas para a demonstração: `product-card` 1.4.0, 1.5.0 (parcelam
 grátis) e **2.0.0** (redesign: cartão claro e botão verde); `promo-banner` 1.2.0, 1.3.0 (ponto ao vivo) e
 **2.0.0** (banner verde); `cart-badge` 1.3.0 e 1.4.0 (ícone da sacola no desktop).
 
-Para publicar outra: mude algo em `remotes/promo-banner`, suba a versão no `package.json` e rode
-`node apps/component-registry/dist/publish.js` com o registry no ar. A Home passa para a nova; fixe a
+Para publicar outra: mude algo em `teams/marketing/components/promo-banner`, suba a versão no `package.json` e rode
+`node platform/registry/dist/publish.js` com o registry no ar. A Home passa para a nova; fixe a
 anterior na tela e veja o aviso de divergência (também no Raio-X, tecla `X`).
 
 ## Rodar
@@ -246,12 +257,12 @@ Requisitos: Node 24 (`.nvmrc`) e pnpm (`corepack enable`).
 Cada app tem um `.env.example` **já preenchido com valores de desenvolvimento**. Basta renomear:
 
 ```bash
-for d in apps/component-registry apps/shell-home apps/shell-checkout; do cp $d/.env.example $d/.env; done
+for d in platform/registry teams/produto/apps/shell-home teams/checkout/apps/shell-checkout; do cp $d/.env.example $d/.env; done
 ```
 
 | Arquivo | O que tem |
 |---|---|
-| `apps/component-registry/.env` | `REGISTRY_PRIVATE_KEY` (assina o manifesto), URLs públicas, portas, webhooks |
+| `platform/registry/.env` | `REGISTRY_PRIVATE_KEY` (assina o manifesto), URLs públicas, portas, webhooks |
 | `apps/shell-*/.env` | URL do registry, `REMOTE_REGISTRY_PUBLIC_KEY` (par da chave acima), `REMOTE_ADMIN_TOKEN=dev-admin-token` |
 
 > ⚠️ O par de chaves Ed25519 e o token desses arquivos são **de desenvolvimento e públicos** (estão no
@@ -282,7 +293,7 @@ serviço de catálogo e chega em streaming depois da casca.
 
 Abra http://localhost:3000 (Home) e http://localhost:3000/checkout (zona de Checkout, servida pela
 Home via rewrite de multi-zones). Para ver o runtime (com `pnpm dev`): edite
-`remotes/product-card/src/index.tsx` (uma classe Tailwind, um texto) e salve: o watcher republica
+`teams/produto/components/product-card/src/index.tsx` (uma classe Tailwind, um texto) e salve: o watcher republica
 código e CSS, o webhook invalida o cache da Home e um reload mostra a versão nova, sem rebuild dos apps.
 
 ## Como funciona

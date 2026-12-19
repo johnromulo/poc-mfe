@@ -1,0 +1,38 @@
+{
+  "name": "component-registry",
+  "private": true,
+  "description": "Registry dos componentes remotos: publica versões imutáveis, assina o manifesto, serve artefatos (CDN) e executa os RSC",
+  "type": "module",
+  "scripts": {
+    "compile": "rm -rf dist && tsc -p tsconfig.json",
+    "keys": "pnpm compile && node --env-file-if-exists=.env dist/keygen.js",
+    "build": "pnpm compile && node --env-file-if-exists=.env dist/publish.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "dev": "pnpm compile && (node --env-file-if-exists=.env dist/publish.js --watch & node --env-file-if-exists=.env dist/server.js & node --env-file-if-exists=.env --conditions=react-server dist/rsc-server.js & wait)",
+    "start": "node --env-file-if-exists=.env dist/server.js & NODE_ENV=production node --env-file-if-exists=.env --conditions=react-server dist/rsc-server.js & wait",
+    "publish:components": "node --env-file-if-exists=.env dist/publish.js",
+    "publish:team": "node --env-file-if-exists=.env dist/publish.js --team"
+  },
+  "dependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-server-dom-webpack": "19.3.1"
+  },
+  "devDependencies": {
+    "@poc/commerce": "workspace:*",
+    "@poc/remote-runtime": "workspace:*",
+    "@poc/ui": "workspace:*",
+    "@checkout/cart-badge": "workspace:*",
+    "@checkout/cart-summary": "workspace:*",
+    "@produto/product-card": "workspace:*",
+    "@produto/product-shelf": "workspace:*",
+    "@marketing/promo-banner": "workspace:*",
+    "@produto/recommendations": "workspace:*",
+    "@tailwindcss/cli": "^4.3.5",
+    "@types/node": "^24",
+    "@types/react": "^19",
+    "esbuild": "^0.28.2",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5"
+  }
+}

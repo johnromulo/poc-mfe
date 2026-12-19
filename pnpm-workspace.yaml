@@ -1,7 +1,11 @@
 packages:
-  - "apps/*"
-  - "packages/*"
-  - "remotes/*"
+  # motor do runtime (lib; vira um repositório próprio)
+  - "sdk/*"
+  # infraestrutura comum: registry, design system, fundação
+  - "platform/*"
+  # cada time: os micro front-ends (apps) e os componentes que publica
+  - "teams/*/apps/*"
+  - "teams/*/components/*"
 
 allowBuilds:
   '@parcel/watcher': false

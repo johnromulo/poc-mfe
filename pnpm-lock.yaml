@@ -173,7 +173,13 @@ importers:
         specifier: ^5
         version: 5.9.3
 
-  apps/component-registry:
+  platform/commerce:
+    devDependencies:
+      typescript:
+        specifier: ^5
+        version: 5.9.3
+
+  platform/registry:
     dependencies:
       react:
         specifier: 19.3.1
@@ -185,33 +191,33 @@ importers:
         specifier: 19.3.1
         version: 19.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(webpack@5.113.0(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.23)(sharp@0.35.6(@types/node@24.19.5)))
     devDependencies:
+      '@checkout/cart-badge':
+        specifier: workspace:*
+        version: link:../../teams/checkout/components/cart-badge
+      '@checkout/cart-summary':
+        specifier: workspace:*
+        version: link:../../teams/checkout/components/cart-summary
+      '@marketing/promo-banner':
+        specifier: workspace:*
+        version: link:../../teams/marketing/components/promo-banner
       '@poc/commerce':
         specifier: workspace:*
-        version: link:../../packages/commerce
+        version: link:../commerce
       '@poc/remote-runtime':
         specifier: workspace:*
-        version: link:../../packages/remote-runtime
+        version: link:../../sdk/remote-runtime
       '@poc/ui':
         specifier: workspace:*
-        version: link:../../packages/ui
-      '@remotes/cart-badge':
+        version: link:../ui
+      '@produto/product-card':
         specifier: workspace:*
-        version: link:../../remotes/cart-badge
-      '@remotes/cart-summary':
+        version: link:../../teams/produto/components/product-card
+      '@produto/product-shelf':
         specifier: workspace:*
-        version: link:../../remotes/cart-summary
-      '@remotes/product-card':
+        version: link:../../teams/produto/components/product-shelf
+      '@produto/recommendations':
         specifier: workspace:*
-        version: link:../../remotes/product-card
-      '@remotes/product-shelf':
-        specifier: workspace:*
-        version: link:../../remotes/product-shelf
-      '@remotes/promo-banner':
-        specifier: workspace:*
-        version: link:../../remotes/promo-banner
-      '@remotes/recommendations':
-        specifier: workspace:*
-        version: link:../../remotes/recommendations
+        version: link:../../teams/produto/components/recommendations
       '@tailwindcss/cli':
         specifier: ^4.3.5
         version: 4.3.5
@@ -231,189 +237,7 @@ importers:
         specifier: ^5
         version: 5.9.3
 
-  apps/shell-checkout:
-    dependencies:
-      '@poc/remote-next':
-        specifier: workspace:*
-        version: link:../../packages/remote-next
-      '@poc/remote-runtime':
-        specifier: workspace:*
-        version: link:../../packages/remote-runtime
-      '@poc/ui':
-        specifier: workspace:*
-        version: link:../../packages/ui
-      '@remotes/cart-summary':
-        specifier: workspace:*
-        version: link:../../remotes/cart-summary
-      next:
-        specifier: 16.5.3
-        version: 16.5.3(@types/node@24.19.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      react:
-        specifier: 19.3.1
-        version: 19.3.1
-      react-dom:
-        specifier: 19.3.1
-        version: 19.3.1(react@19.3.1)
-    devDependencies:
-      '@tailwindcss/postcss':
-        specifier: ^4.3.5
-        version: 4.3.5
-      '@types/node':
-        specifier: ^24
-        version: 24.19.5
-      '@types/react':
-        specifier: ^19
-        version: 19.3.4
-      '@types/react-dom':
-        specifier: ^19
-        version: 19.3.0(@types/react@19.3.4)
-      tailwindcss:
-        specifier: ^4.3.5
-        version: 4.3.5
-      typescript:
-        specifier: ^5
-        version: 5.9.3
-
-  apps/shell-home:
-    dependencies:
-      '@poc/remote-next':
-        specifier: workspace:*
-        version: link:../../packages/remote-next
-      '@poc/remote-runtime':
-        specifier: workspace:*
-        version: link:../../packages/remote-runtime
-      '@poc/ui':
-        specifier: workspace:*
-        version: link:../../packages/ui
-      '@remotes/cart-summary':
-        specifier: workspace:*
-        version: link:../../remotes/cart-summary
-      lucide-react:
-        specifier: ^1.94.0
-        version: 1.94.0(@types/react@19.3.4)(react@19.3.1)
-      next:
-        specifier: 16.5.3
-        version: 16.5.3(@types/node@24.19.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      react:
-        specifier: 19.3.1
-        version: 19.3.1
-      react-dom:
-        specifier: 19.3.1
-        version: 19.3.1(react@19.3.1)
-    devDependencies:
-      '@tailwindcss/postcss':
-        specifier: ^4.3.5
-        version: 4.3.5
-      '@types/node':
-        specifier: ^24
-        version: 24.19.5
-      '@types/react':
-        specifier: ^19
-        version: 19.3.4
-      '@types/react-dom':
-        specifier: ^19
-        version: 19.3.0(@types/react@19.3.4)
-      tailwindcss:
-        specifier: ^4.3.5
-        version: 4.3.5
-      typescript:
-        specifier: ^5
-        version: 5.9.3
-
-  packages/commerce:
-    devDependencies:
-      typescript:
-        specifier: ^5
-        version: 5.9.3
-
-  packages/remote-api:
-    dependencies:
-      react:
-        specifier: ^19
-        version: 19.3.1
-    devDependencies:
-      '@types/react':
-        specifier: ^19
-        version: 19.3.4
-      typescript:
-        specifier: ^5
-        version: 5.9.3
-
-  packages/remote-next:
-    dependencies:
-      '@poc/remote-runtime':
-        specifier: workspace:*
-        version: link:../remote-runtime
-      class-variance-authority:
-        specifier: ^0.7.1
-        version: 0.7.1
-      clsx:
-        specifier: ^2.1.1
-        version: 2.1.1
-      server-only:
-        specifier: ^0.0.1
-        version: 0.0.1
-      tailwind-merge:
-        specifier: ^3.7.3
-        version: 3.7.3
-    devDependencies:
-      '@types/node':
-        specifier: ^24
-        version: 24.19.5
-      '@types/react':
-        specifier: ^19
-        version: 19.3.4
-      '@types/react-dom':
-        specifier: ^19
-        version: 19.3.0(@types/react@19.3.4)
-      next:
-        specifier: 16.5.3
-        version: 16.5.3(@types/node@24.19.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      react:
-        specifier: 19.3.1
-        version: 19.3.1
-      react-dom:
-        specifier: 19.3.1
-        version: 19.3.1(react@19.3.1)
-      typescript:
-        specifier: ^5
-        version: 5.9.3
-
-  packages/remote-runtime:
-    dependencies:
-      class-variance-authority:
-        specifier: ^0.7.1
-        version: 0.7.1
-      clsx:
-        specifier: ^2.1.1
-        version: 2.1.1
-      react-server-dom-webpack:
-        specifier: 19.3.1
-        version: 19.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(webpack@5.113.0(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.23)(sharp@0.35.6(@types/node@24.19.5)))
-      tailwind-merge:
-        specifier: ^3.7.3
-        version: 3.7.3
-    devDependencies:
-      '@types/node':
-        specifier: ^24
-        version: 24.19.5
-      '@types/react':
-        specifier: ^19
-        version: 19.3.4
-      '@types/react-dom':
-        specifier: ^19
-        version: 19.3.0(@types/react@19.3.4)
-      react:
-        specifier: 19.3.1
-        version: 19.3.1
-      react-dom:
-        specifier: 19.3.1
-        version: 19.3.1(react@19.3.1)
-      typescript:
-        specifier: ^5
-        version: 5.9.3
-
-  packages/ui:
+  platform/ui:
     dependencies:
       '@radix-ui/react-slot':
         specifier: ^1.5.4
@@ -456,17 +280,147 @@ importers:
         specifier: ^5
         version: 5.9.3
 
-  remotes/cart-badge:
+  sdk/remote-api:
     dependencies:
-      '@poc/commerce':
+      react:
+        specifier: ^19
+        version: 19.3.1
+    devDependencies:
+      '@types/react':
+        specifier: ^19
+        version: 19.3.4
+      typescript:
+        specifier: ^5
+        version: 5.9.3
+
+  sdk/remote-next:
+    dependencies:
+      '@poc/remote-runtime':
         specifier: workspace:*
-        version: link:../../packages/commerce
+        version: link:../remote-runtime
+      class-variance-authority:
+        specifier: ^0.7.1
+        version: 0.7.1
+      clsx:
+        specifier: ^2.1.1
+        version: 2.1.1
+      server-only:
+        specifier: ^0.0.1
+        version: 0.0.1
+      tailwind-merge:
+        specifier: ^3.7.3
+        version: 3.7.3
+    devDependencies:
+      '@types/node':
+        specifier: ^24
+        version: 24.19.5
+      '@types/react':
+        specifier: ^19
+        version: 19.3.4
+      '@types/react-dom':
+        specifier: ^19
+        version: 19.3.0(@types/react@19.3.4)
+      next:
+        specifier: 16.5.3
+        version: 16.5.3(@types/node@24.19.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      react:
+        specifier: 19.3.1
+        version: 19.3.1
+      react-dom:
+        specifier: 19.3.1
+        version: 19.3.1(react@19.3.1)
+      typescript:
+        specifier: ^5
+        version: 5.9.3
+
+  sdk/remote-runtime:
+    dependencies:
+      class-variance-authority:
+        specifier: ^0.7.1
+        version: 0.7.1
+      clsx:
+        specifier: ^2.1.1
+        version: 2.1.1
+      react-server-dom-webpack:
+        specifier: 19.3.1
+        version: 19.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(webpack@5.113.0(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.23)(sharp@0.35.6(@types/node@24.19.5)))
+      tailwind-merge:
+        specifier: ^3.7.3
+        version: 3.7.3
+    devDependencies:
+      '@types/node':
+        specifier: ^24
+        version: 24.19.5
+      '@types/react':
+        specifier: ^19
+        version: 19.3.4
+      '@types/react-dom':
+        specifier: ^19
+        version: 19.3.0(@types/react@19.3.4)
+      react:
+        specifier: 19.3.1
+        version: 19.3.1
+      react-dom:
+        specifier: 19.3.1
+        version: 19.3.1(react@19.3.1)
+      typescript:
+        specifier: ^5
+        version: 5.9.3
+
+  teams/checkout/apps/shell-checkout:
+    dependencies:
+      '@checkout/cart-summary':
+        specifier: workspace:*
+        version: link:../../components/cart-summary
+      '@poc/remote-next':
+        specifier: workspace:*
+        version: link:../../../../sdk/remote-next
+      '@poc/remote-runtime':
+        specifier: workspace:*
+        version: link:../../../../sdk/remote-runtime
       '@poc/ui':
         specifier: workspace:*
-        version: link:../../packages/ui
-      '@remotes/cart-summary':
+        version: link:../../../../platform/ui
+      next:
+        specifier: 16.5.3
+        version: 16.5.3(@types/node@24.19.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      react:
+        specifier: 19.3.1
+        version: 19.3.1
+      react-dom:
+        specifier: 19.3.1
+        version: 19.3.1(react@19.3.1)
+    devDependencies:
+      '@tailwindcss/postcss':
+        specifier: ^4.3.5
+        version: 4.3.5
+      '@types/node':
+        specifier: ^24
+        version: 24.19.5
+      '@types/react':
+        specifier: ^19
+        version: 19.3.4
+      '@types/react-dom':
+        specifier: ^19
+        version: 19.3.0(@types/react@19.3.4)
+      tailwindcss:
+        specifier: ^4.3.5
+        version: 4.3.5
+      typescript:
+        specifier: ^5
+        version: 5.9.3
+
+  teams/checkout/components/cart-badge:
+    dependencies:
+      '@checkout/cart-summary':
         specifier: workspace:*
         version: link:../cart-summary
+      '@poc/commerce':
+        specifier: workspace:*
+        version: link:../../../../platform/commerce
+      '@poc/ui':
+        specifier: workspace:*
+        version: link:../../../../platform/ui
       lucide-react:
         specifier: ^1.94.0
         version: 1.94.0(@types/react@19.3.4)(react@19.3.1)
@@ -484,14 +438,14 @@ importers:
         specifier: ^5
         version: 5.9.3
 
-  remotes/cart-summary:
+  teams/checkout/components/cart-summary:
     dependencies:
       '@poc/commerce':
         specifier: workspace:*
-        version: link:../../packages/commerce
+        version: link:../../../../platform/commerce
       '@poc/ui':
         specifier: workspace:*
-        version: link:../../packages/ui
+        version: link:../../../../platform/ui
       lucide-react:
         specifier: ^1.94.0
         version: 1.94.0(@types/react@19.3.4)(react@19.3.1)
@@ -509,17 +463,82 @@ importers:
         specifier: ^5
         version: 5.9.3
 
-  remotes/product-card:
+  teams/marketing/components/promo-banner:
     dependencies:
-      '@poc/commerce':
-        specifier: workspace:*
-        version: link:../../packages/commerce
       '@poc/ui':
         specifier: workspace:*
-        version: link:../../packages/ui
-      '@remotes/cart-summary':
+        version: link:../../../../platform/ui
+    devDependencies:
+      '@types/node':
+        specifier: ^24
+        version: 24.19.5
+      '@types/react':
+        specifier: ^19
+        version: 19.3.4
+      react:
+        specifier: 19.3.1
+        version: 19.3.1
+      typescript:
+        specifier: ^5
+        version: 5.9.3
+
+  teams/produto/apps/shell-home:
+    dependencies:
+      '@checkout/cart-summary':
         specifier: workspace:*
-        version: link:../cart-summary
+        version: link:../../../checkout/components/cart-summary
+      '@poc/remote-next':
+        specifier: workspace:*
+        version: link:../../../../sdk/remote-next
+      '@poc/remote-runtime':
+        specifier: workspace:*
+        version: link:../../../../sdk/remote-runtime
+      '@poc/ui':
+        specifier: workspace:*
+        version: link:../../../../platform/ui
+      lucide-react:
+        specifier: ^1.94.0
+        version: 1.94.0(@types/react@19.3.4)(react@19.3.1)
+      next:
+        specifier: 16.5.3
+        version: 16.5.3(@types/node@24.19.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      react:
+        specifier: 19.3.1
+        version: 19.3.1
+      react-dom:
+        specifier: 19.3.1
+        version: 19.3.1(react@19.3.1)
+    devDependencies:
+      '@tailwindcss/postcss':
+        specifier: ^4.3.5
+        version: 4.3.5
+      '@types/node':
+        specifier: ^24
+        version: 24.19.5
+      '@types/react':
+        specifier: ^19
+        version: 19.3.4
+      '@types/react-dom':
+        specifier: ^19
+        version: 19.3.0(@types/react@19.3.4)
+      tailwindcss:
+        specifier: ^4.3.5
+        version: 4.3.5
+      typescript:
+        specifier: ^5
+        version: 5.9.3
+
+  teams/produto/components/product-card:
+    dependencies:
+      '@checkout/cart-summary':
+        specifier: workspace:*
+        version: link:../../../checkout/components/cart-summary
+      '@poc/commerce':
+        specifier: workspace:*
+        version: link:../../../../platform/commerce
+      '@poc/ui':
+        specifier: workspace:*
+        version: link:../../../../platform/ui
       lucide-react:
         specifier: ^1.94.0
         version: 1.94.0(@types/react@19.3.4)(react@19.3.1)
@@ -537,15 +556,15 @@ importers:
         specifier: ^5
         version: 5.9.3
 
-  remotes/product-shelf:
+  teams/produto/components/product-shelf:
     dependencies:
       '@poc/commerce':
         specifier: workspace:*
-        version: link:../../packages/commerce
+        version: link:../../../../platform/commerce
       '@poc/ui':
         specifier: workspace:*
-        version: link:../../packages/ui
-      '@remotes/product-card':
+        version: link:../../../../platform/ui
+      '@produto/product-card':
         specifier: workspace:*
         version: link:../product-card
       lucide-react:
@@ -565,35 +584,16 @@ importers:
         specifier: ^5
         version: 5.9.3
 
-  remotes/promo-banner:
-    dependencies:
-      '@poc/ui':
-        specifier: workspace:*
-        version: link:../../packages/ui
-    devDependencies:
-      '@types/node':
-        specifier: ^24
-        version: 24.19.5
-      '@types/react':
-        specifier: ^19
-        version: 19.3.4
-      react:
-        specifier: 19.3.1
-        version: 19.3.1
-      typescript:
-        specifier: ^5
-        version: 5.9.3
-
-  remotes/recommendations:
+  teams/produto/components/recommendations:
     dependencies:
       '@poc/remote-api':
         specifier: workspace:*
-        version: link:../../packages/remote-api
+        version: link:../../../../sdk/remote-api
       '@poc/ui':
         specifier: workspace:*
-        version: link:../../packages/ui
+        version: link:../../../../platform/ui
     devDependencies:
-      '@remotes/product-shelf':
+      '@produto/product-shelf':
         specifier: workspace:*
         version: link:../product-shelf
       '@types/node':

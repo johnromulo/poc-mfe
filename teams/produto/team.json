@@ -1,0 +1,6 @@
+{
+  "name": "produto",
+  "description": "Time de produto: vitrine, catálogo e recomendações. Dono do micro front-end da Home.",
+  "contracts": ["catalog"],
+  "events": []
+}

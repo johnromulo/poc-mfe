@@ -14,6 +14,7 @@ ou web) e na extensão "Draw.io Integration" do VS Code.
 | 6 · Segurança e isolamento | [6. Segurança e isolamento](#6-segurança-e-isolamento) |
 | 7 · Estrutura de um componente | [7. Estrutura de um componente](#7-estrutura-de-um-componente) |
 | 8 · Componente dentro de componente e dados | [8. Componente dentro de componente e dados compartilhados](#8-componente-dentro-de-componente-e-dados-compartilhados) |
+| 9 · Times | [9. Times: apps, componentes e donos](#9-times-apps-componentes-e-donos) |
 
 ---
 
@@ -26,7 +27,7 @@ São quatro peças com responsabilidades separadas:
 | **Micro front-ends** | Apps Next 16 por área do site. Cada um no seu repositório e com seu deploy. | `shell-home` :3000 (zona raiz) · `shell-checkout` :3001 (`/checkout`) |
 | **Motor** | Biblioteca que busca, valida e renderiza componentes remotos. Vai dentro de cada micro front-end. | `@poc/remote-runtime` + `@poc/remote-next` |
 | **Registry** | Serviço que publica versões, assina o manifesto, serve os arquivos e roda os componentes RSC. | CDN :4001 · RSC :4002 |
-| **Componentes** | Os microcomponentes (banner, card, carrinho...) e o design system. Publicados no registry. | `remotes/*`, `@poc/ui`, `@poc/commerce` |
+| **Componentes** | Os microcomponentes de cada time (banner, card, carrinho...). Publicados no registry. | `teams/<time>/components/*` |
 
 Numa visita à Home:
 
@@ -49,9 +50,9 @@ independentes, e nada quebra, porque a ligação entre eles é runtime (URL do r
 
 | Repositório | Fonte | Build | Saída | Quem consome |
 |---|---|---|---|---|
-| **Motor** | `packages/remote-runtime/src/*.ts`, `packages/remote-next/src/*.ts(x)` | `tsc` | `dist/*.js` + `.d.ts` | npm interno → micro front-ends |
-| **Componentes** | `remotes/<nome>/src/index.tsx` + `package.json` (`version`, `mfe`) | publish do registry: esbuild + Tailwind CLI | artefatos `<versão>-<hash>.*` | os apps, **em runtime** |
-| **Registry** | `apps/component-registry/src/*.ts` | `tsc` | `dist/publish.js`, `server.js`, `rsc-server.js`, `keygen.js` | CI (publish) + servidores |
+| **Motor** | `sdk/remote-runtime/src/*.ts`, `sdk/remote-next/src/*.ts(x)` | `tsc` | `dist/*.js` + `.d.ts` | npm interno → micro front-ends |
+| **Componentes** | `teams/<time>/components/<nome>/src/index.tsx` + `package.json` (`version`, `mfe`) | publish do registry: esbuild + Tailwind CLI | artefatos `<versão>-<hash>.*` | os apps, **em runtime** |
+| **Registry** | `platform/registry/src/*.ts` | `tsc` | `dist/publish.js`, `server.js`, `rsc-server.js`, `keygen.js` | CI (publish) + servidores |
 | **Micro front-end** | `apps/shell-*/app/**/*.tsx` | `next build` | `.next/` | browser |
 
 `@poc/ui` e `@poc/commerce` também compilam com `tsc` para `dist/`. Os componentes os embutem no
@@ -70,7 +71,7 @@ Cada componente declara no `package.json` como é publicado:
 
 ```jsonc
 {
-  "name": "@remotes/product-card",
+  "name": "@produto/product-card",
   "version": "2.0.0",
   "main": "src/index.tsx",
   "mfe": {
@@ -86,7 +87,7 @@ Cada componente declara no `package.json` como é publicado:
 
 `node dist/publish.js`, que na empresa roda no CI do repositório de componentes, faz:
 
-1. **Descobre** os pacotes em `remotes/` que têm o campo `mfe`.
+1. **Descobre** os times (`teams/<time>/team.json`) e os pacotes em `teams/<time>/components/` que têm o campo `mfe` (com `--team`, só os daquele time).
 2. **Compila com esbuild**, conforme o tipo:
 
    | Alvo | Formato | Para quê |
@@ -145,7 +146,7 @@ Formato do manifesto (`/manifest.json`):
 }
 ```
 
-O estado do registry fica em `apps/component-registry/storage/`, fora do git:
+O estado do registry fica em `platform/registry/storage/`, fora do git:
 - `public/` é servido pela CDN;
 - `rsc/` só é lido pelo servidor RSC;
 - `index.json` guarda todas as versões.
@@ -287,7 +288,7 @@ multiplataforma: `contracts ← core ← sdk ← view ← composição`. **Visua
 juntos**: a `2.1.0` do registry tem exatamente a view e a regra da `2.1.0` do pacote.
 
 ```
-remotes/product-card/                 @remotes/product-card · version 2.1.0 (uma só)
+teams/produto/components/product-card/                 @produto/product-card · version 2.1.0 (uma só)
   src/
     contracts.ts   só tipos: props, inputs, eventos
     core/          regra pura (sem React, sem window, sem cookie) + textos de tela + testes
@@ -321,7 +322,7 @@ Camada vazia não existe: o `promo-banner` não tem regra, então não tem `core
 
 - **Pelo registry (runtime):** `<RemoteSlot name="product-card">`. O time recebe a composição pronta na versão
   escolhida na tela.
-- **Pelo pacote (build):** outro time importa `@remotes/product-card/core` e `/view` **na mesma versão** e monta a
+- **Pelo pacote (build):** outro time importa `@produto/product-card/core` e `/view` **na mesma versão** e monta a
   composição no contexto dele (com a porta dele, por exemplo um `CartStore` que fala com uma API).
 - **Regra compartilhada tem dono.** O frete grátis é do `cart-summary`; o `product-card` importa numa versão fixa.
   Como a regra entra no bundle, o registry grava no manifesto o que cada versão embute
@@ -339,13 +340,13 @@ Cada componente declara no `mfe` do `package.json` o que usa e o que oferece. O 
 manifesto assinado e confere tudo antes de aceitar a versão.
 
 ```jsonc
-// remotes/recommendations/package.json (time Vitrine)
+// teams/produto/components/recommendations/package.json (time Vitrine)
 "mfe": {
   "kind": "island", "hydrate": "visible",
   "uses":     { "product-card": "^2" },                                  // filhos renderizados por <Remote>
   "requires": { "catalog.recommendations": { "version": 1, "params": ["limit"] } } // dado de outro time
 }
-// remotes/product-shelf/package.json (time de catálogo, dono do dado)
+// teams/produto/components/product-shelf/package.json (time de catálogo, dono do dado)
 "mfe": {
   "kind": "rsc",
   "uses":     { "product-card": "^2" },
@@ -388,11 +389,47 @@ import { Remote } from "@poc/remote-api";   // shared scope: o app entrega a imp
   (`POST :4002/data/<contrato>/<versão>-<hash>`), com os segredos do dono: o token do catálogo e o estoque cru
   nunca saem de lá.
 - A **regra é do dono** (`recommend` no `core` do `product-shelf`, com testes). Quem consome só lê o contrato
-  (tipos em `@remotes/product-shelf/contracts`).
+  (tipos em `@produto/product-shelf/contracts`).
 - Quem consome declara `requires`. O motor busca **uma vez por requisição** (`cache` do React: três componentes
   pedindo o mesmo contrato com os mesmos params = uma chamada) e entrega na prop `data`.
 - **Versão em conjunto:** o loader que roda é o da versão do componente dono que o app escolheu. Mudança
   incompatível no dado = `@2`, e as duas podem conviver.
 - No browser, o dado chega serializado junto com o HTML. Para estado vivo entre componentes da página, o
   padrão é o do carrinho: uma porta (`CartStore`) com assinatura de mudanças.
+
+## 9. Times: apps, componentes e donos
+
+Cada time tem os seus micro front-ends e publica componentes que outros times usam, como uma vitrine pública
+daquele time. Fora dos times ficam o SDK (motor do runtime) e a plataforma (registry, design system, fundação).
+
+| Time | Micro front-end | Componentes que publica | É dono de |
+|---|---|---|---|
+| **produto** | `shell-home` (Home, Laboratório) | `product-card`, `product-shelf`, `recommendations` | contratos `catalog.*` (ex.: `catalog.recommendations@1`) |
+| **checkout** | `shell-checkout` (Checkout) | `cart-summary`, `cart-badge` (minicart) | contratos `cart.*`, evento `cart.change` |
+| **marketing** | — | `promo-banner` | — |
+
+Uso entre times (todo em runtime, cada app escolhe a versão na tela dele):
+- o **Checkout** mostra "Recomendados para você": componente, regra e dados do **time de produto**;
+- a **Home** (app de produto) mostra o **minicart** do time de checkout e o **banner** do marketing;
+- o `product-card` (produto) grava no carrinho pela porta `CartStore` do time de checkout e dispara `cart.change`, evento
+  que é do checkout.
+
+`teams/<time>/team.json`:
+
+```json
+{ "name": "checkout", "contracts": ["cart"], "events": ["cart.change"] }
+```
+
+O registry confere, a cada publicação:
+
+| Regra | Exemplo de recusa |
+|---|---|
+| pacote no escopo do time da pasta | `@produto/x` fora de `teams/produto` |
+| dono do nome | `o componente "promo-banner" pertence ao time marketing; o time produto não pode publicá-lo` |
+| dono do contrato | `@produto/product-shelf oferece cart.recommendations, mas o prefixo "cart" não é do time produto` |
+| evento com dono | `@produto/product-card usa o evento "produto.viu-card", que nenhum time define` |
+| ciclo no grafo de todos os times | `product-card → recommendations → product-card` |
+
+Publicação por time (o que o CI de cada repositório faria): `pnpm --filter component-registry publish:team checkout`.
+O manifesto registra `owner` em cada componente e `teams` com o que é de cada time; o Raio-X e a tela de versões mostram o time.
 

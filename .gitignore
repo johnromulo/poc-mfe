@@ -19,6 +19,6 @@ keys
 .tw
 
 # registry: artefatos publicados e índice de versões (estado do servidor, não código)
-apps/component-registry/storage
+platform/registry/storage
 # escolha de versão de cada micro front-end (store em arquivo do motor)
 .remote
