@@ -1,0 +1,57 @@
+{
+  "owners": {
+    "cart-badge": "checkout",
+    "cart-summary": "checkout",
+    "promo-banner": "marketing",
+    "product-card": "produto",
+    "product-shelf": "produto",
+    "recommendations": "produto",
+    "buy-again": "pedidos",
+    "order-tracker": "pedidos"
+  },
+  "seen": {
+    "cart-badge": {
+      "1.3.0": "[\"island\",\"idle\",\"sha384-VAExVs7x3TOYB+73+lNHzQKJey+vb72lpZds77WRhLBVQ+fguQeq6AQhGsljpTyt\",\"sha384-jrAeEZp4W/7xR0EKtPiPkzYWqWbG3/ukufIiecxYCNHPmCAo3v1pVWo6v61lByB0\",null,\"sha384-2PYKSK0EWKnkhENWqY7g3qfxUGSf8L6QnRyeMQNQ9+IjPmBnHgkWt7rRnOAOa9jK\",null,{},{},{},{}]",
+      "1.4.0": "[\"island\",\"idle\",\"sha384-Rt88RghHTP3B0fTIQJvxkiCQGjnMxwqu4EcyhXz6hbHX6v9Hn2h7dUkVXVsEvPB5\",\"sha384-azdjSHnPsPuWBOunzCOIVaT/pjD5EJvIx+ULk/M2LODu1tFwm/tz0wJfKsbFJ+Od\",null,\"sha384-LFF0BBByzFz9ocfUUMLCVsP+dfvmQuW38syMGHwJVi79NcU86HaQEveCmvdavmY5\",null,{},{},{},{}]",
+      "1.5.0": "[\"island\",\"idle\",\"sha384-Umio3GomwdgItpBsZszOy9LZfe6Q692n3LBAvfKk0wp8S9T7202a1RC16S3pP5nZ\",\"sha384-nVnSgOY8dmHMI0wYgcmyP+TYcQv/+dkxlp6HdnF1wlZMLQjMdtauPt1zXnTqoWGD\",null,\"sha384-LFF0BBByzFz9ocfUUMLCVsP+dfvmQuW38syMGHwJVi79NcU86HaQEveCmvdavmY5\",null,{},{},{},{}]",
+      "1.6.0": "[\"island\",\"idle\",\"sha384-Umio3GomwdgItpBsZszOy9LZfe6Q692n3LBAvfKk0wp8S9T7202a1RC16S3pP5nZ\",\"sha384-nVnSgOY8dmHMI0wYgcmyP+TYcQv/+dkxlp6HdnF1wlZMLQjMdtauPt1zXnTqoWGD\",null,\"sha384-LFF0BBByzFz9ocfUUMLCVsP+dfvmQuW38syMGHwJVi79NcU86HaQEveCmvdavmY5\",null,{},{},{\"listens\":[\"cart.change\"]},{}]",
+      "1.7.0": "[\"island\",\"idle\",\"sha384-EwwL6ITLjWdwYzS+7owmTrIJUnY1yZjMMpq2EyyhbycUaA1Y2z7PI3aCWG/DW0OE\",\"sha384-OB+fUaOuxslVuwgbRxMIz+CQT3mZKUcJIrFiK5tdPTgfilWHn6Fs1cz8JlPnD5jU\",null,\"sha384-LFF0BBByzFz9ocfUUMLCVsP+dfvmQuW38syMGHwJVi79NcU86HaQEveCmvdavmY5\",null,{},{},{\"listens\":[\"cart.change\"]},{}]"
+    },
+    "cart-summary": {
+      "1.2.0": "[\"island\",\"eager\",\"sha384-p61wPg/Pbhotw3zF6Ps98nxVSh5McFiATHdVQHsE5zjTvagV0RKhRkgYgieozzrk\",\"sha384-P1VFhpqjU+ypKIkYleORrhLCIKWRRRvEyhoJF9avECxaI2njaHPVDIPgZZ2sorcs\",null,\"sha384-FMnEFcYloia1+zTh7hpNO+j3kVOoCHaxBmyBzm0wM1qxPnjA92RjlKRUm/YUv8HQ\",null,{},{},{},{}]",
+      "1.3.0": "[\"island\",\"eager\",\"sha384-t9tuVFsp43YtysOCFHdw8HuGXEndPgOpP8vcOr0F3btmCnyHxuk3w1XKd5ML6yTn\",\"sha384-HZrKQMmygOzvlyfnCJZBeh67+5fIhSNtE8PwAaqFk0zWx7FXPW7OhWO/KOXlQ0td\",null,\"sha384-FMnEFcYloia1+zTh7hpNO+j3kVOoCHaxBmyBzm0wM1qxPnjA92RjlKRUm/YUv8HQ\",null,{},{},{},{}]",
+      "1.4.0": "[\"island\",\"eager\",\"sha384-t9tuVFsp43YtysOCFHdw8HuGXEndPgOpP8vcOr0F3btmCnyHxuk3w1XKd5ML6yTn\",\"sha384-HZrKQMmygOzvlyfnCJZBeh67+5fIhSNtE8PwAaqFk0zWx7FXPW7OhWO/KOXlQ0td\",null,\"sha384-FMnEFcYloia1+zTh7hpNO+j3kVOoCHaxBmyBzm0wM1qxPnjA92RjlKRUm/YUv8HQ\",null,{},{},{\"emits\":[\"cart.change\"],\"listens\":[\"cart.change\"]},{}]"
+    },
+    "product-card": {
+      "1.4.0": "[\"island\",\"visible\",\"sha384-fUj3I7vEqbQwzrHaKLxiTxk8yWuDrPR7Hb3b+wOCb06bmtNotuk6Hqe+BnbWcQSg\",\"sha384-G+q1swiUwGsaWZKC5YD6LqJpuGZZmhCmAuS+cWddQsxLv+H8+w96rT92qGxInLBv\",null,\"sha384-vYjCV0iA+ARPZSoejWlxBq/rd9xlCDaIqeUtnkarogZJDRTkBXJOUqxJehiBxDsQ\",null,{},{},{},{}]",
+      "1.5.0": "[\"island\",\"visible\",\"sha384-PKNiiHOJ5wllXE1kRYWnplrs4+2I4BAc2E8F/V+80H5llMuKwZ8+70Tp/Hhgxnnq\",\"sha384-RQTIGf8pyL1KIo1TaMK0pGl/cver9N33nBl1r1vzoRxGup4zHvVgb5t67BnQDSPK\",null,\"sha384-Qv6uBqwPtFiUlbbzZTexycaT3wGGPDBOP7NzUMAyA4pulWfj//+pNe404oEnFlgr\",null,{},{},{},{}]",
+      "1.6.0": "[\"island\",\"visible\",\"sha384-C+0+i7rKFRPFz7/5lbnAJpyrbvHduLQvqveL+++MbCc6ECYzssglsQv/PD8fwV7F\",\"sha384-b37nLtoddbMwXhJaB4gXGGYB+yDBQM8VwLfwaEyrVukjOclpu/fTadC0sTEfcdpW\",null,\"sha384-QL5A+xEUcZFn8jXaoyNjeO0TQfpaj06VE7QjnCi5eEIX9UqhSex1iWLUMbBfNypT\",null,{},{},{},{}]",
+      "2.0.0": "[\"island\",\"visible\",\"sha384-9J/6TOQCyhRgTF96zZqXCgWoGK0HZ1undpkKr27tmmd4v5aIRIgk2Sc+r+Klfou5\",\"sha384-VnOJ0BPXitdOciDGolABqXwu2AZlEj3YXdbw8jBEHRh5m+0kaaK0pDUI8yN/FNtm\",null,\"sha384-zHPRYOuAP5MMgYAWYkPegkaI+7Z6iRcTK5s0AyKILWvmu0zNNBFq19EL6Bbeds8r\",null,{},{},{},{}]",
+      "2.1.0": "[\"island\",\"visible\",\"sha384-CWVC4MmuQxalhiat3DF9YGPfCGI5NuFTWGEH2IJbzpich7XDS9xbMWDPv6OKR9XO\",\"sha384-AaLfqLJZw58ymWMKj2p4YS9EbV5mI3rX0DIjdFKJx0C4POfKHjxE2Gjo8haBwgmp\",null,\"sha384-zHPRYOuAP5MMgYAWYkPegkaI+7Z6iRcTK5s0AyKILWvmu0zNNBFq19EL6Bbeds8r\",null,{},{},{},{}]",
+      "2.2.0": "[\"island\",\"visible\",\"sha384-CWVC4MmuQxalhiat3DF9YGPfCGI5NuFTWGEH2IJbzpich7XDS9xbMWDPv6OKR9XO\",\"sha384-AaLfqLJZw58ymWMKj2p4YS9EbV5mI3rX0DIjdFKJx0C4POfKHjxE2Gjo8haBwgmp\",null,\"sha384-zHPRYOuAP5MMgYAWYkPegkaI+7Z6iRcTK5s0AyKILWvmu0zNNBFq19EL6Bbeds8r\",null,{},{},{\"emits\":[\"cart.change\"]},{}]"
+    },
+    "product-shelf": {
+      "1.6.0": "[\"rsc\",false,null,null,\"http://localhost:4011/rsc/product-shelf/1.6.0-2d5eca7a98db\",\"sha384-axo0nYPMSCxQUE/sTdtXbIlNXylrtKA1bekhI+TCjY90xxhFcsBi3ey3KMjPeCIO\",[\"product-card\"],{},{},{},{}]",
+      "1.7.0": "[\"rsc\",false,null,null,\"http://localhost:4011/rsc/product-shelf/1.7.0-8ae05ed8d1e4\",\"sha384-axo0nYPMSCxQUE/sTdtXbIlNXylrtKA1bekhI+TCjY90xxhFcsBi3ey3KMjPeCIO\",[\"product-card\"],{},{},{},{}]",
+      "1.8.0": "[\"rsc\",false,null,null,\"http://localhost:4011/rsc/product-shelf/1.8.0-88417492b403\",\"sha384-axo0nYPMSCxQUE/sTdtXbIlNXylrtKA1bekhI+TCjY90xxhFcsBi3ey3KMjPeCIO\",[\"product-card\"],{\"product-card\":\"^2\"},{},{},{\"catalog.recommendations\":[1,\"http://localhost:4011/data/catalog.recommendations/1.8.0-81ddd3366d14\"]}]",
+      "1.9.0": "[\"rsc\",false,null,null,\"http://localhost:4011/rsc/product-shelf/1.9.0-bf004f103982\",\"sha384-axo0nYPMSCxQUE/sTdtXbIlNXylrtKA1bekhI+TCjY90xxhFcsBi3ey3KMjPeCIO\",[\"product-card\"],{\"product-card\":\"^2\"},{},{},{\"catalog.recommendations\":[1,\"http://localhost:4011/data/catalog.recommendations/1.9.0-25aea2e29fb9\"]}]",
+      "1.10.0": "[\"rsc\",false,null,null,\"http://localhost:4011/rsc/product-shelf/1.10.0-7a4d7268fbf4\",\"sha384-axo0nYPMSCxQUE/sTdtXbIlNXylrtKA1bekhI+TCjY90xxhFcsBi3ey3KMjPeCIO\",[\"product-card\"],{\"product-card\":\"^2\"},{},{},{\"catalog.recommendations\":[1,\"http://localhost:4011/data/catalog.recommendations/1.10.0-3b90f46b9677\"]}]",
+      "1.11.0": "[\"rsc\",false,null,null,\"http://localhost:4011/rsc/product-shelf/1.11.0-7a4d7268fbf4\",\"sha384-Sm+mXqftJgP5IJmh2Vef95tU2c9/sgE+ERklCj19xG4bB5vpfxZkWeNhfQLkANNF\",[\"product-card\"],{\"product-card\":\"^2\"},{},{},{\"catalog.recommendations\":[1,\"http://localhost:4011/data/catalog.recommendations/1.11.0-3b90f46b9677\"]}]",
+      "1.11.1": "[\"rsc\",false,null,null,\"http://localhost:4011/rsc/product-shelf/1.11.1-7a4d7268fbf4\",\"sha384-Sm+mXqftJgP5IJmh2Vef95tU2c9/sgE+ERklCj19xG4bB5vpfxZkWeNhfQLkANNF\",[\"product-card\"],{\"product-card\":\"^2\"},{},{},{\"catalog.recommendations\":[1,\"http://localhost:4011/data/catalog.recommendations/1.11.1-3b90f46b9677\"]}]"
+    },
+    "promo-banner": {
+      "1.2.0": "[\"island\",false,\"sha384-xKnQf8sB8GTXKdgA51GLz88KU4ZXz53OnqgYXcvGY0h+PVsEm5Yu1tfrbuyRwsCE\",null,null,\"sha384-xcs5phBq8ihvWpplxb96wZ4T7NYC+EY/3Keer4krVWu6v1vNbh0aL6pkFZTHaNC0\",null,{},{},{},{}]",
+      "1.3.0": "[\"island\",false,\"sha384-93dQuvrzvFKm0/Ij6FbPxtmLlg8gdr9FqX7BWndIPv9gHaIgC4SmrGz4wv2xczIJ\",null,null,\"sha384-jKi7CcZOSFfFYjtLbjkT1xpZY2F0iXMEljo218EUs8Ac6n8ED1mbGE2ciHqV3Vq3\",null,{},{},{},{}]",
+      "2.0.0": "[\"island\",false,\"sha384-kcdPSkqSebjE/88wrRST8dw0pGGKHBhHhnK1cLZnO3/sL+chDyvV4pCakkQxC9Bw\",null,null,\"sha384-+UyWQZdfNYeiJ30yaQKaNhs2EHBKwp7umVkPsy6FhTg8KUlNTq4s4tkht4FmenXx\",null,{},{},{},{}]",
+      "2.1.0": "[\"island\",false,\"sha384-igaMmoaqZWSXOwmWAOBGaV5aejqQMvD2JSXbAN+Ny2NcN7BvkQ4RMv8tVqBAhzjf\",null,null,\"sha384-+UyWQZdfNYeiJ30yaQKaNhs2EHBKwp7umVkPsy6FhTg8KUlNTq4s4tkht4FmenXx\",null,{},{},{},{}]"
+    },
+    "recommendations": {
+      "1.0.0": "[\"island\",\"visible\",\"sha384-EAzqJU6a3+1soas2JdKLGUcKxaTPZ57gUKiGntLc7BstMIL8piRZ/C0Oz9iYX6wX\",\"sha384-JTU0iAtdYM1QqeKg+3UNBzfuZVH6jazSwY/Od3hS1VOdp+9JV4y8cjcDMtI7CBcy\",null,\"sha384-OoA9+HBDBLweOI6kmUJORh25GEKncavJhplCax3JwQmBLKzgpzhe7yiNsGeAR22C\",null,{\"product-card\":\"^2\"},{\"catalog.recommendations\":{\"version\":1,\"params\":[\"limit\"]}},{},{}]",
+      "1.1.0": "[\"island\",\"visible\",\"sha384-ciaMSzAvRqb51TQCIYwJAeYz/AVWLQyt3aSd6ZZY13sOQGdjVamlJ3UjtCFZe7ni\",\"sha384-mbrYjMZkeb3ukMdtFNaxZbVKo5FbdOoQ7VmmqUhQWbEhAPI34+3YDpZcvyQqWkgz\",null,\"sha384-OoA9+HBDBLweOI6kmUJORh25GEKncavJhplCax3JwQmBLKzgpzhe7yiNsGeAR22C\",null,{\"product-card\":\"^2\"},{\"catalog.recommendations\":{\"version\":1,\"params\":[\"limit\"]}},{},{}]"
+    },
+    "order-tracker": {
+      "1.0.0": "[\"island\",false,\"sha384-WWRWOOM7jqyMFq+WPFnvnYvqaAFufEKFXP+Te4eAzRL94pNYhayBKAc0NZONd4k2\",null,null,\"sha384-z27SlKWzLHOcTNIdYjb/Vg+mWSyGvvxP/kF4fJAXNCMUuTe9Rz+IhWYp88/Xb9fD\",null,{},{\"orders.tracking\":{\"version\":1,\"params\":[\"orderId\"]}},{},{\"orders.tracking\":[1,\"http://localhost:4041/data/orders.tracking/1.0.0-396ccc65f175\"],\"orders.history\":[1,\"http://localhost:4041/data/orders.history/1.0.0-76a50957e0aa\"]}]",
+      "1.1.0": "[\"island\",false,\"sha384-6xrcqbXiDepwXMAO6+b5lMOzEMK84I8p2rDCgq2N9yUSE3J+ZkL97GV8tmxPUX23\",null,null,\"sha384-z27SlKWzLHOcTNIdYjb/Vg+mWSyGvvxP/kF4fJAXNCMUuTe9Rz+IhWYp88/Xb9fD\",null,{},{\"orders.tracking\":{\"version\":1,\"params\":[\"orderId\"]}},{},{\"orders.tracking\":[1,\"http://localhost:4041/data/orders.tracking/1.1.0-7b2b0885804d\"],\"orders.history\":[1,\"http://localhost:4041/data/orders.history/1.1.0-b003183d2e3e\"]}]"
+    }
+  }
+}

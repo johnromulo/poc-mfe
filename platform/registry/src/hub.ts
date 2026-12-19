@@ -15,6 +15,7 @@ import { Readable } from "node:stream";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { latestOf, type Manifest, type SignedManifest, type TeamInfo } from "@poc/remote-runtime/manifest";
+import { restoreHubSeed } from "./seed.js";
 import { fingerprint, fingerprintMatches, validateCatalog, type Catalog } from "./rules.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -71,6 +72,8 @@ const teamKeys = new Map<string, KeyObject>();
 const teams = new Map<string, TeamState>();
 mkdirSync(path.join(HUB_DIR, "teams"), { recursive: true });
 const indexFile = path.join(HUB_DIR, "index.json");
+// clone novo: o hub já começa sabendo o que foi aceito (histórico versionado em seed/)
+restoreHubSeed(HUB_DIR);
 const hubIndex: HubIndex = existsSync(indexFile) ? (JSON.parse(readFileSync(indexFile, "utf8")) as HubIndex) : { owners: {}, seen: {} };
 let regMtime = -1;
 

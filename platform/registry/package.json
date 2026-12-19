@@ -15,7 +15,8 @@
     "hub:register": "node dist/hub-register.js --team",
     "start": "node dist/run-local.js",
     "dev": "pnpm compile && node dist/run-local.js --dev",
-    "hub:unregister": "node dist/hub-unregister.js --team"
+    "hub:unregister": "node dist/hub-unregister.js --team",
+    "versions:snapshot": "pnpm compile && node dist/versions-snapshot.js"
   },
   "dependencies": {
     "react": "19.3.1",

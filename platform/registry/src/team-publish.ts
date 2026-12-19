@@ -16,6 +16,7 @@ import { createHash, createPrivateKey, sign, type KeyObject } from "node:crypto"
 import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { fingerprint, diffOf } from "./rules.js";
+import { restoreTeamSeed } from "./seed.js";
 import { createRequire } from "node:module";
 import { createElement, type ComponentType } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -75,6 +76,8 @@ const STORAGE = path.join(root, "storage", "teams", TEAM); // simula o armazenam
 const PUBLIC_DIR = path.join(STORAGE, "public"); // servido pelo servidor do time
 const RSC_DIR = path.join(STORAGE, "rsc"); // código que só o servidor do time executa
 const INDEX_FILE = path.join(STORAGE, "index.json");
+// clone novo: começa com as versões já publicadas (histórico versionado em seed/)
+const RESTORED = restoreTeamSeed(TEAM);
 const PUBLIC_URL = process.env.TEAM_REGISTRY_URL ?? "";
 if (!PUBLIC_URL) throw new Error(`teams/${TEAM}/.env sem TEAM_REGISTRY_URL (copie o .env.example)`);
 const RSC_URL = PUBLIC_URL; // o mesmo servidor do time serve arquivos, RSC e loaders
@@ -577,7 +580,8 @@ async function publishAll() {
   const previous = existsSync(manifestFile)
     ? (JSON.parse((JSON.parse(readFileSync(manifestFile, "utf8")) as SignedManifest).payload) as Manifest)
     : null;
-  if (previous && !published.length && !previewsChanged) {
+  // versões restauradas do histórico também pedem manifesto novo (senão o hub não as veria)
+  if (previous && !published.length && !previewsChanged && !RESTORED) {
     console.log(`[${TEAM}] nada novo para publicar (manifesto de ${new Date(previous.issuedAt).toLocaleTimeString()} mantido)`);
     return;
   }

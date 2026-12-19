@@ -1,0 +1,233 @@
+{
+  "components": {
+    "cart-badge": {
+      "1.3.0": {
+        "version": "1.3.0",
+        "kind": "island",
+        "hydrate": "idle",
+        "publishedAt": 1797679076537,
+        "css": {
+          "url": "http://localhost:4021/c/cart-badge/1.3.0-06f9112ad1e8.css",
+          "integrity": "sha384-2PYKSK0EWKnkhENWqY7g3qfxUGSf8L6QnRyeMQNQ9+IjPmBnHgkWt7rRnOAOa9jK",
+          "size": 12080
+        },
+        "server": {
+          "url": "http://localhost:4021/c/cart-badge/1.3.0-a58aedacbec3.server.cjs",
+          "integrity": "sha384-VAExVs7x3TOYB+73+lNHzQKJey+vb72lpZds77WRhLBVQ+fguQeq6AQhGsljpTyt",
+          "size": 12019
+        },
+        "client": {
+          "url": "http://localhost:4021/c/cart-badge/1.3.0-84d830bae8b6.client.mjs",
+          "integrity": "sha384-jrAeEZp4W/7xR0EKtPiPkzYWqWbG3/ukufIiecxYCNHPmCAo3v1pVWo6v61lByB0",
+          "size": 12622
+        }
+      },
+      "1.4.0": {
+        "version": "1.4.0",
+        "kind": "island",
+        "hydrate": "idle",
+        "publishedAt": 1797679505958,
+        "css": {
+          "url": "http://localhost:4021/c/cart-badge/1.4.0-18d37a30a4d9.css",
+          "integrity": "sha384-LFF0BBByzFz9ocfUUMLCVsP+dfvmQuW38syMGHwJVi79NcU86HaQEveCmvdavmY5",
+          "size": 12130
+        },
+        "server": {
+          "url": "http://localhost:4021/c/cart-badge/1.4.0-c51c79e465fd.server.cjs",
+          "integrity": "sha384-Rt88RghHTP3B0fTIQJvxkiCQGjnMxwqu4EcyhXz6hbHX6v9Hn2h7dUkVXVsEvPB5",
+          "size": 12019
+        },
+        "client": {
+          "url": "http://localhost:4021/c/cart-badge/1.4.0-8ed9352295f1.client.mjs",
+          "integrity": "sha384-azdjSHnPsPuWBOunzCOIVaT/pjD5EJvIx+ULk/M2LODu1tFwm/tz0wJfKsbFJ+Od",
+          "size": 12622
+        }
+      },
+      "1.5.0": {
+        "version": "1.5.0",
+        "kind": "island",
+        "hydrate": "idle",
+        "publishedAt": 1797684720141,
+        "css": {
+          "url": "http://localhost:4021/c/cart-badge/1.5.0-18d37a30a4d9.css",
+          "integrity": "sha384-LFF0BBByzFz9ocfUUMLCVsP+dfvmQuW38syMGHwJVi79NcU86HaQEveCmvdavmY5",
+          "size": 12130
+        },
+        "server": {
+          "url": "http://localhost:4021/c/cart-badge/1.5.0-21806554c61f.server.cjs",
+          "integrity": "sha384-Umio3GomwdgItpBsZszOy9LZfe6Q692n3LBAvfKk0wp8S9T7202a1RC16S3pP5nZ",
+          "size": 12966
+        },
+        "client": {
+          "url": "http://localhost:4021/c/cart-badge/1.5.0-7803ef4ea740.client.mjs",
+          "integrity": "sha384-nVnSgOY8dmHMI0wYgcmyP+TYcQv/+dkxlp6HdnF1wlZMLQjMdtauPt1zXnTqoWGD",
+          "size": 13539
+        },
+        "embeds": {
+          "cart-summary": "1.3.0"
+        }
+      },
+      "1.6.0": {
+        "version": "1.6.0",
+        "kind": "island",
+        "hydrate": "idle",
+        "publishedAt": 1797686297395,
+        "events": {
+          "listens": [
+            "cart.change"
+          ]
+        },
+        "css": {
+          "url": "http://localhost:4021/c/cart-badge/1.6.0-18d37a30a4d9.css",
+          "integrity": "sha384-LFF0BBByzFz9ocfUUMLCVsP+dfvmQuW38syMGHwJVi79NcU86HaQEveCmvdavmY5",
+          "size": 12130
+        },
+        "server": {
+          "url": "http://localhost:4021/c/cart-badge/1.6.0-21806554c61f.server.cjs",
+          "integrity": "sha384-Umio3GomwdgItpBsZszOy9LZfe6Q692n3LBAvfKk0wp8S9T7202a1RC16S3pP5nZ",
+          "size": 12966
+        },
+        "client": {
+          "url": "http://localhost:4021/c/cart-badge/1.6.0-7803ef4ea740.client.mjs",
+          "integrity": "sha384-nVnSgOY8dmHMI0wYgcmyP+TYcQv/+dkxlp6HdnF1wlZMLQjMdtauPt1zXnTqoWGD",
+          "size": 13539
+        },
+        "embeds": {
+          "cart-summary": "1.4.0"
+        }
+      },
+      "1.7.0": {
+        "version": "1.7.0",
+        "kind": "island",
+        "hydrate": "idle",
+        "publishedAt": 1797688219399,
+        "events": {
+          "listens": [
+            "cart.change"
+          ]
+        },
+        "css": {
+          "url": "http://localhost:4021/c/cart-badge/1.7.0-18d37a30a4d9.css",
+          "integrity": "sha384-LFF0BBByzFz9ocfUUMLCVsP+dfvmQuW38syMGHwJVi79NcU86HaQEveCmvdavmY5",
+          "size": 12130
+        },
+        "server": {
+          "url": "http://localhost:4021/c/cart-badge/1.7.0-a95fc81eef07.server.cjs",
+          "integrity": "sha384-EwwL6ITLjWdwYzS+7owmTrIJUnY1yZjMMpq2EyyhbycUaA1Y2z7PI3aCWG/DW0OE",
+          "size": 13625
+        },
+        "client": {
+          "url": "http://localhost:4021/c/cart-badge/1.7.0-fbb42fec7395.client.mjs",
+          "integrity": "sha384-OB+fUaOuxslVuwgbRxMIz+CQT3mZKUcJIrFiK5tdPTgfilWHn6Fs1cz8JlPnD5jU",
+          "size": 14198
+        },
+        "embeds": {
+          "cart-summary": "1.5.0"
+        }
+      }
+    },
+    "cart-summary": {
+      "1.2.0": {
+        "version": "1.2.0",
+        "kind": "island",
+        "hydrate": "eager",
+        "publishedAt": 1797679076537,
+        "css": {
+          "url": "http://localhost:4021/c/cart-summary/1.2.0-0a21ec5539d4.css",
+          "integrity": "sha384-FMnEFcYloia1+zTh7hpNO+j3kVOoCHaxBmyBzm0wM1qxPnjA92RjlKRUm/YUv8HQ",
+          "size": 13338
+        },
+        "server": {
+          "url": "http://localhost:4021/c/cart-summary/1.2.0-29c2112b2256.server.cjs",
+          "integrity": "sha384-p61wPg/Pbhotw3zF6Ps98nxVSh5McFiATHdVQHsE5zjTvagV0RKhRkgYgieozzrk",
+          "size": 15666
+        },
+        "client": {
+          "url": "http://localhost:4021/c/cart-summary/1.2.0-3209c351a84b.client.mjs",
+          "integrity": "sha384-P1VFhpqjU+ypKIkYleORrhLCIKWRRRvEyhoJF9avECxaI2njaHPVDIPgZZ2sorcs",
+          "size": 16300
+        }
+      },
+      "1.3.0": {
+        "version": "1.3.0",
+        "kind": "island",
+        "hydrate": "eager",
+        "publishedAt": 1797684720141,
+        "css": {
+          "url": "http://localhost:4021/c/cart-summary/1.3.0-0a21ec5539d4.css",
+          "integrity": "sha384-FMnEFcYloia1+zTh7hpNO+j3kVOoCHaxBmyBzm0wM1qxPnjA92RjlKRUm/YUv8HQ",
+          "size": 13338
+        },
+        "server": {
+          "url": "http://localhost:4021/c/cart-summary/1.3.0-2088ab0b691c.server.cjs",
+          "integrity": "sha384-t9tuVFsp43YtysOCFHdw8HuGXEndPgOpP8vcOr0F3btmCnyHxuk3w1XKd5ML6yTn",
+          "size": 17350
+        },
+        "client": {
+          "url": "http://localhost:4021/c/cart-summary/1.3.0-fae3cef113e2.client.mjs",
+          "integrity": "sha384-HZrKQMmygOzvlyfnCJZBeh67+5fIhSNtE8PwAaqFk0zWx7FXPW7OhWO/KOXlQ0td",
+          "size": 17968
+        }
+      },
+      "1.4.0": {
+        "version": "1.4.0",
+        "kind": "island",
+        "hydrate": "eager",
+        "publishedAt": 1797686297395,
+        "events": {
+          "emits": [
+            "cart.change"
+          ],
+          "listens": [
+            "cart.change"
+          ]
+        },
+        "css": {
+          "url": "http://localhost:4021/c/cart-summary/1.4.0-0a21ec5539d4.css",
+          "integrity": "sha384-FMnEFcYloia1+zTh7hpNO+j3kVOoCHaxBmyBzm0wM1qxPnjA92RjlKRUm/YUv8HQ",
+          "size": 13338
+        },
+        "server": {
+          "url": "http://localhost:4021/c/cart-summary/1.4.0-2088ab0b691c.server.cjs",
+          "integrity": "sha384-t9tuVFsp43YtysOCFHdw8HuGXEndPgOpP8vcOr0F3btmCnyHxuk3w1XKd5ML6yTn",
+          "size": 17350
+        },
+        "client": {
+          "url": "http://localhost:4021/c/cart-summary/1.4.0-fae3cef113e2.client.mjs",
+          "integrity": "sha384-HZrKQMmygOzvlyfnCJZBeh67+5fIhSNtE8PwAaqFk0zWx7FXPW7OhWO/KOXlQ0td",
+          "size": 17968
+        }
+      }
+    }
+  },
+  "previews": {
+    "cart-badge": {
+      "props": {
+        "initialCount": 3,
+        "href": "#"
+      },
+      "width": 220
+    },
+    "cart-summary": {
+      "props": {
+        "initialItems": [
+          {
+            "id": "tenis-runner",
+            "name": "Tênis Runner",
+            "price": 399.9,
+            "qty": 1,
+            "image": "tenis-runner.jpg"
+          },
+          {
+            "id": "mochila-trilha",
+            "name": "Mochila Trilha",
+            "price": 249,
+            "qty": 2,
+            "image": "mochila-trilha.jpg"
+          }
+        ]
+      },
+      "width": 440
+    }
+  }
+}

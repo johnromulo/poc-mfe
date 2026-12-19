@@ -1,0 +1,423 @@
+{
+  "components": {
+    "product-card": {
+      "1.4.0": {
+        "version": "1.4.0",
+        "kind": "island",
+        "hydrate": "visible",
+        "publishedAt": 1797679076537,
+        "css": {
+          "url": "http://localhost:4011/c/product-card/1.4.0-cec59f3b3e47.css",
+          "integrity": "sha384-vYjCV0iA+ARPZSoejWlxBq/rd9xlCDaIqeUtnkarogZJDRTkBXJOUqxJehiBxDsQ",
+          "size": 15677
+        },
+        "server": {
+          "url": "http://localhost:4011/c/product-card/1.4.0-b1ec374c6756.server.cjs",
+          "integrity": "sha384-fUj3I7vEqbQwzrHaKLxiTxk8yWuDrPR7Hb3b+wOCb06bmtNotuk6Hqe+BnbWcQSg",
+          "size": 13037
+        },
+        "client": {
+          "url": "http://localhost:4011/c/product-card/1.4.0-2efb731454fe.client.mjs",
+          "integrity": "sha384-G+q1swiUwGsaWZKC5YD6LqJpuGZZmhCmAuS+cWddQsxLv+H8+w96rT92qGxInLBv",
+          "size": 13667
+        }
+      },
+      "1.5.0": {
+        "version": "1.5.0",
+        "kind": "island",
+        "hydrate": "visible",
+        "publishedAt": 1797679492449,
+        "css": {
+          "url": "http://localhost:4011/c/product-card/1.5.0-75a02ae19eb3.css",
+          "integrity": "sha384-Qv6uBqwPtFiUlbbzZTexycaT3wGGPDBOP7NzUMAyA4pulWfj//+pNe404oEnFlgr",
+          "size": 15738
+        },
+        "server": {
+          "url": "http://localhost:4011/c/product-card/1.5.0-0f1b8dc3771d.server.cjs",
+          "integrity": "sha384-PKNiiHOJ5wllXE1kRYWnplrs4+2I4BAc2E8F/V+80H5llMuKwZ8+70Tp/Hhgxnnq",
+          "size": 13160
+        },
+        "client": {
+          "url": "http://localhost:4011/c/product-card/1.5.0-320cba3b4fc0.client.mjs",
+          "integrity": "sha384-RQTIGf8pyL1KIo1TaMK0pGl/cver9N33nBl1r1vzoRxGup4zHvVgb5t67BnQDSPK",
+          "size": 13789
+        }
+      },
+      "1.6.0": {
+        "version": "1.6.0",
+        "kind": "island",
+        "hydrate": "visible",
+        "publishedAt": 1797679500034,
+        "css": {
+          "url": "http://localhost:4011/c/product-card/1.6.0-8d99f1828335.css",
+          "integrity": "sha384-QL5A+xEUcZFn8jXaoyNjeO0TQfpaj06VE7QjnCi5eEIX9UqhSex1iWLUMbBfNypT",
+          "size": 18031
+        },
+        "server": {
+          "url": "http://localhost:4011/c/product-card/1.6.0-ae35eb3725c3.server.cjs",
+          "integrity": "sha384-C+0+i7rKFRPFz7/5lbnAJpyrbvHduLQvqveL+++MbCc6ECYzssglsQv/PD8fwV7F",
+          "size": 14631
+        },
+        "client": {
+          "url": "http://localhost:4011/c/product-card/1.6.0-3061050f40df.client.mjs",
+          "integrity": "sha384-b37nLtoddbMwXhJaB4gXGGYB+yDBQM8VwLfwaEyrVukjOclpu/fTadC0sTEfcdpW",
+          "size": 15212
+        }
+      },
+      "2.0.0": {
+        "version": "2.0.0",
+        "kind": "island",
+        "hydrate": "visible",
+        "publishedAt": 1797679677993,
+        "css": {
+          "url": "http://localhost:4011/c/product-card/2.0.0-6489a2c4862f.css",
+          "integrity": "sha384-zHPRYOuAP5MMgYAWYkPegkaI+7Z6iRcTK5s0AyKILWvmu0zNNBFq19EL6Bbeds8r",
+          "size": 18070
+        },
+        "server": {
+          "url": "http://localhost:4011/c/product-card/2.0.0-cfbfb328ab4b.server.cjs",
+          "integrity": "sha384-9J/6TOQCyhRgTF96zZqXCgWoGK0HZ1undpkKr27tmmd4v5aIRIgk2Sc+r+Klfou5",
+          "size": 14863
+        },
+        "client": {
+          "url": "http://localhost:4011/c/product-card/2.0.0-00063feb3e9a.client.mjs",
+          "integrity": "sha384-VnOJ0BPXitdOciDGolABqXwu2AZlEj3YXdbw8jBEHRh5m+0kaaK0pDUI8yN/FNtm",
+          "size": 15444
+        }
+      },
+      "2.1.0": {
+        "version": "2.1.0",
+        "kind": "island",
+        "hydrate": "visible",
+        "publishedAt": 1797684720141,
+        "css": {
+          "url": "http://localhost:4011/c/product-card/2.1.0-6489a2c4862f.css",
+          "integrity": "sha384-zHPRYOuAP5MMgYAWYkPegkaI+7Z6iRcTK5s0AyKILWvmu0zNNBFq19EL6Bbeds8r",
+          "size": 18070
+        },
+        "server": {
+          "url": "http://localhost:4011/c/product-card/2.1.0-320d692cda72.server.cjs",
+          "integrity": "sha384-CWVC4MmuQxalhiat3DF9YGPfCGI5NuFTWGEH2IJbzpich7XDS9xbMWDPv6OKR9XO",
+          "size": 16327
+        },
+        "client": {
+          "url": "http://localhost:4011/c/product-card/2.1.0-266bb63d784b.client.mjs",
+          "integrity": "sha384-AaLfqLJZw58ymWMKj2p4YS9EbV5mI3rX0DIjdFKJx0C4POfKHjxE2Gjo8haBwgmp",
+          "size": 16886
+        },
+        "embeds": {
+          "cart-summary": "1.3.0"
+        }
+      },
+      "2.2.0": {
+        "version": "2.2.0",
+        "kind": "island",
+        "hydrate": "visible",
+        "publishedAt": 1797686304836,
+        "events": {
+          "emits": [
+            "cart.change"
+          ]
+        },
+        "css": {
+          "url": "http://localhost:4011/c/product-card/2.2.0-6489a2c4862f.css",
+          "integrity": "sha384-zHPRYOuAP5MMgYAWYkPegkaI+7Z6iRcTK5s0AyKILWvmu0zNNBFq19EL6Bbeds8r",
+          "size": 18070
+        },
+        "server": {
+          "url": "http://localhost:4011/c/product-card/2.2.0-320d692cda72.server.cjs",
+          "integrity": "sha384-CWVC4MmuQxalhiat3DF9YGPfCGI5NuFTWGEH2IJbzpich7XDS9xbMWDPv6OKR9XO",
+          "size": 16327
+        },
+        "client": {
+          "url": "http://localhost:4011/c/product-card/2.2.0-266bb63d784b.client.mjs",
+          "integrity": "sha384-AaLfqLJZw58ymWMKj2p4YS9EbV5mI3rX0DIjdFKJx0C4POfKHjxE2Gjo8haBwgmp",
+          "size": 16886
+        },
+        "embeds": {
+          "cart-summary": "1.4.0"
+        }
+      }
+    },
+    "product-shelf": {
+      "1.6.0": {
+        "version": "1.6.0",
+        "kind": "rsc",
+        "hydrate": false,
+        "publishedAt": 1797679076537,
+        "css": {
+          "url": "http://localhost:4011/c/product-shelf/1.6.0-f73232312ae4.css",
+          "integrity": "sha384-axo0nYPMSCxQUE/sTdtXbIlNXylrtKA1bekhI+TCjY90xxhFcsBi3ey3KMjPeCIO",
+          "size": 10795
+        },
+        "rsc": {
+          "url": "http://localhost:4011/rsc/product-shelf/1.6.0-2d5eca7a98db",
+          "size": 125514
+        },
+        "clientRefs": [
+          "product-card"
+        ]
+      },
+      "1.7.0": {
+        "version": "1.7.0",
+        "kind": "rsc",
+        "hydrate": false,
+        "publishedAt": 1797684720141,
+        "css": {
+          "url": "http://localhost:4011/c/product-shelf/1.7.0-f73232312ae4.css",
+          "integrity": "sha384-axo0nYPMSCxQUE/sTdtXbIlNXylrtKA1bekhI+TCjY90xxhFcsBi3ey3KMjPeCIO",
+          "size": 10795
+        },
+        "rsc": {
+          "url": "http://localhost:4011/rsc/product-shelf/1.7.0-8ae05ed8d1e4",
+          "size": 126518
+        },
+        "clientRefs": [
+          "product-card"
+        ]
+      },
+      "1.8.0": {
+        "version": "1.8.0",
+        "kind": "rsc",
+        "hydrate": false,
+        "publishedAt": 1797685657124,
+        "uses": {
+          "product-card": "^2"
+        },
+        "provides": {
+          "catalog.recommendations": {
+            "version": 1,
+            "url": "http://localhost:4011/data/catalog.recommendations/1.8.0-81ddd3366d14",
+            "size": 2994
+          }
+        },
+        "css": {
+          "url": "http://localhost:4011/c/product-shelf/1.8.0-f73232312ae4.css",
+          "integrity": "sha384-axo0nYPMSCxQUE/sTdtXbIlNXylrtKA1bekhI+TCjY90xxhFcsBi3ey3KMjPeCIO",
+          "size": 10795
+        },
+        "rsc": {
+          "url": "http://localhost:4011/rsc/product-shelf/1.8.0-88417492b403",
+          "size": 126704
+        },
+        "clientRefs": [
+          "product-card"
+        ]
+      },
+      "1.9.0": {
+        "version": "1.9.0",
+        "kind": "rsc",
+        "hydrate": false,
+        "publishedAt": 1797686304836,
+        "uses": {
+          "product-card": "^2"
+        },
+        "provides": {
+          "catalog.recommendations": {
+            "version": 1,
+            "url": "http://localhost:4011/data/catalog.recommendations/1.9.0-25aea2e29fb9",
+            "size": 3062
+          }
+        },
+        "css": {
+          "url": "http://localhost:4011/c/product-shelf/1.9.0-f73232312ae4.css",
+          "integrity": "sha384-axo0nYPMSCxQUE/sTdtXbIlNXylrtKA1bekhI+TCjY90xxhFcsBi3ey3KMjPeCIO",
+          "size": 10795
+        },
+        "rsc": {
+          "url": "http://localhost:4011/rsc/product-shelf/1.9.0-bf004f103982",
+          "size": 126840
+        },
+        "clientRefs": [
+          "product-card"
+        ]
+      },
+      "1.10.0": {
+        "version": "1.10.0",
+        "kind": "rsc",
+        "hydrate": false,
+        "publishedAt": 1797688220165,
+        "uses": {
+          "product-card": "^2"
+        },
+        "provides": {
+          "catalog.recommendations": {
+            "version": 1,
+            "url": "http://localhost:4011/data/catalog.recommendations/1.10.0-3b90f46b9677",
+            "size": 2555
+          }
+        },
+        "css": {
+          "url": "http://localhost:4011/c/product-shelf/1.10.0-f73232312ae4.css",
+          "integrity": "sha384-axo0nYPMSCxQUE/sTdtXbIlNXylrtKA1bekhI+TCjY90xxhFcsBi3ey3KMjPeCIO",
+          "size": 10795
+        },
+        "rsc": {
+          "url": "http://localhost:4011/rsc/product-shelf/1.10.0-7a4d7268fbf4",
+          "size": 126340
+        },
+        "clientRefs": [
+          "product-card"
+        ]
+      },
+      "1.11.0": {
+        "version": "1.11.0",
+        "kind": "rsc",
+        "hydrate": false,
+        "publishedAt": 1797694692908,
+        "uses": {
+          "product-card": "^2"
+        },
+        "provides": {
+          "catalog.recommendations": {
+            "version": 1,
+            "url": "http://localhost:4011/data/catalog.recommendations/1.11.0-3b90f46b9677",
+            "size": 2555
+          }
+        },
+        "skeleton": {
+          "url": "http://localhost:4011/c/product-shelf/1.11.0-4cf138aea958.skeleton.json",
+          "integrity": "sha384-uMs6wiaH85kNLrcb6adWKSbmT0j/Q2AY75gtdRDQzVpHzrB3AfO8AaxhJa9w8xL+",
+          "size": 1666
+        },
+        "css": {
+          "url": "http://localhost:4011/c/product-shelf/1.11.0-62f1c11fafe1.css",
+          "integrity": "sha384-Sm+mXqftJgP5IJmh2Vef95tU2c9/sgE+ERklCj19xG4bB5vpfxZkWeNhfQLkANNF",
+          "size": 11074
+        },
+        "rsc": {
+          "url": "http://localhost:4011/rsc/product-shelf/1.11.0-7a4d7268fbf4",
+          "size": 126340
+        },
+        "clientRefs": [
+          "product-card"
+        ]
+      },
+      "1.11.1": {
+        "version": "1.11.1",
+        "kind": "rsc",
+        "hydrate": false,
+        "publishedAt": 1797694923521,
+        "uses": {
+          "product-card": "^2"
+        },
+        "provides": {
+          "catalog.recommendations": {
+            "version": 1,
+            "url": "http://localhost:4011/data/catalog.recommendations/1.11.1-3b90f46b9677",
+            "size": 2555
+          }
+        },
+        "skeleton": {
+          "url": "http://localhost:4011/c/product-shelf/1.11.1-4cf138aea958.skeleton.json",
+          "integrity": "sha384-uMs6wiaH85kNLrcb6adWKSbmT0j/Q2AY75gtdRDQzVpHzrB3AfO8AaxhJa9w8xL+",
+          "size": 1666
+        },
+        "css": {
+          "url": "http://localhost:4011/c/product-shelf/1.11.1-62f1c11fafe1.css",
+          "integrity": "sha384-Sm+mXqftJgP5IJmh2Vef95tU2c9/sgE+ERklCj19xG4bB5vpfxZkWeNhfQLkANNF",
+          "size": 11074
+        },
+        "rsc": {
+          "url": "http://localhost:4011/rsc/product-shelf/1.11.1-7a4d7268fbf4",
+          "size": 126340
+        },
+        "clientRefs": [
+          "product-card"
+        ]
+      }
+    },
+    "recommendations": {
+      "1.0.0": {
+        "version": "1.0.0",
+        "kind": "island",
+        "hydrate": "visible",
+        "publishedAt": 1797685657124,
+        "uses": {
+          "product-card": "^2"
+        },
+        "requires": {
+          "catalog.recommendations": {
+            "version": 1,
+            "params": [
+              "limit"
+            ]
+          }
+        },
+        "css": {
+          "url": "http://localhost:4011/c/recommendations/1.0.0-ad577be4acd4.css",
+          "integrity": "sha384-OoA9+HBDBLweOI6kmUJORh25GEKncavJhplCax3JwQmBLKzgpzhe7yiNsGeAR22C",
+          "size": 7987
+        },
+        "server": {
+          "url": "http://localhost:4011/c/recommendations/1.0.0-81e178e4cad8.server.cjs",
+          "integrity": "sha384-EAzqJU6a3+1soas2JdKLGUcKxaTPZ57gUKiGntLc7BstMIL8piRZ/C0Oz9iYX6wX",
+          "size": 6983
+        },
+        "client": {
+          "url": "http://localhost:4011/c/recommendations/1.0.0-6a945ac37ecc.client.mjs",
+          "integrity": "sha384-JTU0iAtdYM1QqeKg+3UNBzfuZVH6jazSwY/Od3hS1VOdp+9JV4y8cjcDMtI7CBcy",
+          "size": 7807
+        }
+      },
+      "1.1.0": {
+        "version": "1.1.0",
+        "kind": "island",
+        "hydrate": "visible",
+        "publishedAt": 1797687238163,
+        "uses": {
+          "product-card": "^2"
+        },
+        "requires": {
+          "catalog.recommendations": {
+            "version": 1,
+            "params": [
+              "limit"
+            ]
+          }
+        },
+        "css": {
+          "url": "http://localhost:4011/c/recommendations/1.1.0-ad577be4acd4.css",
+          "integrity": "sha384-OoA9+HBDBLweOI6kmUJORh25GEKncavJhplCax3JwQmBLKzgpzhe7yiNsGeAR22C",
+          "size": 7987
+        },
+        "server": {
+          "url": "http://localhost:4011/c/recommendations/1.1.0-84a8ae7564fd.server.cjs",
+          "integrity": "sha384-ciaMSzAvRqb51TQCIYwJAeYz/AVWLQyt3aSd6ZZY13sOQGdjVamlJ3UjtCFZe7ni",
+          "size": 6985
+        },
+        "client": {
+          "url": "http://localhost:4011/c/recommendations/1.1.0-0661bae2417c.client.mjs",
+          "integrity": "sha384-mbrYjMZkeb3ukMdtFNaxZbVKo5FbdOoQ7VmmqUhQWbEhAPI34+3YDpZcvyQqWkgz",
+          "size": 7809
+        }
+      }
+    }
+  },
+  "previews": {
+    "product-card": {
+      "props": {
+        "id": "previa-tenis",
+        "name": "Tênis Runner",
+        "price": 399.9,
+        "image": "tenis-runner.jpg"
+      },
+      "width": 300
+    },
+    "product-shelf": {
+      "props": {
+        "category": "treino",
+        "title": "Prévia",
+        "columns": 2
+      },
+      "width": 640
+    },
+    "recommendations": {
+      "props": {
+        "title": "Recomendados",
+        "limit": 4
+      },
+      "width": 1000
+    }
+  }
+}

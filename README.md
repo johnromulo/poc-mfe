@@ -323,6 +323,12 @@ Os dois que sobem (`start:all` e `dev:all`) mostram o mesmo painel: a API mock, 
 acompanhando os eventos do hub e da API e **reimprimem o cadastro quando ele muda**. Ctrl+C derruba tudo; os logs
 ficam em `.logs/<serviço>.log`.
 
+**Histórico de versões.** As versões publicadas ficam em `platform/registry/storage/` (estado do servidor, fora do
+git). Para um clone ter todas as versões de cada componente (não só a atual, que vem do código), o histórico fica
+versionado em `platform/registry/seed/`: as versões **anteriores** à atual, com os arquivos delas, e o que o hub já
+aceitou. O publish, o ambiente de cada time e o hub **mesclam** esse histórico sozinhos (entram as versões que faltam;
+o que já existe não muda). Publicou versão nova e quer levar para o git: `pnpm versions:snapshot` e commite a pasta.
+
 Quando recompilar em produção: mudou o SDK ou o código de um app → `pnpm build:all` (com o `start:all` parado).
 Mudou só um componente → não precisa: publique a versão e os apps pegam sozinhos.
 

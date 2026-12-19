@@ -19,7 +19,8 @@
     "test": "turbo test",
     "dev:pedidos": "pnpm --filter shell-pedidos dev",
     "start:api": "turbo start --filter=mock-api",
-    "dev:api": "pnpm --filter mock-api dev"
+    "dev:api": "pnpm --filter mock-api dev",
+    "versions:snapshot": "pnpm --filter component-registry --reporter=silent versions:snapshot"
   },
   "engines": {
     "node": ">=24"

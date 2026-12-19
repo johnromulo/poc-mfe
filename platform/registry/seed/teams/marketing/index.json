@@ -1,0 +1,79 @@
+{
+  "components": {
+    "promo-banner": {
+      "1.2.0": {
+        "version": "1.2.0",
+        "kind": "island",
+        "hydrate": false,
+        "publishedAt": 1797679076537,
+        "css": {
+          "url": "http://localhost:4031/c/promo-banner/1.2.0-9392b8f7168f.css",
+          "integrity": "sha384-xcs5phBq8ihvWpplxb96wZ4T7NYC+EY/3Keer4krVWu6v1vNbh0aL6pkFZTHaNC0",
+          "size": 10849
+        },
+        "server": {
+          "url": "http://localhost:4031/c/promo-banner/1.2.0-274c603cc695.server.cjs",
+          "integrity": "sha384-xKnQf8sB8GTXKdgA51GLz88KU4ZXz53OnqgYXcvGY0h+PVsEm5Yu1tfrbuyRwsCE",
+          "size": 6935
+        }
+      },
+      "1.3.0": {
+        "version": "1.3.0",
+        "kind": "island",
+        "hydrate": false,
+        "publishedAt": 1797679121923,
+        "css": {
+          "url": "http://localhost:4031/c/promo-banner/1.3.0-50cf248d5c82.css",
+          "integrity": "sha384-jKi7CcZOSFfFYjtLbjkT1xpZY2F0iXMEljo218EUs8Ac6n8ED1mbGE2ciHqV3Vq3",
+          "size": 11246
+        },
+        "server": {
+          "url": "http://localhost:4031/c/promo-banner/1.3.0-fe1d90effc3c.server.cjs",
+          "integrity": "sha384-93dQuvrzvFKm0/Ij6FbPxtmLlg8gdr9FqX7BWndIPv9gHaIgC4SmrGz4wv2xczIJ",
+          "size": 7055
+        }
+      },
+      "2.0.0": {
+        "version": "2.0.0",
+        "kind": "island",
+        "hydrate": false,
+        "publishedAt": 1797679716657,
+        "css": {
+          "url": "http://localhost:4031/c/promo-banner/2.0.0-db17be1f000b.css",
+          "integrity": "sha384-+UyWQZdfNYeiJ30yaQKaNhs2EHBKwp7umVkPsy6FhTg8KUlNTq4s4tkht4FmenXx",
+          "size": 9880
+        },
+        "server": {
+          "url": "http://localhost:4031/c/promo-banner/2.0.0-cd57a3bc7346.server.cjs",
+          "integrity": "sha384-kcdPSkqSebjE/88wrRST8dw0pGGKHBhHhnK1cLZnO3/sL+chDyvV4pCakkQxC9Bw",
+          "size": 7060
+        }
+      },
+      "2.1.0": {
+        "version": "2.1.0",
+        "kind": "island",
+        "hydrate": false,
+        "publishedAt": 1797684720141,
+        "css": {
+          "url": "http://localhost:4031/c/promo-banner/2.1.0-db17be1f000b.css",
+          "integrity": "sha384-+UyWQZdfNYeiJ30yaQKaNhs2EHBKwp7umVkPsy6FhTg8KUlNTq4s4tkht4FmenXx",
+          "size": 9880
+        },
+        "server": {
+          "url": "http://localhost:4031/c/promo-banner/2.1.0-0cb11b9405b0.server.cjs",
+          "integrity": "sha384-igaMmoaqZWSXOwmWAOBGaV5aejqQMvD2JSXbAN+Ny2NcN7BvkQ4RMv8tVqBAhzjf",
+          "size": 7139
+        }
+      }
+    }
+  },
+  "previews": {
+    "promo-banner": {
+      "props": {
+        "eyebrow": "prévia · publicado pelo registry",
+        "title": "Semana dos componentes",
+        "subtitle": "Prévia do banner na versão escolhida."
+      }
+    }
+  }
+}

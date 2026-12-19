@@ -13,6 +13,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import path from "node:path";
 import { createElement, type ComponentType } from "react";
 import { renderToPipeableStream } from "react-server-dom-webpack/server";
+import { restoreTeamSeed } from "./seed.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const repo = path.resolve(root, "../..");
@@ -28,6 +29,8 @@ const URL_ = process.env.TEAM_REGISTRY_URL;
 if (!URL_) throw new Error(`teams/${TEAM}/.env sem TEAM_REGISTRY_URL`);
 const PORT = Number(new URL(URL_).port);
 const storage = path.join(root, "storage", "teams", TEAM);
+// clone novo: serve as versões já publicadas (histórico versionado em seed/)
+restoreTeamSeed(TEAM);
 const publicDir = path.join(storage, "public");
 const rscDir = path.join(storage, "rsc");
 const MAX_BODY = 16 * 1024;

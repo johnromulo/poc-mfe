@@ -1,0 +1,90 @@
+{
+  "components": {
+    "order-tracker": {
+      "1.0.0": {
+        "version": "1.0.0",
+        "kind": "island",
+        "hydrate": false,
+        "publishedAt": 1797687671649,
+        "requires": {
+          "orders.tracking": {
+            "version": 1,
+            "params": [
+              "orderId"
+            ]
+          }
+        },
+        "provides": {
+          "orders.tracking": {
+            "version": 1,
+            "url": "http://localhost:4041/data/orders.tracking/1.0.0-396ccc65f175",
+            "size": 2095
+          },
+          "orders.history": {
+            "version": 1,
+            "url": "http://localhost:4041/data/orders.history/1.0.0-76a50957e0aa",
+            "size": 2509
+          }
+        },
+        "css": {
+          "url": "http://localhost:4041/c/order-tracker/1.0.0-8054e97fedae.css",
+          "integrity": "sha384-z27SlKWzLHOcTNIdYjb/Vg+mWSyGvvxP/kF4fJAXNCMUuTe9Rz+IhWYp88/Xb9fD",
+          "size": 11085
+        },
+        "server": {
+          "url": "http://localhost:4041/c/order-tracker/1.0.0-f80856a6ba7e.server.cjs",
+          "integrity": "sha384-WWRWOOM7jqyMFq+WPFnvnYvqaAFufEKFXP+Te4eAzRL94pNYhayBKAc0NZONd4k2",
+          "size": 13331
+        }
+      },
+      "1.1.0": {
+        "version": "1.1.0",
+        "kind": "island",
+        "hydrate": false,
+        "publishedAt": 1797688220751,
+        "requires": {
+          "orders.tracking": {
+            "version": 1,
+            "params": [
+              "orderId"
+            ]
+          }
+        },
+        "provides": {
+          "orders.tracking": {
+            "version": 1,
+            "url": "http://localhost:4041/data/orders.tracking/1.1.0-7b2b0885804d",
+            "size": 1391
+          },
+          "orders.history": {
+            "version": 1,
+            "url": "http://localhost:4041/data/orders.history/1.1.0-b003183d2e3e",
+            "size": 1805
+          }
+        },
+        "css": {
+          "url": "http://localhost:4041/c/order-tracker/1.1.0-8054e97fedae.css",
+          "integrity": "sha384-z27SlKWzLHOcTNIdYjb/Vg+mWSyGvvxP/kF4fJAXNCMUuTe9Rz+IhWYp88/Xb9fD",
+          "size": 11085
+        },
+        "server": {
+          "url": "http://localhost:4041/c/order-tracker/1.1.0-4fd5ecff6f44.server.cjs",
+          "integrity": "sha384-6xrcqbXiDepwXMAO6+b5lMOzEMK84I8p2rDCgq2N9yUSE3J+ZkL97GV8tmxPUX23",
+          "size": 13331
+        }
+      }
+    }
+  },
+  "previews": {
+    "buy-again": {
+      "props": {
+        "limit": 3
+      },
+      "width": 900
+    },
+    "order-tracker": {
+      "props": {},
+      "width": 900
+    }
+  }
+}
