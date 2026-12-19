@@ -16,6 +16,7 @@ ou web) e na extensão "Draw.io Integration" do VS Code.
 | 8 · Componente dentro de componente e dados | [8. Componente dentro de componente e dados compartilhados](#8-componente-dentro-de-componente-e-dados-compartilhados) |
 | 9 · Times | [9. Times: apps, componentes e donos](#9-times-apps-componentes-e-donos) |
 | 10 · Hub | [10. Hub: os times publicam no próprio ambiente](#10-hub-os-times-publicam-no-próprio-ambiente) |
+| 11 · API mock | [11. Dados por API (mock): SSR e browser](#11-dados-por-api-mock-ssr-e-browser) |
 
 ---
 
@@ -197,10 +198,11 @@ Passo a passo (página 4 do diagrama):
 Se qualquer passo falhar, o app mostra o `fallback` dele dentro da fronteira, e o Raio-X marca
 "erro → fallback". A página continua de pé.
 
-### Modo de carregamento (por micro front-end)
+### Modo de carregamento (por uso, com padrão do app)
 
-Na página, cada componente remoto entra por um `<RemoteSlot>`. Ele segue o modo escolhido na tela
-`/config/components` (seção "Carregamento dos componentes"):
+Na página, cada componente remoto entra por um `<RemoteSlot>`. **Cada uso escolhe o seu modo no código**, porque o
+mesmo componente pode pedir coisas diferentes conforme a página e o momento; quem não declara segue o **padrão do
+app**, escolhido na tela `/config/components` (seção "Carregamento dos componentes"):
 
 | Modo | Como chega | Sem JavaScript | Disponível em |
 |---|---|---|---|
@@ -213,16 +215,41 @@ tudo que é dinâmico, então ali o "sem streaming" é o cache. Sem Cache Compon
 componente, e o "sem streaming" é simplesmente não usar `<Suspense>`.
 
 Componentes que dependem do usuário (o contador do carrinho lê o cookie) não podem ir para um cache
-compartilhado e continuam em streaming no modo cache.
+compartilhado: o uso marca `perRequest` e fica sempre em streaming.
 
 ```tsx
-// app com Cache Components (Home)
+// app com Cache Components (Home): load "streaming" | "cache", revalidate "minutes" | "hours" | "days"
 import { RemoteSlot } from "@poc/remote-next/cached";
-// app sem Cache Components (Checkout)
+
+<RemoteSlot name="promo-banner" load="cache" revalidate="hours" props={...} />    // campanha: muda pouco
+<RemoteSlot name="product-shelf" load="streaming" props={{ category: "treino" }} /> // estoque ao vivo
+<RemoteSlot name="product-shelf" props={{ category: "casa" }} />                    // padrão do app
+<RemoteSlot name="cart-badge" perRequest props={...} />                             // por usuário
+
+// app sem Cache Components (Checkout, Pedidos): load "streaming" | "blocking"
 import { RemoteSlot } from "@poc/remote-next";
 
-<RemoteSlot name="product-shelf" props={{ category: "treino" }} fallback={...} loading={<Esqueleto />} />
+<RemoteSlot name="cart-summary" load="blocking" props={...} />     // precisa sair completo
+<RemoteSlot name="recommendations" load="streaming" props={...} /> // abaixo da dobra: não segura o primeiro byte
 ```
+
+| Ordem | Quem decide |
+|---|---|
+| 1 | `perRequest` → sempre streaming |
+| 2 | a escolha **na tela** para aquele local (`place`), no card do componente: "Em uso nestas páginas" |
+| 3 | `load` (e `revalidate`) declarado no código |
+| 4 | padrão do app, da tela `/config/components` |
+
+Cada `<RemoteSlot>` ganha um nome de local (`place="home.vitrine-treino"`). No card de cada componente, a tela lista
+os locais onde ele é usado e, para cada um, os três modos: os que o local não aceita ficam desabilitados, com o
+motivo e o que mudar na implementação (por usuário → só streaming; app com Cache Components → sem bloqueante; app sem
+Cache Components → sem cache). "Automático" apaga a escolha da tela e volta ao código ou ao padrão. Sem `place`, o
+modo daquele uso só muda pelo código. A escolha fica no store de versões do app (`settings.places`).
+
+O tipo de `load` depende do app: num app com Cache Components, `load="blocking"` não compila; sem Cache Components,
+`load="cache"` não compila. No build, o `withRemoteComponents` lê os `<RemoteSlot>` da pasta `app/` e a tela mostra
+a tabela "Onde cada componente é usado": página, componente, modo efetivo e se veio do código, do padrão ou do
+usuário (com arquivo e linha).
 
 Medido na POC (produção, mediana de 5 requisições):
 
@@ -483,4 +510,44 @@ Meus pedidos mostra os componentes dos outros times e cai no fallback nos dele; 
 sem cadastro. Depois de `hub:register pedidos`, o hub relê o cadastro (sem reiniciar), puxa, valida, assina o
 manifesto global e avisa os três apps: um reload e os componentes aparecem. Roteiro passo a passo em
 [`teams/pedidos/README.md`](../teams/pedidos/README.md).
+
+## 11. Dados por API (mock): SSR e browser
+
+`platform/mock-api` (`:4500`) faz o papel dos backends dos times na POC:
+
+| Rota | Dado | Estado |
+|---|---|---|
+| `GET /catalog/products?category=` | catálogo (time produto) | JSON fixo (`data/catalog.json`) |
+| `GET /orders/latest` · `GET /orders/history` | pedidos (time pedidos) | JSON fixo, datas relativas a agora |
+| `GET` · `PUT` · `DELETE /cart` | carrinho (time checkout) | **em memória por sessão** (cookie `mfe_session`), enquanto a API roda |
+
+Os componentes não sabem que existe uma API: falam com **portas**. A composição escolhe o adaptador.
+
+```
+cart-summary/sdk:  CartStore (porta, assíncrona)
+                     ├─ createApiCartStore({ baseUrl })   browser: GET/PUT /cart com credentials "include"
+                     ├─ fetchServerCart({ baseUrl, session }) SSR do app: repassa a sessão (header x-mfe-session)
+                     ├─ createCookieCartStore()            o adaptador antigo (cookie)
+                     └─ createMemoryCartStore()            testes
+product-shelf/sdk: CatalogRepository → HttpCatalogRepository   (servidor do time de produto)
+order-tracker/sdk: OrdersRepository  → HttpOrdersRepository    (servidor do time de pedidos)
+```
+
+Uma visita, como aparece no log da API:
+
+1. `GET catálogo ... (servidor)`: a vitrine RSC e o loader de recomendações, no ambiente do time de produto.
+2. `GET carrinho (servidor)`: o **SSR** do app (`getCart`) busca na API com a sessão do usuário; o HTML já sai com os
+   itens e o contador certos.
+3. `GET carrinho (browser)`: o componente confirma no cliente e assina mudanças.
+4. `PUT carrinho (browser)`: "Adicionar" no card ou mudar a quantidade no resumo. A regra (`addItem`, `setQuantity`)
+   roda no componente; a API valida com a mesma regra e guarda.
+5. Recarregar: o SSR traz o estado novo.
+
+Detalhes:
+- A URL da API chega aos componentes como a das fotos: o registry injeta `__MFE_API_URL__` no bundle na publicação
+  (`apiUrl()` em `@poc/commerce`). Os apps usam `REMOTE_API_URL` (SSR e CSP `connect-src`).
+- Na primeira leitura, um carrinho que só existia no cookie é migrado para a API. O adaptador da API espelha o
+  carrinho no cookie `mfe_cart`, para versões antigas fixadas em algum app (ex.: o minicart 1.3.0 no Checkout)
+  continuarem vendo o mesmo carrinho.
+- Em produção, a API ficaria atrás do domínio dos apps (BFF ou gateway), e a sessão seria a do login.
 

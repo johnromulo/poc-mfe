@@ -1,0 +1,12 @@
+{
+  "treino": [
+    { "id": "tenis-court", "name": "Tênis Court", "price": 349.0, "image": "tenis-court.jpg", "stock": 12 },
+    { "id": "relogio-smart", "name": "Relógio Smart", "price": 899.0, "image": "relogio-smart.jpg", "stock": 2 }
+  ],
+  "casa": [
+    { "id": "costela-de-adao", "name": "Costela-de-adão", "price": 189.0, "image": "vaso-costela.jpg", "stock": 8 },
+    { "id": "planta-suspensa", "name": "Planta suspensa", "price": 79.9, "image": "planta-suspensa.jpg", "stock": 0 },
+    { "id": "fone-compacto", "name": "Fone Compacto", "price": 149.0, "image": "fone-studio.jpg", "stock": 3 }
+  ],
+  "lab": [{ "id": "mochila-trilha", "name": "Mochila Trilha", "price": 249.0, "image": "mochila-trilha.jpg", "stock": 5 }]
+}

@@ -103,6 +103,13 @@
         ".next/**",
         "!.next/cache/**"
       ]
+    },
+    "mock-api#start": {
+      "dependsOn": [
+        "mock-api#build"
+      ],
+      "cache": false,
+      "persistent": true
     }
   }
 }

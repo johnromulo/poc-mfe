@@ -17,16 +17,21 @@ cabeçalho e as recomendações do **produto**.
 
 ## Roteiro da apresentação: "criamos um micro front-end novo"
 
+Antes: `pnpm start:all` (sobe tudo, inclusive o ambiente e o app deste time, e mostra o cadastro do hub com
+`✗ pedidos fora do cadastro`).
+
+
 1. **Mostrar o app sem o cadastro.** Abra <http://localhost:3000/pedidos>: o minicart (checkout) e as recomendações
    (produto) aparecem; o rastreio e o "compre de novo" caem no fallback ("não está no hub").
-   - `GET http://localhost:4001/teams` → só `checkout`, `marketing`, `produto`.
+   - `pnpm hub:list` → `✗ pedidos fora do cadastro`.
 2. **Mostrar que o time já publicou no ambiente dele:**
    `pnpm --filter component-registry team:publish pedidos` → o CI do time avisa
    *"time ainda NÃO cadastrado no hub: publicado no ambiente do time, mas os apps só veem depois do cadastro"*.
 3. **Cadastrar o time (uma vez só):**
    ```bash
-   pnpm --filter component-registry hub:register pedidos
+   pnpm hub:add pedidos
    ```
+   O terminal do `start:all` mostra o hub cadastrando o time e reimprime o cadastro com `✓ pedidos`.
    O hub lê o cadastro em até 2 s (sem reiniciar), puxa o manifesto do time, confere a assinatura e as regras,
    assina o manifesto global e avisa os três apps.
 4. **Recarregar** <http://localhost:3000/pedidos>: aparecem o rastreio e o "compre de novo" (com os cards do time de
@@ -34,8 +39,7 @@ cabeçalho e as recomendações do **produto**.
 5. **Ativar/escolher versões** em <http://localhost:3000/pedidos/config/components>: os componentes do time novo
    aparecem no catálogo, com prévia, e o app escolhe a versão de cada um.
 
-Para voltar ao estado inicial: tire a entrada `"pedidos"` de `platform/registry/hub/teams.json` (o hub tira os
-componentes do manifesto global sozinho).
+Para voltar ao estado inicial: `pnpm hub:remove pedidos` (o hub tira os componentes do manifesto global sozinho).
 
 ### O cadastro que o passo 3 cria (fica fora do repositório até a apresentação)
 

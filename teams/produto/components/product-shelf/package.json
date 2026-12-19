@@ -1,6 +1,6 @@
 {
   "name": "@produto/product-shelf",
-  "version": "1.9.0",
+  "version": "1.10.0",
   "description": "Vitrine RSC e dono do domínio catálogo: roda no servidor do registry e oferece catalog.recommendations@1 a outros times",
   "private": true,
   "type": "module",

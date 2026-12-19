@@ -1,6 +1,6 @@
 {
   "name": "@checkout/cart-summary",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "Resumo do carrinho do checkout (hidrata imediatamente)",
   "private": true,
   "type": "module",

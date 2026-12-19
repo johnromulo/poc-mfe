@@ -25,9 +25,22 @@ export const LOADING_MODES: readonly LoadingMode[] = ["streaming", "cache", "blo
 export type CacheProfile = "minutes" | "hours" | "days";
 export const CACHE_PROFILES: readonly CacheProfile[] = ["minutes", "hours", "days"];
 
+/** Modo escolhido na tela para UM local de uso (o `place` de um <RemoteSlot>). */
+export interface PlaceSetting {
+  load: LoadingMode;
+  revalidate?: CacheProfile;
+  updatedAt?: number;
+}
+
+/** Nome de um local de uso: letras minúsculas, números e . _ / - (ex.: "home.vitrine-treino"). */
+export const PLACE_RE = /^[a-z0-9][a-z0-9._/-]{0,80}$/;
+
 export interface HostSettings {
+  /** padrão do app (usos sem escolha na tela nem `load` no código) */
   loading?: LoadingMode;
   cacheLife?: CacheProfile;
+  /** escolha por local de uso, feita na tela (ganha do `load` do código) */
+  places?: Record<string, PlaceSetting>;
   updatedAt?: number;
 }
 
@@ -53,6 +66,11 @@ const emptyConfig = (): VersionConfig => ({ components: {}, settings: {}, used: 
 export function assertSettings(s: HostSettings) {
   if (s.loading !== undefined && !LOADING_MODES.includes(s.loading)) throw new Error(`modo de carregamento inválido: ${s.loading}`);
   if (s.cacheLife !== undefined && !CACHE_PROFILES.includes(s.cacheLife)) throw new Error(`perfil de cache inválido: ${s.cacheLife}`);
+  for (const [place, p] of Object.entries(s.places ?? {})) {
+    if (!PLACE_RE.test(place)) throw new Error(`nome de local inválido: ${place}`);
+    if (!LOADING_MODES.includes(p.load)) throw new Error(`modo inválido em ${place}: ${p.load}`);
+    if (p.revalidate !== undefined && !CACHE_PROFILES.includes(p.revalidate)) throw new Error(`perfil de cache inválido em ${place}: ${p.revalidate}`);
+  }
 }
 
 export function assertPolicy(name: string, policy: VersionPolicy) {
@@ -76,7 +94,12 @@ function normalize(raw: unknown): VersionConfig {
   try {
     const s = (r.settings ?? {}) as HostSettings;
     assertSettings(s);
-    cfg.settings = { loading: s.loading, cacheLife: s.cacheLife, updatedAt: Number(s.updatedAt) || undefined };
+    cfg.settings = {
+      loading: s.loading,
+      cacheLife: s.cacheLife,
+      ...(s.places && Object.keys(s.places).length ? { places: s.places } : {}),
+      updatedAt: Number(s.updatedAt) || undefined,
+    };
   } catch {
     // configuração inválida no arquivo: volta ao padrão do app
   }

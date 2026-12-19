@@ -1,0 +1,21 @@
+{
+  "latest": {
+    "id": "VV-10423",
+    "placedDaysAgo": 2,
+    "total": 729.4,
+    "items": [
+      { "name": "Tênis Runner", "qty": 1 },
+      { "name": "Fone Studio", "qty": 1 }
+    ],
+    "status": "shipped",
+    "carrier": "Transportadora Sinal",
+    "trackingCode": "SN4821-77BR",
+    "etaInDays": 2
+  },
+  "purchased": [
+    { "id": "planta-suspensa", "name": "Planta suspensa", "price": 79.9, "image": "planta-suspensa.jpg", "daysAgo": 40 },
+    { "id": "tenis-runner", "name": "Tênis Runner", "price": 399.9, "image": "tenis-runner.jpg", "daysAgo": 2 },
+    { "id": "fone-studio", "name": "Fone Studio", "price": 329.5, "image": "headphone-dj.jpg", "daysAgo": 2 },
+    { "id": "mochila-trilha", "name": "Mochila Trilha", "price": 249, "image": "mochila-trilha.jpg", "daysAgo": 90 }
+  ]
+}

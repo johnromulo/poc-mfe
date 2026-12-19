@@ -30,7 +30,8 @@ platform/                    INFRAESTRUTURA COMUM (de nenhum time de produto)
     hub/teams.json           cadastro dos times (feito uma vez: URL, chave pública, contratos, eventos)
     storage/                 estado (fora do git): teams/<time> (o "ambiente" de cada time na POC) e hub/
   ui/                        design system: shadcn/ui + tema "Sinal ao vivo", chrome dos apps e Raio-X
-  commerce/                  fundação: moeda e URL das fotos (sem regra de negócio)
+  commerce/                  fundação: moeda, URL das fotos e URL da API (sem regra de negócio)
+  mock-api/                  API mock dos backends (:4500): catálogo e pedidos (JSON fixo), carrinho com estado em memória
 teams/
   produto/                   TIME DE PRODUTO · team.json: contratos catalog.*
     apps/shell-home/         micro front-end da Home e do Laboratório (:3000, zona raiz)
@@ -65,6 +66,22 @@ design/  docs/               design (Huashu) e arquitetura (diagrama + texto)
 - **Uso entre times** é runtime: o Checkout mostra as recomendações do time de produto; a Home mostra o
   minicart do time de checkout e o banner do marketing. Cada app escolhe a versão do componente do outro
   time na tela `/config/components`, e o Raio-X mostra o time dono de cada fronteira.
+
+### Dados por API (mock): SSR e browser, atrás das portas
+
+`platform/mock-api` (`:4500`) simula os backends dos times. Catálogo e pedidos vêm de JSON fixo (`data/`), e o
+carrinho fica **em memória por sessão** enquanto a API roda (cookie `mfe_session`). Reiniciou, voltou ao início.
+
+| Domínio | Quem chama | Onde | Porta → adaptador |
+|---|---|---|---|
+| carrinho (checkout) | o app, no **SSR** (`getCart` repassa a sessão) e os componentes, no **browser** (`fetch` com `credentials: "include"`) | servidor e browser | `CartStore` → `createApiCartStore` / `fetchServerCart` |
+| catálogo (produto) | a vitrine RSC e o loader de recomendações | servidor (ambiente do time) | `CatalogRepository` → `HttpCatalogRepository` |
+| pedidos (pedidos) | os loaders `orders.tracking@1` e `orders.history@1` | servidor (ambiente do time) | `OrdersRepository` → `HttpOrdersRepository` |
+
+A regra continua no `core` (totais, frete, limites, validação). Só o adaptador mudou, e a própria API valida o
+carrinho com a mesma regra (`sanitizeCart` do `cart-summary`). Versões antigas fixadas em algum app ainda leem
+o cookie: o adaptador da API espelha o carrinho nele. Ver
+[docs/arquitetura.md](docs/arquitetura.md#11-dados-por-api-mock-ssr-e-browser).
 
 ### O hub: os times publicam no próprio ambiente e o hub puxa
 
@@ -259,8 +276,10 @@ export default createVersionsPage({ host: "shell-home" });
   ```
 
   Na prévia a ilha não hidrata (só HTML, sem efeitos como adicionar ao carrinho) e não conta como uso.
-- **Modo de carregamento** do app: streaming, cache sob demanda (ISR, apps com Cache Components) ou
-  bloqueante (apps sem). Os dois últimos entregam a página completa e funcionam sem JavaScript. Detalhes
+- **Modo de carregamento por uso**: cada `<RemoteSlot>` declara no código o seu (`load="cache"`
+  `revalidate="hours"`, `load="streaming"`, `load="blocking"`); a tela define o **padrão do app** para os usos que
+  não declaram e lista onde cada componente é usado e em que modo. Modos: streaming, cache sob demanda (ISR, apps com
+  Cache Components) ou bloqueante (apps sem); os dois últimos funcionam sem JavaScript. Detalhes
   em [docs/arquitetura.md](docs/arquitetura.md#modo-de-carregamento-por-micro-front-end).
 - Trocar a versão vale na hora: a ação invalida o cache dos remotos (`updateTag("remote")`) e a página.
 - Acesso: `REMOTE_ADMIN_TOKEN` no ambiente do app (no `.env.example`: `dev-admin-token`). Sem token, a
@@ -278,6 +297,41 @@ Para publicar outra: mude algo em `teams/marketing/components/promo-banner`, sub
 anterior na tela e veja o aviso de divergência (também no Raio-X, tecla `X`).
 
 ## Rodar
+
+### Tudo com um comando
+
+Pré-requisitos: Node 24+ e pnpm (`corepack enable` instala a versão que o projeto fixa).
+
+```bash
+git clone https://github.com/johnromulo/poc-mfe.git && cd poc-mfe
+pnpm bootstrap          # instala as libs do npm, cria os .env (valores de dev) e compila/publica os componentes
+pnpm start:all          # produção: sobe TUDO (compila antes se ainda não houver build) e fica no terminal
+```
+
+| Comando | Modo | O que faz |
+|---|---|---|
+| `pnpm build:all` | produção | compila **tudo**: bibliotecas, componentes (publicando cada time), registry, API e os três apps (`next build`; sobe o hub só durante esse passo, porque a Home pré-renderiza com o manifesto) |
+| `pnpm start:all` | produção | sobe o que já está compilado (`next start`); sem build ainda, compila antes. `--build` força recompilar |
+| `pnpm dev:all` | desenvolvimento | `next dev` nos apps, `tsc --watch` nas bibliotecas e componentes, e **cada time republica sozinho** ao salvar um componente (o hub, em modo dev, aceita a mesma versão com outro conteúdo; em produção recusa) |
+
+Os dois que sobem (`start:all` e `dev:all`) mostram o mesmo painel: a API mock, os ambientes de **todos** os times
+(cadastrados ou não), o hub e os três micro front-ends, com a porta de cada um e o cadastro do hub. Ficam
+acompanhando os eventos do hub e da API e **reimprimem o cadastro quando ele muda**. Ctrl+C derruba tudo; os logs
+ficam em `.logs/<serviço>.log`.
+
+Quando recompilar em produção: mudou o SDK ou o código de um app → `pnpm build:all` (com o `start:all` parado).
+Mudou só um componente → não precisa: publique a versão e os apps pegam sozinhos.
+
+Em outro terminal:
+
+```bash
+pnpm hub:add pedidos       # cadastra o time no hub (os componentes dele aparecem nos apps)
+pnpm hub:remove pedidos    # tira do cadastro (volta ao estado inicial)
+pnpm hub:list              # quem está cadastrado e os componentes aceitos de cada time
+```
+
+### Passo a passo (cada parte num terminal)
+
 
 Requisitos: Node 24 (`.nvmrc`) e pnpm (`corepack enable`).
 
@@ -299,7 +353,7 @@ for d in platform/registry teams/produto/apps/shell-home teams/checkout/apps/she
 
 ```bash
 pnpm install
-pnpm dev             # hub (:4001), ambientes dos times (:4011 produto, :4021 checkout, :4031 marketing, :4041 pedidos), apps (:3000 home, :3001 checkout, :3002 pedidos)
+pnpm dev             # API mock (:4500), hub (:4001), ambientes dos times (:4011 produto, :4021 checkout, :4031 marketing, :4041 pedidos), apps (:3000 home, :3001 checkout, :3002 pedidos)
 pnpm typecheck       # tsc em todos os pacotes (Turborepo)
 ```
 
@@ -309,9 +363,10 @@ O `next build` da Home **pré-renderiza** os componentes remotos cacheados (PPR)
 precisa estar no ar durante o build:
 
 ```bash
+pnpm start:api           # terminal 0: API mock (:4500) — catálogo, pedidos e carrinho em memória
 pnpm start:registry      # terminal 1: publicação de cada time + ambientes dos times (:4011/:4021/:4031/:4041) + hub (:4001)
-pnpm build               # terminal 2: chaves, componentes, next build das duas zonas
-pnpm start:apps          # terminal 2: next start (:3000 e :3001)
+pnpm build               # terminal 2: chaves, componentes, next build das três zonas
+pnpm start:apps          # terminal 2: next start (:3000, :3001 e :3002)
 ```
 
 Resultado do build: `/` e `/lab` saem como **Partial Prerender** (casca estática com os remotos

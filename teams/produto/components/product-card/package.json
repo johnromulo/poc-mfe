@@ -1,6 +1,6 @@
 {
   "name": "@produto/product-card",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "description": "Card de produto com quantidade e adicionar ao carrinho (hidrata ao ficar visível)",
   "private": true,
   "type": "module",
@@ -53,9 +53,9 @@
     "test": "node --test \"dist/**/*.unit.test.js\""
   },
   "dependencies": {
+    "@checkout/cart-summary": "workspace:*",
     "@poc/commerce": "workspace:*",
     "@poc/ui": "workspace:*",
-    "@checkout/cart-summary": "workspace:*",
     "lucide-react": "^1.94.0"
   },
   "peerDependencies": {

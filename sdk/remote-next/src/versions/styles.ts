@@ -122,6 +122,29 @@ export const versionsCss = /* css */ `
 .rv-history li b { font-family: var(--rv-mono); font-weight: 500; color: var(--rv-fg); }
 .rv-history li em { font-style: normal; font-family: var(--rv-mono); font-size: 12px; color: var(--rv-signal); }
 
+.rv-places { grid-column: 1 / -1; display: grid; gap: 10px; }
+.rv-places h4 { margin: 4px 0 0; font-size: 14px; font-weight: 500; color: var(--rv-muted); }
+.rv-place { display: grid; gap: 10px; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--rv-border); background: var(--rv-bg); }
+.rv-place-where { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+.rv-place-route { font-size: 15px; }
+.rv-place-now { margin-left: auto; display: inline-flex; align-items: center; gap: 10px; font-size: 14px; }
+.rv-place-form { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.rv-seg { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; border: 0; }
+.rv-seg-opt { display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; border-radius: 99px; border: 1px solid var(--rv-border);
+  font-size: 13px; cursor: pointer; }
+.rv-seg-opt input { accent-color: var(--rv-signal); margin: 0; }
+.rv-seg-opt:has(input:checked) { border-color: var(--rv-signal); }
+.rv-seg-opt[data-disabled] { opacity: .45; cursor: not-allowed; text-decoration: line-through; text-decoration-color: var(--rv-faint); }
+.rv-place-warn { margin: 0; font-size: 13px; line-height: 1.5; color: var(--rv-warn); }
+.rv-place-warn::before { content: "⚠ "; }
+.rv-usages { margin-top: 32px; }
+.rv-usages h3 { margin: 0 0 12px; font-family: var(--rv-display); font-size: 18px; }
+.rv-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.rv-table th { text-align: left; font-weight: 500; font-size: 12px; color: var(--rv-faint); padding: 0 12px 8px 0; border-bottom: 1px solid var(--rv-border); }
+.rv-table td { padding: 10px 12px 10px 0; border-bottom: 1px solid var(--rv-border); vertical-align: middle; }
+.rv-table td:last-child { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.rv-dim { color: var(--rv-faint); }
+.rv-where { font-family: var(--rv-mono); font-size: 12px; }
 .rv-panel { margin-top: 36px; max-width: 520px; padding: 24px; border-radius: 14px; border: 1px solid var(--rv-border); background: var(--rv-card); }
 .rv-panel h2 { font-family: var(--rv-display); font-weight: 700; font-size: 22px; margin: 0 0 8px; }
 .rv-panel p { color: var(--rv-muted); margin: 0 0 18px; line-height: 1.55; }

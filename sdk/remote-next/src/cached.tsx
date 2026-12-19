@@ -5,7 +5,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { RemoteComponent, renderRemote, type RemoteProps } from "./RemoteComponent.js";
 import type { RemoteSlotProps } from "./RemoteSlot.js";
 import { registry } from "./registry.js";
-import { effectiveLoading } from "./loading.js";
+import { effectiveLoading, slotLoading, type PprSlotLoad } from "./loading.js";
 
 type CacheProfile = "seconds" | "minutes" | "hours" | "days" | "weeks" | "max";
 
@@ -32,8 +32,8 @@ async function cachedHostSettings() {
 }
 
 /**
- * Componente remoto entregue no modo de carregamento escolhido para este app (tela
- * /config/components). Versão para apps COM Cache Components (PPR):
+ * Componente remoto entregue no modo declarado neste uso (`load`, `revalidate`) ou, sem ele, no
+ * padrão do app (tela /config/components). Versão para apps COM Cache Components (PPR):
  *   cache     → cache sob demanda (ISR): entra na casca da página já renderizado; o primeiro
  *               acesso (ou o build) preenche, revalida pelo perfil escolhido e quando sai versão
  *               nova. Página completa, sem depender de JS.
@@ -41,9 +41,20 @@ async function cachedHostSettings() {
  * `perRequest`: o componente depende do usuário (cookie, sessão) e não pode ir para um cache
  * compartilhado — usa sempre streaming.
  */
-export async function RemoteSlot({ loading = null, perRequest = false, ...p }: RemoteSlotProps & { perRequest?: boolean }) {
-  const { mode, cacheLife: life } = effectiveLoading(await cachedHostSettings());
-  if (mode === "cache" && !perRequest) return <CachedRemoteComponent {...p} life={life} />;
+export type CachedRemoteSlotProps = RemoteSlotProps & {
+  /** Modo deste uso. Sem `load`, vale o padrão do app (tela /config/components). */
+  load?: PprSlotLoad;
+  /** Revalidação do cache deste uso (só com load "cache"); sem ela, a do padrão do app. */
+  revalidate?: "minutes" | "hours" | "days";
+  perRequest?: boolean;
+  /** nome deste local de uso (ex.: "home.banner"): permite trocar o modo dele pela tela */
+  place?: string;
+};
+
+export async function RemoteSlot({ loading = null, perRequest = false, load, revalidate, place, ...p }: CachedRemoteSlotProps) {
+  const settings = await cachedHostSettings();
+  const { mode, cacheLife: life } = slotLoading(effectiveLoading(settings), { load, revalidate, perRequest, place }, undefined, settings.places);
+  if (mode === "cache") return <CachedRemoteComponent {...p} life={life} />;
   return (
     <Suspense fallback={loading}>
       <RemoteComponent {...p} />

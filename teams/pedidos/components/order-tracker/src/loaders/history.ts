@@ -1,9 +1,9 @@
 // Loader de orders.history@1 — executa no ambiente do time pedidos.
 import type { OrdersHistoryResult } from "../contracts.js";
 import { buyAgain, DEFAULT_BUY_AGAIN } from "../core/history.js";
-import { PrivateOrdersRepository } from "../sdk/orders-repository.js";
+import { HttpOrdersRepository } from "../sdk/orders-repository.js";
 
-const orders = new PrivateOrdersRepository();
+const orders = new HttpOrdersRepository();
 
 export default async function history(raw: unknown): Promise<OrdersHistoryResult> {
   const p = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;

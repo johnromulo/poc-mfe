@@ -1,8 +1,8 @@
 // Loader de orders.tracking@1 — executa no ambiente do time pedidos.
 import type { OrdersTrackingResult } from "../contracts.js";
-import { PrivateOrdersRepository } from "../sdk/orders-repository.js";
+import { HttpOrdersRepository } from "../sdk/orders-repository.js";
 
-const orders = new PrivateOrdersRepository();
+const orders = new HttpOrdersRepository();
 
 export default async function tracking(raw: unknown): Promise<OrdersTrackingResult> {
   const p = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;

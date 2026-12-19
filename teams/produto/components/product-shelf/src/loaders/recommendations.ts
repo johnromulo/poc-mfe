@@ -2,9 +2,9 @@
 // catálogo): o token da API e o estoque cru ficam aqui; sai só o contrato.
 import type { RecommendationsResult } from "../contracts.js";
 import { parseRecommendationsParams, recommend } from "../core/recommendations.js";
-import { PrivateCatalogRepository } from "../sdk/catalog-repository.js";
+import { HttpCatalogRepository } from "../sdk/catalog-repository.js";
 
-const catalog = new PrivateCatalogRepository(undefined, 250);
+const catalog = new HttpCatalogRepository();
 
 export default async function recommendations(rawParams: unknown): Promise<RecommendationsResult> {
   const params = parseRecommendationsParams(rawParams);

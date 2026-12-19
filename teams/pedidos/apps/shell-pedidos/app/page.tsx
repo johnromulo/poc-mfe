@@ -17,7 +17,7 @@ export default async function MeusPedidos() {
         zone="pedidos"
         cart={
           <RemoteSlot
-            name="cart-badge"
+            name="cart-badge" place="pedidos.carrinho"
             props={{ initialCount: countItems(cart), href: "/checkout" }}
             fallback={
               <Button asChild variant="ghost" size="xl">
@@ -36,14 +36,15 @@ export default async function MeusPedidos() {
           </SectionHead>
 
           <RemoteSlot
-            name="order-tracker"
+            name="order-tracker" place="pedidos.rastreio"
+            load="blocking"
             fallback={<RemoteFallback>Rastreio indisponível: o componente order-tracker não está no hub.</RemoteFallback>}
           />
 
           <section className="mt-14" aria-labelledby="again-h">
             <SectionHead id="again-h" title="Compre de novo" />
             <RemoteSlot
-              name="buy-again"
+              name="buy-again" place="pedidos.compre-de-novo"
               props={{ limit: 3 }}
               fallback={<RemoteFallback>&ldquo;Compre de novo&rdquo; indisponível: o componente buy-again não está no hub.</RemoteFallback>}
             />
@@ -54,7 +55,8 @@ export default async function MeusPedidos() {
               Componente do time de produto.
             </SectionHead>
             <RemoteSlot
-              name="recommendations"
+              name="recommendations" place="pedidos.recomendados"
+              load="streaming"
               props={{ limit: 4 }}
               fallback={<RemoteFallback>Recomendações indisponíveis agora.</RemoteFallback>}
             />

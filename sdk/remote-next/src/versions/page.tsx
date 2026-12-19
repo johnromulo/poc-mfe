@@ -3,8 +3,8 @@ import { connection } from "next/server";
 import type { Inventory, InventoryItem } from "@poc/remote-runtime/server";
 import { registry } from "../registry.js";
 import { getAccess } from "./access.js";
-import { logout, saveLoading, savePolicy } from "./actions.js";
-import { availableModes, effectiveLoading, rendering } from "../loading.js";
+import { logout, saveLoading, savePlaceLoading, savePolicy } from "./actions.js";
+import { availableModes, effectiveLoading, placeModes, rendering, slotLoading, slotUsages, type EffectiveLoading, type SlotSource, type SlotUsage } from "../loading.js";
 import type { HostSettings, LoadingMode } from "@poc/remote-runtime/server";
 import { LoginForm } from "./LoginForm.js";
 import { VersionPreview } from "./VersionPreview.js";
@@ -105,6 +105,7 @@ async function Screen() {
   }
 
   const used = inventory.components.filter((c) => c.used);
+  const settings = await registry.hostSettings();
   const others = inventory.components.filter((c) => !c.used);
   const behind = used.filter((c) => c.divergent || c.pinMissing);
   const live = used.filter((c) => c.policy.mode === "latest");
@@ -142,7 +143,7 @@ async function Screen() {
         </p>
       ) : null}
 
-      <LoadingSection settings={await registry.hostSettings()} editable={inventory.editable} />
+      <LoadingSection settings={settings} editable={inventory.editable} />
 
       <section className="rv-section" aria-labelledby="rv-used">
         <h2 id="rv-used">Em uso neste micro front-end</h2>
@@ -150,7 +151,7 @@ async function Screen() {
         {used.length ? (
           <div className="rv-list">
             {used.map((c) => (
-              <Row key={c.name} c={c} editable={inventory.editable} />
+              <Row key={c.name} c={c} editable={inventory.editable} settings={settings} />
             ))}
           </div>
         ) : (
@@ -164,7 +165,7 @@ async function Screen() {
           <p>Você pode escolher a versão antes de o app começar a usar o componente.</p>
           <div className="rv-list">
             {others.map((c) => (
-              <Row key={c.name} c={c} editable={inventory.editable} />
+              <Row key={c.name} c={c} editable={inventory.editable} settings={settings} />
             ))}
           </div>
         </section>
@@ -211,8 +212,9 @@ function LoadingSection({ settings, editable }: { settings: HostSettings; editab
     <section className="rv-section" aria-labelledby="rv-loading">
       <h2 id="rv-loading">Carregamento dos componentes</h2>
       <p>
-        Como este micro front-end entrega os componentes remotos na página. Vale para o app inteiro
-        {r === "ppr" ? " (app com Cache Components / PPR)." : " (app sem Cache Components)."}
+        <b>Padrão do app</b>: vale para os usos que não declaram o modo no código. Cada{" "}
+        <code>&lt;RemoteSlot&gt;</code> pode escolher o seu com <code>load</code>
+        {r === "ppr" ? <> e <code>revalidate</code> (app com Cache Components / PPR).</> : " (app sem Cache Components)."}
       </p>
       <form key={`${eff.mode}:${eff.cacheLife}`} action={saveLoading} className="rv-modes-form">
         <fieldset className="rv-modes" disabled={!editable}>
@@ -261,7 +263,153 @@ function LoadingSection({ settings, editable }: { settings: HostSettings; editab
           </div>
         ) : null}
       </form>
+      <SlotUsages app={eff} places={settings.places} />
     </section>
+  );
+}
+
+const MODE_SHORT: Record<LoadingMode, string> = { streaming: "streaming", cache: "cache sob demanda", blocking: "bloqueante" };
+
+const SOURCE_LABEL: Record<SlotSource, string> = { tela: "na tela", código: "no código", "padrão do app": "padrão do app", "por usuário": "por usuário" };
+
+/**
+ * Locais de uso de UM componente neste app (os <RemoteSlot> do código), cada um com o seu modo:
+ * as três opções aparecem; as que o local não aceita ficam desabilitadas, com o motivo e o que
+ * mudar na implementação para liberar.
+ */
+function Places({ name, settings, editable }: { name: string; settings: HostSettings; editable: boolean }) {
+  const usages = slotUsages().filter((u) => u.name === name);
+  return (
+    <section className="rv-places" aria-label={`Onde ${name} é usado neste app`}>
+      <h4>Em uso nestas páginas</h4>
+      {usages.length ? (
+        usages.map((u) => <PlaceRow key={`${u.file}:${u.line}`} u={u} settings={settings} editable={editable} />)
+      ) : (
+        <p className="rv-saved">
+          Nenhum <code>&lt;RemoteSlot&gt;</code> deste componente nas páginas deste app (pode aparecer dentro de outro
+          componente, que decide como carregá-lo).
+        </p>
+      )}
+    </section>
+  );
+}
+
+function PlaceRow({ u, settings, editable }: { u: SlotUsage; settings: HostSettings; editable: boolean }) {
+  const app = effectiveLoading(settings);
+  const eff = slotLoading(app, u, undefined, settings.places);
+  const options = placeModes(u);
+  const chosen = u.place ? settings.places?.[u.place] : undefined;
+  const auto = slotLoading(app, { ...u, place: undefined });
+  const reasons = [...new Set(Object.values(options).flatMap((o) => (o.ok ? [] : [o.reason!])))];
+  return (
+    <div className="rv-place">
+      <div className="rv-place-where">
+        <code className="rv-place-route">{u.route}</code>
+        <span className="rv-dim rv-where">
+          {u.place ? <>local {u.place} · </> : null}
+          {u.file}:{u.line}
+        </span>
+        <span className="rv-place-now">
+          {MODE_SHORT[eff.mode]}
+          {eff.mode === "cache" ? <span className="rv-dim"> · {LIFE_LABEL[eff.cacheLife]}</span> : null}
+          <span className={eff.source === "tela" || eff.source === "código" ? "rv-pill is-live" : "rv-pill is-pinned"}>{SOURCE_LABEL[eff.source]}</span>
+        </span>
+      </div>
+
+      {u.place && editable ? (
+        <form key={`${chosen?.load ?? "auto"}:${chosen?.revalidate ?? ""}`} action={savePlaceLoading} className="rv-place-form">
+          <input type="hidden" name="place" value={u.place} />
+          <fieldset className="rv-seg">
+            <legend className="rv-sr">Modo de {u.name} em {u.route}</legend>
+            <label className="rv-seg-opt">
+              <input type="radio" name="load" value="auto" defaultChecked={!chosen} />
+              <span>
+                Automático <span className="rv-dim">({SOURCE_LABEL[auto.source]}: {MODE_SHORT[auto.mode]})</span>
+              </span>
+            </label>
+            {(Object.keys(MODES) as LoadingMode[]).map((m) => (
+              <label key={m} className="rv-seg-opt" data-disabled={!options[m].ok || undefined} title={options[m].reason}>
+                <input type="radio" name="load" value={m} defaultChecked={chosen?.load === m} disabled={!options[m].ok} />
+                <span>{MODES[m].title}</span>
+              </label>
+            ))}
+          </fieldset>
+          {options.cache.ok ? (
+            <label className="rv-mode-life">
+              Revalidar
+              <select name="revalidate" defaultValue={chosen?.revalidate ?? u.revalidate ?? app.cacheLife} className="rv-select" aria-label="Revalidação do cache deste local">
+                {(Object.keys(LIFE_LABEL) as (keyof typeof LIFE_LABEL)[]).map((l) => (
+                  <option key={l} value={l}>
+                    {LIFE_LABEL[l]}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
+          <button type="submit" className="rv-btn">
+            Salvar
+          </button>
+        </form>
+      ) : !u.place ? (
+        <p className="rv-saved">
+          Sem <code>place</code> no código: o modo deste uso só muda pelo código (<code>load</code>).
+        </p>
+      ) : null}
+
+      {reasons.map((r) => (
+        <p key={r} className="rv-place-warn">
+          {r}
+        </p>
+      ))}
+    </div>
+  );
+}
+
+/** Onde cada componente é usado neste app e em que modo (lido dos <RemoteSlot> do código no build). */
+function SlotUsages({ app, places }: { app: EffectiveLoading; places: HostSettings["places"] }) {
+  const usages = slotUsages();
+  if (!usages.length) return null;
+  return (
+    <div className="rv-usages">
+      <h3>Onde cada componente é usado</h3>
+      <table className="rv-table">
+        <thead>
+          <tr>
+            <th>Página</th>
+            <th>Componente</th>
+            <th>Modo</th>
+            <th>Definido por</th>
+          </tr>
+        </thead>
+        <tbody>
+          {usages.map((u) => {
+            const eff = slotLoading(app, u, undefined, places);
+            return (
+              <tr key={`${u.file}:${u.line}`}>
+                <td>
+                  <code>{u.route}</code>
+                </td>
+                <td>
+                  <code>{u.name}</code>
+                </td>
+                <td>
+                  {MODE_SHORT[eff.mode]}
+                  {eff.mode === "cache" ? <span className="rv-dim"> · {LIFE_LABEL[eff.cacheLife]}</span> : null}
+                </td>
+                <td>
+                  <span className={eff.source === "código" || eff.source === "tela" ? "rv-pill is-live" : "rv-pill is-pinned"}>
+                    {SOURCE_LABEL[eff.source]}
+                  </span>
+                  <span className="rv-dim rv-where">
+                    {u.file}:{u.line}
+                  </span>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
@@ -335,7 +483,7 @@ async function InitialPreview({ c }: { c: InventoryItem }) {
   });
 }
 
-function Row({ c, editable }: { c: InventoryItem; editable: boolean }) {
+function Row({ c, editable, settings }: { c: InventoryItem; editable: boolean; settings: HostSettings }) {
   const pinned = c.policy.mode === "pinned";
   const selected = pinned && c.policy.mode === "pinned" ? c.policy.version : c.latest;
   const state = c.cycle || c.pinMissing ? "missing" : c.divergent || c.uses.some((u) => !u.ok) ? "divergent" : "ok";
@@ -442,6 +590,8 @@ function Row({ c, editable }: { c: InventoryItem; editable: boolean }) {
       ) : (
         <p className="rv-saved">Sem prévia: o componente não declara <code>mfe.preview</code> no package.json.</p>
       )}
+
+      <Places name={c.name} settings={settings} editable={editable} />
 
       <details className="rv-history">
         <summary>Versões publicadas</summary>

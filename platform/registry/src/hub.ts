@@ -21,6 +21,9 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const HUB_URL = (process.env.REGISTRY_PUBLIC_URL ?? "http://localhost:4001").replace(/\/$/, "");
 const PORT = Number(process.env.PORT ?? new URL(HUB_URL).port ?? 4001);
 const POLL_MS = Number(process.env.HUB_POLL_MS ?? 15_000);
+// dev:all → HUB_DEV=1: a mesma versão pode ser republicada com outro conteúdo (avisa em vez de recusar).
+// Em produção, nunca: versão publicada é imutável.
+const DEV = process.env.HUB_DEV === "1";
 const MANIFEST_TTL_MS = 7 * 24 * 3600 * 1000;
 const REG_FILE = path.join(root, "hub", "teams.json");
 const HUB_DIR = path.join(root, "storage", "hub");
@@ -141,7 +144,10 @@ function validateTeam(reg: Registration, m: Manifest): string[] {
         if (!allEvents.has(ev)) errors.push(`${id} usa o evento "${ev}", que nenhum time cadastrado define`);
       }
       const seen = hubIndex.seen[name]?.[e.version];
-      if (seen && seen !== fingerprint(e)) errors.push(`${id} já foi aceita com outro conteúdo: versão publicada é imutável`);
+      if (seen && seen !== fingerprint(e)) {
+        if (DEV) log(`dev: ${id} republicada com outro conteúdo (em produção seria recusada)`);
+        else errors.push(`${id} já foi aceita com outro conteúdo: versão publicada é imutável`);
+      }
     }
   }
   if (errors.length) return errors;

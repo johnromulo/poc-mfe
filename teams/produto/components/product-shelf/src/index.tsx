@@ -9,12 +9,12 @@ import ProductCard from "@produto/product-card";
 import type { ProductShelfProps } from "./contracts.js";
 import { stockLevel } from "./core/stock.js";
 import { SHELF_COPY } from "./core/copy.js";
-import { PrivateCatalogRepository, type CatalogRepository } from "./sdk/catalog-repository.js";
+import { HttpCatalogRepository, type CatalogRepository } from "./sdk/catalog-repository.js";
 import { ProductShelfFrame, ProductShelfGhosts, ProductShelfGrid } from "./view/product-shelf-view.js";
 
 export type { ProductShelfProps } from "./contracts.js";
 
-const catalog: CatalogRepository = new PrivateCatalogRepository();
+const catalog: CatalogRepository = new HttpCatalogRepository();
 
 export default function ProductShelf({ category, title = SHELF_COPY.defaultTitle, columns }: ProductShelfProps) {
   const at = new Date().toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo" });

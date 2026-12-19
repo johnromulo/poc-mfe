@@ -103,7 +103,13 @@ const MANIFEST_TTL_MS = 7 * 24 * 3600 * 1000;
 // Fotos do catálogo: servidas pelo próprio registry (CDN), não pelos apps.
 const MEDIA_URL = `${HUB_URL}/media`;
 // constante injetada em todos os bundles (server, client e rsc) — ver platform/commerce/src/media.ts
-const DEFINE = { "process.env.NODE_ENV": '"production"', __MFE_MEDIA_URL__: JSON.stringify(MEDIA_URL) };
+// API dos backends (na POC, a API mock): vai para os bundles como a URL das fotos
+const API_URL = (process.env.MOCK_API_URL ?? "http://localhost:4500").replace(/\/$/, "");
+const DEFINE = {
+  "process.env.NODE_ENV": '"production"',
+  __MFE_MEDIA_URL__: JSON.stringify(MEDIA_URL),
+  __MFE_API_URL__: JSON.stringify(API_URL),
+};
 
 type RemoteDef = {
   /** time dono (pasta teams/<time>) */
@@ -196,7 +202,7 @@ async function bundleRsc(entry: string, clientIdsByPath: Map<string, string>) {
     platform: "node",
     conditions: ["react-server"],
     external: ["react", "react/jsx-runtime", "react-server-dom-webpack/server"],
-    define: { __MFE_MEDIA_URL__: DEFINE.__MFE_MEDIA_URL__ },
+    define: { __MFE_MEDIA_URL__: DEFINE.__MFE_MEDIA_URL__, __MFE_API_URL__: DEFINE.__MFE_API_URL__ },
     plugins: [useClientPlugin(clientIdsByPath, refs)],
     metafile: true,
     absWorkingDir: repo,
@@ -212,7 +218,7 @@ async function bundleLoader(entry: string) {
     write: false,
     format: "esm",
     platform: "node",
-    define: { __MFE_MEDIA_URL__: DEFINE.__MFE_MEDIA_URL__ },
+    define: { __MFE_MEDIA_URL__: DEFINE.__MFE_MEDIA_URL__, __MFE_API_URL__: DEFINE.__MFE_API_URL__ },
     absWorkingDir: repo,
   });
   return Buffer.from(r.outputFiles[0]!.contents);

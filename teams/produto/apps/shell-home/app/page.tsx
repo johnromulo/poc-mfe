@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { RemoteComponent, registry } from "@poc/remote-next";
+import { registry } from "@poc/remote-next";
 import { RemoteSlot } from "@poc/remote-next/cached";
 import { countItems, getCart } from "./cart";
 import { ChevronDown } from "lucide-react";
@@ -15,10 +15,11 @@ const featured = [
   { id: "fone-studio", name: "Fone Studio", price: 329.5, image: "headphone-dj.jpg" },
 ];
 
-// Cada <RemoteSlot> segue o modo de carregamento escolhido na tela /config/components:
+// Modo de carregamento por uso: cada <RemoteSlot> pode declarar `load` (e `revalidate`) aqui no
+// código; sem isso, vale o padrão do app (tela /config/components).
 //   cache sob demanda → entra na casca da página já renderizado (ISR; funciona sem JS);
 //   streaming → chega depois da casca, a cada requisição.
-// O carrinho depende do cookie do usuário: é sempre por requisição (streaming).
+// `perRequest`: depende do usuário (cookie) e nunca vai para cache compartilhado.
 export default function Home() {
   return (
     <>
@@ -33,8 +34,11 @@ export default function Home() {
 
       <main className="host-main pt-8" id="inicio">
         <Wrap>
+          {/* campanha muda pouco: cache revalidado a cada hora (e na hora, quando sai versão nova) */}
           <RemoteSlot
-            name="promo-banner"
+            name="promo-banner" place="home.banner"
+            load="cache"
+            revalidate="hours"
             props={{
               eyebrow: "publicado pelo registry · sem rebuild",
               title: "Semana dos componentes",
@@ -48,7 +52,7 @@ export default function Home() {
             <SectionHead id="destaques-h" title="Produtos em destaque" />
             <div className="host-grid grid grid-cols-2 gap-3 md:gap-6 xl:grid-cols-4">
               {featured.map((p) => (
-                <RemoteSlot key={p.id} name="product-card" props={p} />
+                <RemoteSlot key={p.id} name="product-card" place="home.destaques" props={p} />
               ))}
             </div>
           </Wrap>
@@ -61,13 +65,15 @@ export default function Home() {
               nunca passam pelo navegador. Os cards dentro dela são o mesmo product-card de cima.
             </SectionHead>
             <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+              {/* o mesmo componente em dois modos: treino ao vivo (estoque a cada request), casa no padrão */}
               <RemoteSlot
-                name="product-shelf"
+                name="product-shelf" place="home.vitrine-treino"
+                load="streaming"
                 props={{ category: "treino", title: "Treino", columns: 2 }}
                 fallback={<RemoteFallback>Vitrine de treino indisponível agora.</RemoteFallback>}
               />
               <RemoteSlot
-                name="product-shelf"
+                name="product-shelf" place="home.vitrine-casa"
                 props={{ category: "casa", title: "Casa", columns: 3 }}
                 fallback={<RemoteFallback>Vitrine de casa indisponível agora.</RemoteFallback>}
               />
@@ -87,7 +93,8 @@ export default function Home() {
             <SectionHead id="rec-h" title="Recomendados para você" />
             {/* componente do time Vitrine: dados do time de catálogo + product-card por <Remote> */}
             <RemoteSlot
-              name="recommendations"
+              name="recommendations" place="home.recomendados"
+              load="streaming"
               props={{ limit: 4 }}
               fallback={<RemoteFallback>Recomendações indisponíveis agora. O resto da página continua funcionando.</RemoteFallback>}
             />
@@ -118,8 +125,9 @@ export default function Home() {
 async function CartBadge() {
   const cart = await getCart(); // cookie → dinâmico
   return (
-    <RemoteComponent
-      name="cart-badge"
+    <RemoteSlot
+      name="cart-badge" place="home.carrinho"
+      perRequest
       props={{ initialCount: countItems(cart), href: "/checkout" }}
       fallback={
         <Button asChild variant="ghost" size="xl">

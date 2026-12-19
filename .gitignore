@@ -22,3 +22,6 @@ keys
 platform/registry/storage
 # escolha de versão de cada micro front-end (store em arquivo do motor)
 .remote
+
+# logs do pnpm start:all
+.logs

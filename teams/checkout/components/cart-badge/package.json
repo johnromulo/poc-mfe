@@ -1,7 +1,7 @@
 {
   "name": "@checkout/cart-badge",
-  "version": "1.6.0",
-  "description": "Badge do carrinho, sincroniza com o cookie mfe_cart (hidrata no idle)",
+  "version": "1.8.0",
+  "description": "Carrinho do cabeçalho: contador e minicarrinho flutuante (itens, subtotal, frete, Ver carrinho)",
   "private": true,
   "type": "module",
   "main": "dist/index.js",
@@ -47,12 +47,13 @@
   "scripts": {
     "build": "rm -rf dist && tsc -p tsconfig.json",
     "dev": "tsc -p tsconfig.json --watch --preserveWatchOutput",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --test \"dist/**/*.unit.test.js\""
   },
   "dependencies": {
+    "@checkout/cart-summary": "workspace:*",
     "@poc/commerce": "workspace:*",
     "@poc/ui": "workspace:*",
-    "@checkout/cart-summary": "workspace:*",
     "lucide-react": "^1.94.0"
   },
   "peerDependencies": {

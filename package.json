@@ -2,6 +2,13 @@
   "name": "mfe-runtime-poc",
   "private": true,
   "scripts": {
+    "bootstrap": "pnpm install && pnpm --filter devtools build && node platform/devtools/dist/setup.js",
+    "build:all": "pnpm --filter devtools build >/dev/null && node platform/devtools/dist/build-all.js",
+    "start:all": "pnpm --filter devtools build >/dev/null && node platform/devtools/dist/start-all.js",
+    "dev:all": "pnpm --filter devtools build >/dev/null && node platform/devtools/dist/dev-all.js",
+    "hub:add": "pnpm --filter component-registry compile >/dev/null && node platform/registry/dist/hub-register.js --team",
+    "hub:remove": "pnpm --filter component-registry compile >/dev/null && node platform/registry/dist/hub-unregister.js --team",
+    "hub:list": "pnpm --filter devtools build >/dev/null && node platform/devtools/dist/hub-list.js",
     "dev": "turbo dev",
     "build": "turbo build",
     "typecheck": "turbo typecheck",
@@ -10,7 +17,9 @@
     "start:registry": "turbo start --filter=component-registry",
     "start:apps": "turbo start --filter=shell-home --filter=shell-checkout --filter=shell-pedidos",
     "test": "turbo test",
-    "dev:pedidos": "pnpm --filter shell-pedidos dev"
+    "dev:pedidos": "pnpm --filter shell-pedidos dev",
+    "start:api": "turbo start --filter=mock-api",
+    "dev:api": "pnpm --filter mock-api dev"
   },
   "engines": {
     "node": ">=24"

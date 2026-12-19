@@ -1,30 +1,62 @@
 {
   "name": "@pedidos/order-tracker",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Rastreio do pedido (time pedidos). Dono do domínio pedidos: oferece orders.tracking@1 e orders.history@1",
   "private": true,
   "type": "module",
   "main": "dist/index.js",
   "exports": {
-    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
-    "./contracts": { "types": "./dist/contracts.d.ts", "default": "./dist/contracts.js" },
-    "./core": { "types": "./dist/core/index.d.ts", "default": "./dist/core/index.js" },
-    "./sdk": { "types": "./dist/sdk/index.d.ts", "default": "./dist/sdk/index.js" },
-    "./view": { "types": "./dist/view/index.d.ts", "default": "./dist/view/index.js" }
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./contracts": {
+      "types": "./dist/contracts.d.ts",
+      "default": "./dist/contracts.js"
+    },
+    "./core": {
+      "types": "./dist/core/index.d.ts",
+      "default": "./dist/core/index.js"
+    },
+    "./sdk": {
+      "types": "./dist/sdk/index.d.ts",
+      "default": "./dist/sdk/index.js"
+    },
+    "./view": {
+      "types": "./dist/view/index.d.ts",
+      "default": "./dist/view/index.js"
+    }
   },
-  "files": ["dist", "!dist/**/*.unit.test.*"],
+  "files": [
+    "dist",
+    "!dist/**/*.unit.test.*"
+  ],
   "sideEffects": false,
   "mfe": {
     "kind": "island",
     "hydrate": false,
     "requires": {
-      "orders.tracking": { "version": 1, "params": ["orderId"] }
+      "orders.tracking": {
+        "version": 1,
+        "params": [
+          "orderId"
+        ]
+      }
     },
     "provides": {
-      "orders.tracking": { "version": 1, "loader": "dist/loaders/tracking.js" },
-      "orders.history": { "version": 1, "loader": "dist/loaders/history.js" }
+      "orders.tracking": {
+        "version": 1,
+        "loader": "dist/loaders/tracking.js"
+      },
+      "orders.history": {
+        "version": 1,
+        "loader": "dist/loaders/history.js"
+      }
     },
-    "preview": { "props": {}, "width": 900 }
+    "preview": {
+      "props": {},
+      "width": 900
+    }
   },
   "scripts": {
     "build": "rm -rf dist && tsc -p tsconfig.json",
@@ -38,7 +70,9 @@
     "@poc/ui": "workspace:*",
     "lucide-react": "^1.94.0"
   },
-  "peerDependencies": { "react": "^19.0.0" },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  },
   "devDependencies": {
     "@types/node": "^24",
     "@types/react": "^19",

@@ -2,7 +2,7 @@
 
 import { revalidatePath, updateTag } from "next/cache";
 import type { CacheProfile, LoadingMode, VersionPolicy } from "@poc/remote-runtime/server";
-import { availableModes } from "../loading.js";
+import { availableModes, placeModes, slotUsages } from "../loading.js";
 import { registry } from "../registry.js";
 import { assertCanEdit, grantAccess, revokeAccess } from "./access.js";
 
@@ -43,6 +43,32 @@ export async function saveLoading(form: FormData): Promise<void> {
   const life = form.get("cacheLife");
   await registry.setHostSettings({ loading, ...(life ? { cacheLife: String(life) as CacheProfile } : {}) });
   console.log(`[remote] carregamento dos componentes → ${loading}${loading === "cache" && life ? ` (${life})` : ""}`);
+  updateTag("remote-settings");
+  invalidate();
+}
+
+/**
+ * Modo de UM local de uso (o `place` de um <RemoteSlot>). "auto" apaga a escolha da tela: o local
+ * volta ao `load` do código ou ao padrão do app. Recusa modo que o local não aceita.
+ */
+export async function savePlaceLoading(form: FormData): Promise<void> {
+  await assertCanEdit();
+  const place = String(form.get("place") ?? "");
+  const usage = slotUsages().find((u) => u.place === place);
+  if (!usage) throw new Error(`[remote] local de uso desconhecido: ${place}`);
+  const load = String(form.get("load") ?? "auto");
+  const settings = await registry.hostSettings();
+  const places = { ...(settings.places ?? {}) };
+  if (load === "auto") {
+    delete places[place];
+  } else {
+    const option = placeModes(usage)[load as LoadingMode];
+    if (!option?.ok) throw new Error(`[remote] ${place} não aceita ${load}: ${option?.reason ?? "modo inválido"}`);
+    const life = form.get("revalidate");
+    places[place] = { load: load as LoadingMode, ...(load === "cache" && life ? { revalidate: String(life) as CacheProfile } : {}), updatedAt: Date.now() };
+  }
+  await registry.setHostSettings({ places });
+  console.log(`[remote] ${place} (${usage.name}) → ${load === "auto" ? "automático (código ou padrão do app)" : load}`);
   updateTag("remote-settings");
   invalidate();
 }

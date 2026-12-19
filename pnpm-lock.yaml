@@ -179,6 +179,28 @@ importers:
         specifier: ^5
         version: 5.9.3
 
+  platform/devtools:
+    devDependencies:
+      '@types/node':
+        specifier: ^24
+        version: 24.19.5
+      typescript:
+        specifier: ^5
+        version: 5.9.3
+
+  platform/mock-api:
+    dependencies:
+      '@checkout/cart-summary':
+        specifier: workspace:*
+        version: link:../../teams/checkout/components/cart-summary
+    devDependencies:
+      '@types/node':
+        specifier: ^24
+        version: 24.19.5
+      typescript:
+        specifier: ^5
+        version: 5.9.3
+
   platform/registry:
     dependencies:
       react:

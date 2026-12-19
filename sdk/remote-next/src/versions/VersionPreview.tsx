@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
+import { Suspense, useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { previewVersion } from "./preview.js";
 
 type Props = {
@@ -35,20 +35,28 @@ export function VersionPreview({ name, current, latest, width, children }: Props
       const id = ++lastRequest.current;
       setError(null);
       if (version === current) {
-        setNode(null);
-        setShown(version);
+        startTransition(() => {
+          setNode(null);
+          setShown(version);
+        });
         return;
       }
       startTransition(async () => {
         try {
           const tree = await previewVersion(name, version);
           if (id !== lastRequest.current) return; // chegou uma escolha mais nova no meio do caminho
-          setNode(tree);
-          setShown(version);
+          // Depois de um `await`, o React 19 não considera mais a atualização parte da transição:
+          // sem este startTransition ela seria urgente, o CSS novo do componente (<link precedence>)
+          // suspenderia a página inteira (todo o conteúdo some por um instante e o scroll se perde).
+          // Como transição, a prévia antiga fica na tela até a nova estar pronta, CSS incluído.
+          startTransition(() => {
+            setNode(tree);
+            setShown(version);
+          });
         } catch {
           if (id !== lastRequest.current) return;
           shownRef.current = ""; // permite tentar de novo a mesma versão
-          setError(`Não foi possível carregar a prévia da ${version}.`);
+          startTransition(() => setError(`Não foi possível carregar a prévia da ${version}.`));
         }
       });
     };
@@ -75,7 +83,10 @@ export function VersionPreview({ name, current, latest, width, children }: Props
       </header>
       <div className="rv-stage" data-pending={pending || undefined}>
         <div className="rv-stage-inner" style={width ? { maxWidth: width } : undefined}>
-          {error ? <p className="rv-preview-error">{error}</p> : (node ?? children)}
+          {/* fronteira própria: qualquer espera da prévia fica dentro desta caixa, nunca na página */}
+          <Suspense fallback={<div className="rv-preview-loading">carregando prévia…</div>}>
+            {error ? <p className="rv-preview-error">{error}</p> : (node ?? children)}
+          </Suspense>
         </div>
       </div>
     </section>
