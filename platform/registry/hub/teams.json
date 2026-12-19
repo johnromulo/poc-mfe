@@ -1,0 +1,38 @@
+{
+  "checkout": {
+    "name": "checkout",
+    "description": "Time de checkout: carrinho, minicart e fechamento do pedido. Dono do micro front-end do Checkout.",
+    "manifestUrl": "http://localhost:4021/manifest.json",
+    "origin": "http://localhost:4021",
+    "publicKey": "MCowBQYDK2VwAyEAbvxsoIdZ32rezMSss+qVUzm8P6t3o0LDoTMkFOCuZdU=",
+    "contracts": [
+      "cart"
+    ],
+    "events": [
+      "cart.change"
+    ],
+    "registeredAt": 1797687186297
+  },
+  "marketing": {
+    "name": "marketing",
+    "description": "Time de marketing: banners e campanhas. Só publica componentes (não tem micro front-end).",
+    "manifestUrl": "http://localhost:4031/manifest.json",
+    "origin": "http://localhost:4031",
+    "publicKey": "MCowBQYDK2VwAyEAbKPK5g9J00c5nS9qhV9DhH9GuSS8tUMzklf2RvReW94=",
+    "contracts": [],
+    "events": [],
+    "registeredAt": 1797687186325
+  },
+  "produto": {
+    "name": "produto",
+    "description": "Time de produto: vitrine, catálogo e recomendações. Dono do micro front-end da Home.",
+    "manifestUrl": "http://localhost:4011/manifest.json",
+    "origin": "http://localhost:4011",
+    "publicKey": "MCowBQYDK2VwAyEAlX4FfZaftwsynDMF2mY3t+eiLy6zlIYNyTESjS4HWNg=",
+    "contracts": [
+      "catalog"
+    ],
+    "events": [],
+    "registeredAt": 1797687186269
+  }
+}

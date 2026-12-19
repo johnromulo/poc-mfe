@@ -84,6 +84,8 @@ export interface ComponentRecord {
 export interface Manifest {
   schema: 2;
   registry: string;
+  /** manifesto de UM time (no ambiente dele); ausente no manifesto global do hub */
+  team?: string;
   issuedAt: number;
   expiresAt: number;
   /** módulos do shared scope e a faixa de versão que os bundles esperam */

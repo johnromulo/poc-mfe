@@ -1,0 +1,87 @@
+// Regras de publicação compartilhadas pelo lado do time (team-publish) e pelo hub.
+import { findCycle, satisfies, type VersionEntry } from "@poc/remote-runtime/manifest";
+
+/** Catálogo: nome do componente → versão → entrada. */
+export type Catalog = Record<string, Record<string, VersionEntry>>;
+
+/** Identidade do conteúdo de uma versão (o publishedAt não conta). */
+export function fingerprint(e: VersionEntry | undefined): string {
+  return JSON.stringify(
+    e && [
+      e.kind,
+      e.hydrate,
+      e.server?.integrity,
+      e.client?.integrity,
+      e.rsc?.url,
+      e.css?.integrity,
+      e.clientRefs,
+      // declarações também são conteúdo da versão: mudou o que usa/consome/oferece → versão nova
+      e.uses ?? {},
+      e.requires ?? {},
+      e.events ?? {},
+      Object.fromEntries(Object.entries(e.provides ?? {}).map(([c, p]) => [c, [p.version, p.url]])),
+    ],
+  );
+}
+
+/** Quais partes de uma versão mudaram (para a mensagem de erro). */
+export function diffOf(a: VersionEntry, b: VersionEntry): string {
+  const parts = {
+    kind: [a.kind, b.kind],
+    hydrate: [a.hydrate, b.hydrate],
+    server: [a.server?.integrity, b.server?.integrity],
+    client: [a.client?.integrity, b.client?.integrity],
+    rsc: [a.rsc?.url, b.rsc?.url],
+    css: [a.css?.integrity, b.css?.integrity],
+    clientRefs: [String(a.clientRefs), String(b.clientRefs)],
+    declarações: [JSON.stringify([a.uses, a.requires, a.events, a.provides]), JSON.stringify([b.uses, b.requires, b.events, b.provides])],
+  };
+  return Object.entries(parts)
+    .filter(([, [x, y]]) => x !== y)
+    .map(([k]) => k)
+    .join(", ");
+}
+
+/**
+ * Confere as declarações das versões novas contra o catálogo inteiro (todos os times):
+ * filhos e contratos precisam existir e ser atendíveis, referências de RSC precisam estar em
+ * `uses`, e o grafo (somando TODAS as versões, porque o app pode misturá-las) não pode ter
+ * ciclo. Devolve a lista de problemas (vazia = ok).
+ */
+export function validateCatalog(catalog: Catalog, isNew: (name: string, version: string) => boolean): string[] {
+  const errors: string[] = [];
+  const all = Object.entries(catalog);
+  const edges: Record<string, string[]> = {};
+  for (const [name, versions] of all) {
+    const out = new Set<string>();
+    for (const e of Object.values(versions)) {
+      for (const ref of e.clientRefs ?? []) out.add(ref);
+      for (const child of Object.keys(e.uses ?? {})) out.add(child);
+      // versões já aceitas não mudam (e algumas são de antes das declarações): só contam no grafo
+      if (!isNew(name, e.version)) continue;
+      for (const [child, range] of Object.entries(e.uses ?? {})) {
+        const fit = Object.values(catalog[child] ?? {}).filter((c) => satisfies(c.version, range));
+        if (!fit.length) {
+          errors.push(`${name}@${e.version} usa ${child} ${range}, mas nenhuma versão publicada de ${child} atende`);
+          continue;
+        }
+        const needsClient = e.kind === "client" || Boolean(e.hydrate) || e.kind === "rsc";
+        const bad = fit.find((c) => (e.kind !== "rsc" && !c.server) || (needsClient && !c.client));
+        if (bad) errors.push(`${name}@${e.version} usa ${child}@${bad.version}, que não tem o bundle que ${name} precisa (servidor e cliente)`);
+      }
+      for (const ref of e.clientRefs ?? []) {
+        if (!e.uses?.[ref]) errors.push(`${name}@${e.version} renderiza ${ref} sem declarar em mfe.uses`);
+      }
+      for (const [contract, req] of Object.entries(e.requires ?? {})) {
+        const offered = all.some(([, vs]) => Object.values(vs).some((v) => v.provides?.[contract]?.version === req.version));
+        if (!offered) errors.push(`${name}@${e.version} consome ${contract}@${req.version}, que nenhum componente oferece`);
+      }
+    }
+    edges[name] = [...out];
+  }
+  const cycle = findCycle(edges);
+  if (cycle) {
+    errors.push(`dependência circular entre componentes: ${cycle.join(" → ")}. Um componente não pode renderizar (direta ou indiretamente) a si mesmo.`);
+  }
+  return errors;
+}

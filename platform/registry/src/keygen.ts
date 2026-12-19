@@ -39,7 +39,6 @@ const pub = readFileSync(pubPath, "utf8").trim();
 const admin = readFileSync(adminPath, "utf8").trim();
 const env = [
   "REMOTE_REGISTRY_URL=http://localhost:4001",
-  "REMOTE_RSC_URL=http://localhost:4002",
   `REMOTE_REGISTRY_PUBLIC_KEY=${pub}`,
   `REMOTE_ADMIN_TOKEN=${admin}`,
   "",

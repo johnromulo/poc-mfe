@@ -15,6 +15,7 @@ ou web) e na extensão "Draw.io Integration" do VS Code.
 | 7 · Estrutura de um componente | [7. Estrutura de um componente](#7-estrutura-de-um-componente) |
 | 8 · Componente dentro de componente e dados | [8. Componente dentro de componente e dados compartilhados](#8-componente-dentro-de-componente-e-dados-compartilhados) |
 | 9 · Times | [9. Times: apps, componentes e donos](#9-times-apps-componentes-e-donos) |
+| 10 · Hub | [10. Hub: os times publicam no próprio ambiente](#10-hub-os-times-publicam-no-próprio-ambiente) |
 
 ---
 
@@ -26,7 +27,7 @@ São quatro peças com responsabilidades separadas:
 |---|---|---|
 | **Micro front-ends** | Apps Next 16 por área do site. Cada um no seu repositório e com seu deploy. | `shell-home` :3000 (zona raiz) · `shell-checkout` :3001 (`/checkout`) |
 | **Motor** | Biblioteca que busca, valida e renderiza componentes remotos. Vai dentro de cada micro front-end. | `@poc/remote-runtime` + `@poc/remote-next` |
-| **Registry** | Serviço que publica versões, assina o manifesto, serve os arquivos e roda os componentes RSC. | CDN :4001 · RSC :4002 |
+| **Hub** (`platform/registry`) | Liga os times: cadastro, sincronização (puxa do ambiente de cada time), validação global, manifesto global assinado, cache de artefatos e repasse de RSC/dados. | :4001 (ambientes dos times na POC: :4011, :4021, :4031) |
 | **Componentes** | Os microcomponentes de cada time (banner, card, carrinho...). Publicados no registry. | `teams/<time>/components/*` |
 
 Numa visita à Home:
@@ -94,7 +95,7 @@ Cada componente declara no `package.json` como é publicado:
    |---|---|---|
    | `*.server.cjs` | CommonJS, `platform: neutral` | SSR dentro do app (island e client) |
    | `*.client.mjs` | ESM, browser | hidratação no browser |
-   | `rsc/*.mjs` | ESM, `conditions: react-server` | executado só no servidor RSC do registry |
+   | `rsc/*.mjs` | ESM, `conditions: react-server` | executado só no servidor do time dono (o hub repassa) |
 
    React, `react/jsx-runtime`, `clsx`, `tailwind-merge` e `class-variance-authority` ficam **fora** do
    bundle (*shared scope*): o app entrega a instância dele.
@@ -138,7 +139,7 @@ Formato do manifesto (`/manifest.json`):
     "product-shelf": {
       "latest": "1.6.0",
       "versions": {
-        "1.6.0": { "kind": "rsc", "rsc": { "url": "http://localhost:4002/rsc/product-shelf/1.6.0-f73232312ae4" },
+        "1.6.0": { "kind": "rsc", "rsc": { "url": "http://localhost:4001/t/produto/rsc/product-shelf/1.6.0-f73232312ae4" },
                    "clientRefs": ["product-card"], "css": { "...": "..." } }
       }
     }
@@ -181,7 +182,7 @@ Passo a passo (página 4 do diagrama):
    |---|---|---|
    | **island** | baixa `server.cjs`, confere o SRI, executa num `vm` (só pode pedir o *shared scope*), `renderToString` → HTML. Hidrata isolado com `hydrateRoot`. | só se `hydrate` ≠ `false` |
    | **client** | o componente vira parte da árvore React do app: `<RemoteClient>` usa `React.use(loadClientComponent)`, com SSR e hidratação junto com o app. | sim |
-   | **rsc** | o app faz POST das props para `:4002`, recebe o stream Flight e monta a árvore. Referências `"use client"` (ex.: product-card dentro da vitrine) viram componentes de cliente **na versão que o app escolheu**. | só o dos componentes de cliente referenciados |
+   | **rsc** | o app faz POST das props ao hub, que repassa ao servidor do time dono; recebe o stream Flight e monta a árvore. Referências `"use client"` (ex.: product-card dentro da vitrine) viram componentes de cliente **na versão que o app escolheu**. | só o dos componentes de cliente referenciados |
 
 7. O HTML sai em streaming (Suspense) com:
    - `<link rel="stylesheet" integrity precedence="remote">` para o CSS de cada componente; o React sobe
@@ -386,7 +387,7 @@ import { Remote } from "@poc/remote-api";   // shared scope: o app entrega a imp
 
 - O **time dono do dado** oferece um contrato versionado (`catalog.recommendations@1`) com um **loader** no
   pacote dele. O registry compila o loader e o executa no servidor dele
-  (`POST :4002/data/<contrato>/<versão>-<hash>`), com os segredos do dono: o token do catálogo e o estoque cru
+  (`POST :4001/t/<time>/data/<contrato>/<versão>-<hash>`, repassado ao servidor do time), com os segredos do dono: o token do catálogo e o estoque cru
   nunca saem de lá.
 - A **regra é do dono** (`recommend` no `core` do `product-shelf`, com testes). Quem consome só lê o contrato
   (tipos em `@produto/product-shelf/contracts`).
@@ -432,4 +433,44 @@ O registry confere, a cada publicação:
 
 Publicação por time (o que o CI de cada repositório faria): `pnpm --filter component-registry publish:team checkout`.
 O manifesto registra `owner` em cada componente e `teams` com o que é de cada time; o Raio-X e a tela de versões mostram o time.
+
+## 10. Hub: os times publicam no próprio ambiente
+
+Com muitos times, um registry central que **recebe** publicação vira gargalo organizacional: ele compila código
+de todo mundo, precisa de escrita de todos e, se a pipeline dele cai, ninguém publica. O `platform/registry`
+virou um **hub** que **puxa**:
+
+```
+time produto (ambiente dele)      time checkout (ambiente dele)      time marketing
+ CI: team:publish → assina com      CI: team:publish → assina com      ...
+     a chave DO TIME → grava            a chave DO TIME → grava
+ :4011 manifest · /c/* · RSC · data  :4021 manifest · /c/* · RSC        :4031
+        │ "publiquei" (assinado)            │
+        └───────────────┬───────────────────┘
+                  HUB :4001  (cadastro único em hub/teams.json)
+   puxa (aviso + polling ETag) → confere assinatura do time e regras globais
+   → manifesto GLOBAL assinado com a chave do hub → webhook aos apps
+   artefatos: cache imutável no hub · RSC/loaders: repassados ao servidor do time
+                        ▲
+         apps: uma URL e uma chave (as do hub) — nada mudou para eles
+```
+
+| Etapa | Quem | O que acontece |
+|---|---|---|
+| Cadastro (uma vez) | plataforma | `hub:register <time>`: URL do ambiente, chave **pública** do time, contratos e eventos dele |
+| Validar antes do deploy | CI do time | `POST /validate` com o manifesto candidato assinado: imutabilidade, dono do nome, contrato, evento, faixas, ciclo no grafo de **todos** os times. Recusou → a pipeline para |
+| Publicar | CI do time | grava manifesto (assinado com a chave do time), artefatos, RSC e loaders **no ambiente do time** |
+| Avisar | CI do time | `POST /hooks/published` (assinado); o hub puxa na hora. Polling a cada `HUB_POLL_MS` cobre aviso perdido |
+| Aceitar | hub | confere de novo (defesa), guarda o último manifesto aceito do time (sobrevive a reinício e a time fora do ar), assina o global e avisa os apps |
+
+Garantias:
+- o hub só aceita o que a **chave do time** assinou, e só artefatos dentro da **origem cadastrada** do time;
+- versão recusada não entra: o hub continua servindo a última aceita daquele time;
+- artefato já visto continua servido pelo cache do hub, mesmo com o ambiente do time fora do ar (RSC e loaders
+  dependem do time estar no ar);
+- aviso com assinatura falsa → 401; time não cadastrado → 404.
+
+Na POC cada "ambiente de time" é um processo (`team-server --team <time>`) servindo `storage/teams/<time>`; na
+empresa é a CDN e o serviço de cada time. Testado: `recommendations` 1.1.0 publicado pelo time de produto chegou à
+Home e ao Checkout sem deploy dos apps; `product-card` com ciclo foi recusado no `/validate`, antes do deploy.
 

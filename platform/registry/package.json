@@ -1,17 +1,20 @@
 {
   "name": "component-registry",
   "private": true,
-  "description": "Registry dos componentes remotos: publica versões imutáveis, assina o manifesto, serve artefatos (CDN) e executa os RSC",
+  "description": "Plataforma de componentes: o HUB (cadastro dos times, sincronização, manifesto global, cache) e as ferramentas que cada time roda (publicar e servir no próprio ambiente)",
   "type": "module",
   "scripts": {
     "compile": "rm -rf dist && tsc -p tsconfig.json",
     "keys": "pnpm compile && node --env-file-if-exists=.env dist/keygen.js",
-    "build": "pnpm compile && node --env-file-if-exists=.env dist/publish.js",
+    "build": "pnpm compile && node dist/team-publish.js --all",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "dev": "pnpm compile && (node --env-file-if-exists=.env dist/publish.js --watch & node --env-file-if-exists=.env dist/server.js & node --env-file-if-exists=.env --conditions=react-server dist/rsc-server.js & wait)",
-    "start": "node --env-file-if-exists=.env dist/server.js & NODE_ENV=production node --env-file-if-exists=.env --conditions=react-server dist/rsc-server.js & wait",
-    "publish:components": "node --env-file-if-exists=.env dist/publish.js",
-    "publish:team": "node --env-file-if-exists=.env dist/publish.js --team"
+    "team:publish": "node dist/team-publish.js --team",
+    "team:publish:all": "node dist/team-publish.js --all",
+    "team:server": "node --conditions=react-server dist/team-server.js --team",
+    "hub": "node --env-file-if-exists=.env dist/hub.js",
+    "hub:register": "node dist/hub-register.js --team",
+    "start": "for t in produto checkout marketing; do NODE_ENV=production node --conditions=react-server dist/team-server.js --team $t & done; node --env-file-if-exists=.env dist/hub.js & wait",
+    "dev": "pnpm compile && (for t in produto checkout marketing; do node --conditions=react-server dist/team-server.js --team $t & done; node --env-file-if-exists=.env dist/hub.js & node dist/team-publish.js --all --watch & wait)"
   },
   "dependencies": {
     "react": "19.3.1",

@@ -25,8 +25,10 @@ sdk/                         MOTOR DO RUNTIME (lib; repositório próprio, npm i
   remote-next/               integração Next: <RemoteSlot>, webhook, config, tela /config/components
   remote-api/                o que um componente usa do motor: <Remote>, dados (o app fornece a implementação)
 platform/                    INFRAESTRUTURA COMUM (de nenhum time de produto)
-  registry/                  recebe publicações dos times, assina o manifesto, serve (:4001) e roda RSC/loaders (:4002)
-    storage/                 estado (fora do git): artefatos, código RSC/loaders, index.json (versões e donos)
+  registry/                  o HUB (:4001): cadastro dos times, sincronização, manifesto global, cache; e as
+                             ferramentas que cada time roda (team-publish, team-server)
+    hub/teams.json           cadastro dos times (feito uma vez: URL, chave pública, contratos, eventos)
+    storage/                 estado (fora do git): teams/<time> (o "ambiente" de cada time na POC) e hub/
   ui/                        design system: shadcn/ui + tema "Sinal ao vivo", chrome dos apps e Raio-X
   commerce/                  fundação: moeda e URL das fotos (sem regra de negócio)
 teams/
@@ -58,6 +60,25 @@ design/  docs/               design (Huashu) e arquitetura (diagrama + texto)
 - **Uso entre times** é runtime: o Checkout mostra as recomendações do time de produto; a Home mostra o
   minicart do time de checkout e o banner do marketing. Cada app escolhe a versão do componente do outro
   time na tela `/config/components`, e o Raio-X mostra o time dono de cada fronteira.
+
+### O hub: os times publicam no próprio ambiente e o hub puxa
+
+O `platform/registry` não recebe upload nem compila código de time. Ele é um **hub**:
+
+1. **Cadastro uma vez só** (`pnpm --filter component-registry hub:register <time>`): URL do ambiente do time,
+   chave **pública** do time, contratos e eventos dele → `hub/teams.json`.
+2. **O time publica no ambiente dele**, pela pipeline dele (`team:publish <time>`): compila, assina o manifesto do
+   time com a **chave do time** e grava na CDN/servidor do time. Antes de gravar, pergunta ao hub
+   (`POST /validate`): versão imutável, dono do nome, contrato e evento, faixas e **ciclo no grafo de todos os
+   times**. Recusou → a pipeline para e nada é publicado.
+3. **O time avisa** (`POST /hooks/published`, assinado) e **o hub puxa** o manifesto do time (também há polling com
+   ETag, caso o aviso se perca). Confere a assinatura e as regras de novo, junta tudo no **manifesto global**,
+   assina com a chave do hub e avisa os apps (webhook).
+4. **Os apps não mudam**: uma URL e uma chave, as do hub. Os arquivos dos times saem do **cache do hub**
+   (imutáveis); RSC e loaders de dados são **repassados ao servidor do time**, onde ficam os segredos dele.
+
+`GET :4001/teams` mostra o estado de cada time (componentes aceitos, última sincronização, última recusa).
+Ver [docs/arquitetura.md](docs/arquitetura.md#10-hub-os-times-publicam-no-próprio-ambiente).
 
 Todo o código é TypeScript e vira JavaScript no build (`tsc` nas libs e no registry, esbuild nos
 componentes, `next build` nos apps). As únicas exceções são os `postcss.config.mjs` dos apps, formato
@@ -99,7 +120,7 @@ Veja os três lado a lado em http://localhost:3000/lab.
 |---|---|---|---|---|---|
 | **`island`** | Node do host (`vm`) + browser | HTML (`renderToString`) + root React separado | bundle do componente | hooks, qualquer React 19 | contexts do host, async/dados no servidor |
 | **`client`** | SSR do host + browser | referência de cliente na **árvore do host** (`React.use()` carrega o bundle) | bundle do componente | hooks, contexts do host, transições, Suspense | buscar dados no servidor |
-| **`rsc`** | **servidor RSC do registry** | payload **Flight** em streaming, deserializado e embutido na árvore RSC do host | zero (só os `"use client"` que ele usar) | `async`, dados privados, `<Suspense>` com streaming, usar componentes `"use client"` publicados | hooks (é Server Component) |
+| **`rsc`** | **servidor do time dono** (via hub) | payload **Flight** em streaming, deserializado e embutido na árvore RSC do host | zero (só os `"use client"` que ele usar) | `async`, dados privados, `<Suspense>` com streaming, usar componentes `"use client"` publicados | hooks (é Server Component) |
 
 ```tsx
 <RemoteComponent name="product-card" mode="island" props={p} />     // 1
@@ -111,7 +132,7 @@ Veja os três lado a lado em http://localhost:3000/lab.
 ### Como o RSC remoto funciona
 
 ```
-registry (:4002, node --conditions=react-server)          host Next (RSC)                         browser
+ambiente do time (:40x1, react-server) ← hub (:4001)      host Next (RSC)                         browser
 ProductShelf.tsx (async, <Suspense>)                       <RemoteComponent name="product-shelf">
   import ProductCard  ── "use client" ──► registerClientReference("product-card")
 renderToPipeableStream ── Flight ──────► POST /rsc/product-shelf/<versão>
@@ -190,7 +211,7 @@ Os componentes são os oficiais do shadcn; as personalizações da direção (bo
 - **Fontes** (Bricolage Grotesque, Instrument Sans, JetBrains Mono) via `next/font`, self-hosted.
 - **Raio-X** (botão no canto, tecla **X** ou `#xray` na URL): o host lê os atributos `data-remote-*`
   que o motor grava em cada fronteira e desenha nome@versão, tipo, estratégia de hidratação, tempo de
-  render, status (`ssr → hydrated`, `streamed (Flight)`, `erro → fallback`) e a origem (`:4001`/`:4002`),
+  render, status (`ssr → hydrated`, `streamed (Flight)`, `erro → fallback`) e a origem (o hub, `:4001`; o Raio-X mostra o time dono),
   com uma linha de sinal ligando cada componente ao servidor de onde veio.
 - Fotos: Wikimedia Commons, autores e licenças em `design/assets/CREDITS.md`.
 
@@ -272,7 +293,7 @@ for d in platform/registry teams/produto/apps/shell-home teams/checkout/apps/she
 
 ```bash
 pnpm install
-pnpm dev             # chaves, build, registry (:4001 CDN, :4002 RSC), home (:3000) e checkout (:3001)
+pnpm dev             # hub (:4001), ambientes dos times (:4011 produto, :4021 checkout, :4031 marketing), home (:3000) e checkout (:3001)
 pnpm typecheck       # tsc em todos os pacotes (Turborepo)
 ```
 
@@ -282,7 +303,7 @@ O `next build` da Home **pré-renderiza** os componentes remotos cacheados (PPR)
 precisa estar no ar durante o build:
 
 ```bash
-pnpm start:registry      # terminal 1: build dos componentes + CDN (:4001) + RSC em production (:4002)
+pnpm start:registry      # terminal 1: publicação de cada time + ambientes dos times (:4011/:4021/:4031) + hub (:4001)
 pnpm build               # terminal 2: chaves, componentes, next build das duas zonas
 pnpm start:apps          # terminal 2: next start (:3000 e :3001)
 ```
@@ -358,7 +379,7 @@ Testado: chave pública errada → `bad_signature`; artefato alterado na CDN →
   motor. O motor agora faz o I/O de infraestrutura com `node:http` + timeout na revalidação.
 - **Pacote de workspace é empacotado no SSR** (symlink, não `node_modules` real): `import` relativo
   dinâmico quebra. O código usa `process.getBuiltinModule()`, que bundlers não analisam.
-- **Modo do React precisa casar**: servidor RSC do registry em `production` + host em dev → avisos de
+- **Modo do React precisa casar**: servidor do time (RSC) em `production` + host em dev → avisos de
   `key` (o payload de produção não carrega a validação de filhos estáticos). O `start` do registry roda
   o servidor RSC em `NODE_ENV=production` para casar com o host em produção.
 - **Versões de React**: o Next 16.5 empacota `19.3.0-canary`; o motor (ilhas e deserializador Flight)

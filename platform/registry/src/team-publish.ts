@@ -1,25 +1,27 @@
-// Publicação dos componentes dos times. Para cada pacote em teams/<time>/components/ gera artefatos imutáveis e
-// endereçados por conteúdo:
-//   *.server.cjs -> avaliado no Node do host (SSR) dentro de um vm com require allowlist
+// Publicação de UM time, no ambiente DELE (o que o CI de cada time roda):
+//   node dist/team-publish.js --team produto      (ou --all: um processo por time)
+// Compila os componentes de teams/<time>/components em artefatos imutáveis e endereçados por
+// conteúdo, assina o manifesto do time com a CHAVE DO TIME e grava no armazenamento do time
+// (storage/teams/<time>, simulando a CDN do time). Antes de gravar, pergunta ao hub se o
+// catálogo global continua válido (POST /validate); depois, avisa o hub (POST /hooks/published),
+// que puxa a versão nova. O hub nunca compila código de time.
+//   *.server.cjs -> avaliado no Node do app (SSR) dentro de um vm com require allowlist
 //   *.client.mjs -> carregado no browser, verificado por SRI e hidratado
 //   *.css        -> utilitários Tailwind só das classes que o componente usa
-//   rsc/*.mjs    -> executado pelo servidor RSC do registry (não é público)
-// React NÃO vai no bundle: vem do "shared scope" do host (ideia do Module Federation).
-//
-// Versões: storage/index.json guarda TODAS as versões já publicadas. Uma versão publicada é
-// imutável — publicar de novo a mesma versão com outro conteúdo é recusado (suba a versão no
-// package.json). O manifesto assinado lista todas; cada host escolhe a sua (ver tela de versões).
+//   rsc/*.mjs    -> executado pelo servidor do time (RSC e loaders de dados)
+// Versões: o índice do time guarda TODAS as versões já publicadas; publicar de novo a mesma
+// versão com outro conteúdo é recusado (suba a versão no package.json).
 import * as esbuild from "esbuild";
 import { createHash, createPrivateKey, sign, type KeyObject } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
+import { fingerprint, diffOf } from "./rules.js";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import {
   COMPONENT_NAME_RE,
   VERSION_RE,
-  findCycle,
   latestOf,
   satisfies,
   type ComponentPreview,
@@ -40,20 +42,41 @@ const req = createRequire(import.meta.url);
 // pacotes que publica, com versão e modo de consumo no campo "mfe"). O registry descobre e publica.
 // --team <time> publica só aquele time (como faria o CI do repositório dele).
 const TEAMS_DIR = path.join(repo, "teams");
-const ONLY_TEAM = (() => {
-  const i = process.argv.indexOf("--team");
-  return i === -1 ? null : (process.argv[i + 1] ?? null);
-})();
-const STORAGE = path.join(root, "storage");
-const PUBLIC_DIR = path.join(STORAGE, "public"); // servido em REGISTRY_PUBLIC_URL
-const RSC_DIR = path.join(STORAGE, "rsc"); // NÃO é público: só o servidor RSC do registry lê
-const INDEX_FILE = path.join(STORAGE, "index.json");
-const PUBLIC_URL = process.env.REGISTRY_PUBLIC_URL ?? "http://localhost:4001";
-const RSC_URL = process.env.REGISTRY_RSC_URL ?? "http://localhost:4002";
 const WATCH = process.argv.includes("--watch");
+
+// --all: um processo por time (cada um com o .env e a chave do seu time), em sequência
+if (process.argv.includes("--all")) {
+  const extra = WATCH ? ["--watch"] : [];
+  const teamsList = readdirSync(TEAMS_DIR).filter((t) => existsSync(path.join(TEAMS_DIR, t, "team.json")));
+  if (WATCH) {
+    const { spawn } = await import("node:child_process");
+    for (const t of teamsList) spawn(process.execPath, [fileURLToPath(import.meta.url), "--team", t, ...extra], { stdio: "inherit" });
+    await new Promise(() => {}); // os filhos seguem observando
+  }
+  for (const t of teamsList) execFileSync(process.execPath, [fileURLToPath(import.meta.url), "--team", t], { stdio: "inherit" });
+  process.exit(0);
+}
+
+const TEAM = (() => {
+  const i = process.argv.indexOf("--team");
+  const t = i === -1 ? undefined : process.argv[i + 1];
+  if (!t) throw new Error("use --team <time> (ou --all)");
+  return t;
+})();
+// o ambiente do time: chave privada dele, a URL do registry dele e o hub
+const TEAM_ENV = path.join(TEAMS_DIR, TEAM, ".env");
+if (existsSync(TEAM_ENV)) process.loadEnvFile(TEAM_ENV);
+const STORAGE = path.join(root, "storage", "teams", TEAM); // simula o armazenamento/CDN do time
+const PUBLIC_DIR = path.join(STORAGE, "public"); // servido pelo servidor do time
+const RSC_DIR = path.join(STORAGE, "rsc"); // código que só o servidor do time executa
+const INDEX_FILE = path.join(STORAGE, "index.json");
+const PUBLIC_URL = process.env.TEAM_REGISTRY_URL ?? "";
+if (!PUBLIC_URL) throw new Error(`teams/${TEAM}/.env sem TEAM_REGISTRY_URL (copie o .env.example)`);
+const RSC_URL = PUBLIC_URL; // o mesmo servidor do time serve arquivos, RSC e loaders
+const HUB_URL = (process.env.HUB_URL ?? "http://localhost:4001").replace(/\/$/, "");
 // pacotes compilados que entram nos bundles: mudou o JS deles, republica em modo watch
 // (o dist/ de cada componente é gerado pelo tsc dele: rode `pnpm dev` para recompilar ao salvar)
-const WATCH_DIRS = [TEAMS_DIR, path.join(repo, "platform/commerce/dist"), path.join(repo, "platform/ui/dist")];
+
 
 // Shared scope (singleton, como no Module Federation): o host fornece, os bundles não carregam.
 // Além do React, a base do shadcn (cn + variantes): sem isso cada componente levaria ~20 KB
@@ -78,7 +101,7 @@ const TW_TMP = path.join(root, ".tw");
 const TW_CLI = path.join(path.dirname(req.resolve("@tailwindcss/cli/package.json")), "dist/index.mjs");
 const MANIFEST_TTL_MS = 7 * 24 * 3600 * 1000;
 // Fotos do catálogo: servidas pelo próprio registry (CDN), não pelos apps.
-const MEDIA_URL = `${PUBLIC_URL}/media`;
+const MEDIA_URL = `${HUB_URL}/media`;
 // constante injetada em todos os bundles (server, client e rsc) — ver platform/commerce/src/media.ts
 const DEFINE = { "process.env.NODE_ENV": '"production"', __MFE_MEDIA_URL__: JSON.stringify(MEDIA_URL) };
 
@@ -362,53 +385,14 @@ function readIndex(): RegistryIndex {
   return JSON.parse(readFileSync(INDEX_FILE, "utf8")) as RegistryIndex;
 }
 
-/** Identidade do conteúdo de uma versão (o publishedAt não conta). */
-const fingerprint = (e: VersionEntry | undefined) =>
-  JSON.stringify(
-    e && [
-      e.kind,
-      e.hydrate,
-      e.server?.integrity,
-      e.client?.integrity,
-      e.rsc?.url,
-      e.css?.integrity,
-      e.clientRefs,
-      // declarações também são conteúdo da versão: mudou o que usa/consome/oferece → versão nova
-      e.uses ?? {},
-      e.requires ?? {},
-      e.events ?? {},
-      Object.fromEntries(Object.entries(e.provides ?? {}).map(([c, p]) => [c, [p.version, p.url]])),
-    ],
-  );
-
-/** Quais partes de uma versão mudaram (para a mensagem de erro). */
-function diffOf(a: VersionEntry, b: VersionEntry) {
-  const parts = {
-    kind: [a.kind, b.kind],
-    hydrate: [a.hydrate, b.hydrate],
-    server: [a.server?.integrity, b.server?.integrity],
-    client: [a.client?.integrity, b.client?.integrity],
-    rsc: [a.rsc?.url, b.rsc?.url],
-    css: [a.css?.integrity, b.css?.integrity],
-    clientRefs: [String(a.clientRefs), String(b.clientRefs)],
-  };
-  return Object.entries(parts)
-    .filter(([, [x, y]]) => x !== y)
-    .map(([k]) => k)
-    .join(", ");
-}
-
 /**
- * Chave que assina o manifesto e o webhook. Ordem: REGISTRY_PRIVATE_KEY do .env (PKCS#8 DER em
- * base64 — na POC vem do .env.example, chave só de desenvolvimento) ou keys/registry.key (pnpm keys).
- * Em produção a chave vem de um cofre (KMS / secret do CI), nunca do repositório.
+ * Chave do TIME: assina o manifesto do time e o aviso ao hub. O hub conhece a pública
+ * (cadastro). Na POC vem do .env do time (chave de desenvolvimento); em produção, do cofre do CI.
  */
 function signingKey(): KeyObject {
-  const fromEnv = process.env.REGISTRY_PRIVATE_KEY?.trim();
-  if (fromEnv) return createPrivateKey({ key: Buffer.from(fromEnv, "base64"), format: "der", type: "pkcs8" });
-  const file = path.join(root, "keys/registry.key");
-  if (existsSync(file)) return createPrivateKey(readFileSync(file));
-  throw new Error("sem chave de assinatura: copie .env.example para .env ou rode `pnpm keys`");
+  const fromEnv = process.env.TEAM_PRIVATE_KEY?.trim();
+  if (!fromEnv) throw new Error(`teams/${TEAM}/.env sem TEAM_PRIVATE_KEY (copie o .env.example)`);
+  return createPrivateKey({ key: Buffer.from(fromEnv, "base64"), format: "der", type: "pkcs8" });
 }
 
 /** Gera os artefatos de UMA versão (arquivos com hash no nome: nunca sobrescreve outro conteúdo). */
@@ -497,16 +481,17 @@ async function buildVersion(
 
 async function publishAll() {
   const teams = discoverTeams();
-  if (ONLY_TEAM && !teams[ONLY_TEAM]) throw new Error(`time "${ONLY_TEAM}" não existe (teams/<time>/team.json)`);
-  const config = discoverRemotes(teams);
+  if (!teams[TEAM]) throw new Error(`time "${TEAM}" não existe (teams/<time>/team.json)`);
+  const config = discoverRemotes(teams); // todos os times: mapeia pacote → componente
   const clientIdsByPath = new Map(Object.entries(config).map(([n, d]) => [d.entry, n]));
   const index = readIndex();
   const now = Date.now();
   const published: string[] = [];
   const previews = (index.previews ??= {});
   let previewsChanged = false;
-  for (const [name, def] of Object.entries(config)) {
-    if (ONLY_TEAM && def.team !== ONLY_TEAM) continue;
+  const mine = Object.entries(config).filter(([, d]) => d.team === TEAM);
+
+  for (const [name, def] of mine) {
     const next = def.preview ?? undefined;
     if (JSON.stringify(previews[name]) === JSON.stringify(next)) continue;
     if (next) previews[name] = next;
@@ -514,14 +499,7 @@ async function publishAll() {
     previewsChanged = true;
   }
 
-  const owners = (index.owners ??= {});
-  for (const [name, def] of Object.entries(config)) {
-    if (ONLY_TEAM && def.team !== ONLY_TEAM) continue; // outro time publica pelo CI dele
-    // o nome é do time que publicou primeiro; outro time não pode publicar por cima
-    if (owners[name] && owners[name] !== def.team) {
-      throw new Error(`o componente "${name}" pertence ao time ${owners[name]}; o time ${def.team} não pode publicá-lo`);
-    }
-    owners[name] = def.team;
+  for (const [name, def] of mine) {
     const built = await buildVersion(name, def, clientIdsByPath, now, (dep) => config[dep]?.version);
     const versions = (index.components[name] ??= {});
     const prev = versions[def.version];
@@ -529,32 +507,48 @@ async function publishAll() {
     if (prev && !WATCH) {
       throw new Error(
         `${name}@${def.version} já foi publicada com outro conteúdo (${diffOf(prev, built)}). ` +
-          `Versões publicadas são imutáveis: suba a versão no package.json de ${name} (time ${def.team}).`,
+          `Versões publicadas são imutáveis: suba a versão no package.json de ${name} (time ${TEAM}).`,
       );
     }
-    if (prev) console.warn(`[registry] modo watch: ${name}@${def.version} substituída (em produção isso é recusado)`);
+    if (prev) console.warn(`[${TEAM}] modo watch: ${name}@${def.version} substituída (em produção isso é recusado)`);
     versions[def.version] = prev ? { ...built, publishedAt: prev.publishedAt } : built;
     published.push(`${name}@${def.version}`);
   }
 
-  validateDeclarations(index, new Set(published));
-
-  // referências de cliente usadas por um RSC precisam ter bundle de cliente em TODAS as versões
-  for (const [name, versions] of Object.entries(index.components)) {
-    for (const e of Object.values(versions)) {
-      for (const ref of e.clientRefs ?? []) {
-        const refVersions = Object.values(index.components[ref] ?? {});
-        if (!refVersions.length || refVersions.some((v) => !v.client)) {
-          throw new Error(`${name}@${e.version} usa "${ref}", que precisa de bundle de cliente em todas as versões`);
-        }
-      }
-    }
+  const manifestFile = path.join(PUBLIC_DIR, "manifest.json");
+  const previous = existsSync(manifestFile)
+    ? (JSON.parse((JSON.parse(readFileSync(manifestFile, "utf8")) as SignedManifest).payload) as Manifest)
+    : null;
+  if (previous && !published.length && !previewsChanged) {
+    console.log(`[${TEAM}] nada novo para publicar (manifesto de ${new Date(previous.issuedAt).toLocaleTimeString()} mantido)`);
+    return;
   }
 
-  // manifesto de cliente do React (formato do react-server-dom-webpack): id = nome do componente
+  // manifesto do TIME: só os componentes dele, assinado com a chave dele
+  const manifest: Manifest = {
+    schema: 2,
+    registry: PUBLIC_URL,
+    team: TEAM,
+    issuedAt: now,
+    expiresAt: now + MANIFEST_TTL_MS,
+    shared: SHARED,
+    components: Object.fromEntries(
+      Object.entries(index.components).map(([name, versions]) => [
+        name,
+        { latest: latestOf(Object.keys(versions)), versions, ...(previews[name] ? { preview: previews[name] } : {}) },
+      ]),
+    ),
+  };
+  const payload = JSON.stringify(manifest);
+  const key = signingKey();
+  const signature = sign(null, Buffer.from(payload), key).toString("base64");
+
+  // 1) o hub confere o catálogo global (dono, contratos, eventos, faixas, ciclo) ANTES do deploy
+  await askHub("/validate", { team: TEAM, payload, signature }, key, true);
+
+  // 2) "deploy": grava no armazenamento do time
   const rscClientManifest: Record<string, { id: string; chunks: string[]; name: string }> = {};
-  for (const [name, versions] of Object.entries(index.components)) {
-    if (!Object.values(versions).some((v) => v.client)) continue;
+  for (const name of Object.keys(config)) {
     rscClientManifest[name] = { id: name, chunks: [], name: "default" };
     rscClientManifest[`${name}#default`] = { id: name, chunks: [], name: "default" };
   }
@@ -562,120 +556,41 @@ async function publishAll() {
   writeFileSync(path.join(RSC_DIR, "client-manifest.json"), JSON.stringify(rscClientManifest));
   mkdirSync(PUBLIC_DIR, { recursive: true });
   writeFileSync(INDEX_FILE, JSON.stringify(index, null, 2) + "\n");
-
-  const manifestFile = path.join(PUBLIC_DIR, "manifest.json");
-  const previous = existsSync(manifestFile)
-    ? (JSON.parse((JSON.parse(readFileSync(manifestFile, "utf8")) as SignedManifest).payload) as Manifest)
-    : null;
-  const ownersChanged = JSON.stringify(previous?.teams) !== JSON.stringify(teams) ||
-    Object.entries(owners).some(([n, t]) => previous?.components[n]?.owner !== t);
-  if (previous && !published.length && !previewsChanged && !ownersChanged) {
-    console.log(`[registry] nada novo para publicar (manifesto de ${new Date(previous.issuedAt).toLocaleTimeString()} mantido)`);
-    return;
-  }
-
-  const manifest: Manifest = {
-    schema: 2,
-    registry: PUBLIC_URL,
-    issuedAt: now,
-    expiresAt: now + MANIFEST_TTL_MS,
-    shared: SHARED,
-    teams,
-    components: Object.fromEntries(
-      Object.entries(index.components).map(([name, versions]) => [
-        name,
-        {
-          ...(owners[name] ? { owner: owners[name] } : {}),
-          latest: latestOf(Object.keys(versions)),
-          versions,
-          ...(previews[name] ? { preview: previews[name] } : {}),
-        },
-      ]),
-    ),
-  };
-  const payload = JSON.stringify(manifest);
-  const key = signingKey();
-  const signature = sign(null, Buffer.from(payload), key).toString("base64");
   writeFileSync(manifestFile, JSON.stringify({ payload, signature } satisfies SignedManifest));
+  console.log(`[${TEAM}] manifesto do time assinado ${new Date(now).toLocaleTimeString()} → ${Object.keys(manifest.components).join(", ")}`);
+  if (published.length) console.log(`[${TEAM}] publicado agora: ${published.join(", ")}`);
 
-  const summary = Object.entries(manifest.components)
-    .map(([n, c]) => `${c.owner ?? "?"}/${n} ${Object.keys(c.versions).length} versão(ões), mais recente ${c.latest}`)
-    .join(" | ");
-  console.log(`[registry] manifesto assinado ${new Date(now).toLocaleTimeString()} → ${summary}`);
-  if (published.length) console.log(`[registry] publicado agora: ${published.join(", ")}`);
-
-  // hosts que usam "sempre a mais recente" precisam invalidar o cache desses componentes
-  const changed = Object.keys(manifest.components).filter(
-    (n) => JSON.stringify(previous?.components[n]) !== JSON.stringify(manifest.components[n]),
-  );
-  if (previous && changed.length) await notifyHosts(key, now, changed);
+  // 3) avisa o hub, que puxa a versão nova (o hub também faz polling, caso o aviso se perca)
+  await askHub("/hooks/published", { team: TEAM, issuedAt: now }, key, false);
 }
 
 /**
- * Confere as declarações de todas as versões (a nova inclusive) antes de gravar o índice:
- * filhos e contratos precisam existir, faixas precisam ser atendíveis e o grafo de componentes
- * (uses + referências de RSC, somando todas as versões, porque o app pode misturá-las) não pode
- * ter ciclo. Qualquer falha recusa a publicação inteira.
+ * Conversa com o hub assinando o corpo com a chave do time. `/validate` recusado = erro (o CI
+ * para); hub fora do ar = aviso (a validação global acontece quando o hub sincronizar).
  */
-function validateDeclarations(index: RegistryIndex, publishedNow: Set<string>) {
-  const all = Object.entries(index.components);
-  const edges: Record<string, string[]> = {};
-  for (const [name, versions] of all) {
-    const out = new Set<string>();
-    for (const e of Object.values(versions)) {
-      // versões já publicadas não mudam (e algumas são de antes das declarações): só contam no grafo
-      const isNew = publishedNow.has(`${name}@${e.version}`);
-      for (const ref of e.clientRefs ?? []) out.add(ref);
-      for (const child of Object.keys(e.uses ?? {})) out.add(child);
-      if (!isNew) continue;
-      for (const [child, range] of Object.entries(e.uses ?? {})) {
-        const childVersions = Object.values(index.components[child] ?? {});
-        const fit = childVersions.filter((c) => satisfies(c.version, range));
-        if (!fit.length) throw new Error(`${name}@${e.version} usa ${child} ${range}, mas nenhuma versão publicada de ${child} atende`);
-        const needsClient = e.kind === "client" || Boolean(e.hydrate);
-        const bad = fit.find((c) => (e.kind !== "rsc" && !c.server) || ((needsClient || e.kind === "rsc") && !c.client));
-        if (bad) {
-          throw new Error(`${name}@${e.version} usa ${child}@${bad.version}, que não tem o bundle que ${name} precisa (servidor e cliente)`);
-        }
-      }
-      for (const ref of e.clientRefs ?? []) {
-        if (!e.uses?.[ref]) throw new Error(`${name}@${e.version} renderiza ${ref} sem declarar em mfe.uses`);
-      }
-      for (const [contract, req] of Object.entries(e.requires ?? {})) {
-        const offered = all.some(([, vs]) => Object.values(vs).some((v) => v.provides?.[contract]?.version === req.version));
-        if (!offered) throw new Error(`${name}@${e.version} consome ${contract}@${req.version}, que nenhum componente oferece`);
-      }
-    }
-    edges[name] = [...out];
+async function askHub(route: string, body: Record<string, unknown>, key: KeyObject, strict: boolean) {
+  const raw = JSON.stringify(body);
+  let res: Response;
+  try {
+    res = await fetch(`${HUB_URL}${route}`, {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-team-signature": sign(null, Buffer.from(raw), key).toString("base64") },
+      body: raw,
+      signal: AbortSignal.timeout(10_000),
+    });
+  } catch (e) {
+    const err = e as Error & { cause?: { code?: string } };
+    console.warn(`[${TEAM}] hub indisponível em ${HUB_URL}${route} (${err.cause?.code ?? err.message}): a validação global fica para a sincronização`);
+    return;
   }
-  const cycle = findCycle(edges);
-  if (cycle) {
-    throw new Error(`dependência circular entre componentes: ${cycle.join(" → ")}. Um componente não pode renderizar (direta ou indiretamente) a si mesmo.`);
+  const out = (await res.json().catch(() => ({}))) as { ok?: boolean; errors?: string[] };
+  if (!res.ok || out.ok === false) {
+    const msg = `hub recusou (${route}): ${(out.errors ?? [`HTTP ${res.status}`]).join(" | ")}`;
+    if (strict) throw new Error(msg);
+    console.warn(`[${TEAM}] ${msg}`);
+    return;
   }
-}
-
-// Webhook de publicação: avisa os micro front-ends para invalidar o cache (`use cache`)
-// dos componentes que mudaram. Corpo assinado com a mesma chave do manifesto.
-const WEBHOOKS = (process.env.REGISTRY_WEBHOOKS ?? "http://localhost:3000/api/remote-revalidate").split(",").filter(Boolean);
-async function notifyHosts(key: KeyObject, issuedAt: number, changed: string[]) {
-  const body = JSON.stringify({ issuedAt, changed });
-  const signature = sign(null, Buffer.from(body), key).toString("base64");
-  await Promise.all(
-    WEBHOOKS.map(async (url) => {
-      try {
-        const r = await fetch(url, {
-          method: "POST",
-          headers: { "content-type": "application/json", "x-registry-signature": signature },
-          body,
-          signal: AbortSignal.timeout(3000),
-        });
-        console.log(`[registry] webhook ${url} → ${r.status} (${changed.join(", ")})`);
-      } catch (e) {
-        const err = e as Error & { cause?: { code?: string } };
-        console.log(`[registry] webhook ${url} indisponível (${err.cause?.code ?? err.message})`);
-      }
-    }),
-  );
+  console.log(`[${TEAM}] hub ${route === "/validate" ? "validou o catálogo global" : "avisado"} ✓`);
 }
 
 await publishAll();
@@ -691,7 +606,7 @@ if (WATCH) {
     try {
       await publishAll();
     } catch (e) {
-      console.error("[registry] publicação falhou:", e);
+      console.error(`[${TEAM}] publicação falhou:`, e);
     } finally {
       running = false;
       if (pending) {
@@ -713,7 +628,7 @@ if (WATCH) {
         else files.push(p);
       }
     };
-    WATCH_DIRS.forEach(walk);
+    [path.join(TEAMS_DIR, TEAM, "components"), path.join(repo, "platform/commerce/dist"), path.join(repo, "platform/ui/dist")].forEach(walk);
     return files.map((f) => `${f}:${statSync(f).mtimeMs}`).join("|");
   };
   let last = snapshot();
@@ -725,5 +640,5 @@ if (WATCH) {
       timer = setTimeout(() => void run(), 150);
     }
   }, 400);
-  console.log("[registry] observando teams/ e os pacotes compilados — salve para publicar");
+  console.log(`[${TEAM}] observando teams/${TEAM} e os pacotes compilados — salve para publicar`);
 }
