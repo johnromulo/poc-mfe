@@ -1,77 +1,49 @@
-// React Server Component REMOTO. Executa no servidor RSC do registry (não no host):
-//  - é async e busca dados direto da "API privada" do catálogo
-//  - usa <Suspense>: o cabeçalho chega na hora, a lista vem em streaming
-//  - renderiza <ProductCard>, que é "use client" → vira referência de cliente no Flight,
-//    e o host resolve para o bundle publicado (assinado + SRI) desse componente
-//  - usa Card/Badge/Skeleton do shadcn (sem estado → rodam no servidor)
+// React Server Component REMOTO (executa no servidor RSC do registry, não no app).
+// Composição: catálogo (porta + API privada) → regra de estoque (core) → view.
+//  - <Suspense>: o cabeçalho chega na hora, a lista vem em streaming
+//  - o card é o product-card publicado ("use client" → referência de cliente no Flight): o app
+//    o resolve na versão que ELE escolheu para o product-card
 import type { ReactNode } from "react";
-import { Suspense, type CSSProperties } from "react";
-import { Badge } from "@poc/ui/components/badge";
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@poc/ui/components/card";
-import { Skeleton } from "@poc/ui/components/skeleton";
+import { Suspense } from "react";
 import ProductCard from "@remotes/product-card";
-import { getCatalog, type CatalogItem } from "./catalog";
+import type { ProductShelfProps } from "./contracts.js";
+import { stockLevel } from "./core/stock.js";
+import { SHELF_COPY } from "./core/copy.js";
+import { PrivateCatalogRepository, type CatalogRepository } from "./sdk/catalog-repository.js";
+import { ProductShelfFrame, ProductShelfGhosts, ProductShelfGrid } from "./view/product-shelf-view.js";
 
-type Props = { category: string; title?: string; columns?: number };
+export type { ProductShelfProps } from "./contracts.js";
 
-const grid = "grid list-none gap-3 p-0 m-0 grid-cols-2 md:gap-4 md:grid-cols-[repeat(var(--cols),minmax(0,1fr))]";
+const catalog: CatalogRepository = new PrivateCatalogRepository();
 
-export default function ProductShelf({ category, title = "Vitrine", columns }: Props) {
+export default function ProductShelf({ category, title = SHELF_COPY.defaultTitle, columns }: ProductShelfProps) {
   const at = new Date().toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo" });
   return (
     <Root>
-      <Card aria-label={title} className="gap-4 bg-background py-4 shadow-none md:py-6">
-        <CardHeader className="px-4 md:px-6">
-          <CardTitle className="font-display text-xl tracking-[-0.01em]">{title}</CardTitle>
-        </CardHeader>
-        <CardContent className="px-4 md:px-6">
-          <Suspense fallback={<Ghosts n={columns ?? 2} />}>
-            <Shelf category={category} columns={columns} />
-          </Suspense>
-        </CardContent>
-        <CardFooter className="border-t px-4 pt-3.5 font-mono text-xs text-muted-foreground md:px-6 [.border-t]:pt-3.5">
-          renderizado no registry às {at}
-        </CardFooter>
-      </Card>
+      <ProductShelfFrame title={title} footer={SHELF_COPY.renderedAt(at)}>
+        <Suspense fallback={<ProductShelfGhosts n={columns ?? 2} />}>
+          <Shelf category={category} columns={columns} />
+        </Suspense>
+      </ProductShelfFrame>
     </Root>
   );
 }
 
-function Ghosts({ n }: { n: number }) {
-  return (
-    <div className={grid} style={{ "--cols": n } as CSSProperties} aria-busy="true">
-      {Array.from({ length: n }, (_, i) => (
-        <Skeleton key={i} className="h-[330px] rounded-xl border bg-shimmer animate-shimmer" />
-      ))}
-      <span className="sr-only">carregando catálogo do servidor do registry</span>
-    </div>
-  );
-}
-
-// estoque é dado server-only: vira um selo de texto aqui; o número cru não vai como prop
-function Stock({ p }: { p: CatalogItem }) {
-  if (p.stock === 0)
-    return (
-      <Badge variant="muted" className="text-faint">
-        esgotado
-      </Badge>
-    );
-  if (p.stock <= 3) return <Badge variant="warning">últimas unidades</Badge>;
-  return <Badge variant="secondary">em estoque</Badge>;
-}
-
 async function Shelf({ category, columns }: { category: string; columns?: number }) {
-  const items = await getCatalog(category);
-  if (items.length === 0) return <p className="m-0 text-muted-foreground">Nenhum produto em “{category}”.</p>;
+  const items = await catalog.list(category);
   return (
-    <ul className={grid} style={{ "--cols": columns ?? items.length } as CSSProperties}>
-      {items.map((p) => (
-        <li key={p.id} className="flex min-w-0 flex-col gap-2.5">
-          <ProductCard id={p.id} name={p.name} price={p.price} image={p.image} compact soldOut={p.stock === 0} />
-          <Stock p={p} />
-        </li>
-      ))}
-    </ul>
+    <ProductShelfGrid
+      category={category}
+      columns={columns}
+      items={items.map((p) => {
+        const stock = stockLevel(p.stock);
+        return {
+          id: p.id,
+          stock,
+          card: <ProductCard id={p.id} name={p.name} price={p.price} image={p.image} compact soldOut={stock === "sold-out"} />,
+        };
+      })}
+    />
   );
 }
 

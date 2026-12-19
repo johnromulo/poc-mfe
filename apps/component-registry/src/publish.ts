@@ -43,6 +43,7 @@ const PUBLIC_URL = process.env.REGISTRY_PUBLIC_URL ?? "http://localhost:4001";
 const RSC_URL = process.env.REGISTRY_RSC_URL ?? "http://localhost:4002";
 const WATCH = process.argv.includes("--watch");
 // pacotes compilados que entram nos bundles: mudou o JS deles, republica em modo watch
+// (o dist/ de cada componente é gerado pelo tsc dele: rode `pnpm dev` para recompilar ao salvar)
 const WATCH_DIRS = [REMOTES_DIR, path.join(repo, "packages/commerce/dist"), path.join(repo, "packages/ui/dist")];
 
 // Shared scope (singleton, como no Module Federation): o host fornece, os bundles não carregam.
@@ -77,6 +78,8 @@ type RemoteDef = {
   entry: string;
   style: string | null;
   preview: ComponentPreview | null;
+  /** outros componentes de que este depende como pacote (regra embutida no bundle) */
+  deps: string[];
 };
 
 /** Estado do registry (não assinado): todas as versões publicadas de cada componente. */
@@ -226,6 +229,7 @@ function discoverRemotes(): Record<string, RemoteDef> {
       version: string;
       main?: string;
       style?: string;
+      dependencies?: Record<string, string>;
       mfe?: { kind?: RemoteKind; hydrate?: HydrateMode; preview?: ComponentPreview };
     };
     if (!pkg.mfe) continue;
@@ -237,9 +241,13 @@ function discoverRemotes(): Record<string, RemoteDef> {
       version: pkg.version,
       kind: pkg.mfe.kind ?? "island",
       hydrate: pkg.mfe.hydrate ?? false,
-      entry: realpathSync(path.join(pkgDir, pkg.main ?? "src/index.tsx")),
+      // o JS compilado do pacote (dist/): é o mesmo que outro time importa pelo npm
+      entry: realpathSync(path.join(pkgDir, pkg.main ?? "dist/index.js")),
       style: pkg.style ? realpathSync(path.join(pkgDir, pkg.style)) : null,
       preview: parsePreview(pkg.name, pkg.mfe.preview),
+      deps: Object.keys(pkg.dependencies ?? {})
+        .filter((d) => d.startsWith("@remotes/"))
+        .map((d) => d.slice("@remotes/".length)),
     };
   }
   return config;
@@ -293,11 +301,28 @@ function signingKey(): KeyObject {
 }
 
 /** Gera os artefatos de UMA versão (arquivos com hash no nome: nunca sobrescreve outro conteúdo). */
-async function buildVersion(name: string, def: RemoteDef, clientIdsByPath: Map<string, string>, now: number) {
+async function buildVersion(
+  name: string,
+  def: RemoteDef,
+  clientIdsByPath: Map<string, string>,
+  now: number,
+  versionOf: (dep: string) => string | undefined,
+) {
   const outDir = path.join(PUBLIC_DIR, "c", name);
   mkdirSync(outDir, { recursive: true });
   const entry: VersionEntry = { version: def.version, kind: def.kind, hydrate: def.hydrate, publishedAt: now };
   const write = (file: string, buf: Buffer) => writeFileSync(path.join(outDir, file), buf);
+  // regra de outros componentes que entra no bundle (referência de cliente de um RSC não entra:
+  // o app a resolve na versão que ele escolheu)
+  const withEmbeds = (e: VersionEntry) => {
+    const embeds = Object.fromEntries(
+      def.deps
+        .filter((d) => !(e.clientRefs ?? []).includes(d))
+        .map((d) => [d, versionOf(d)] as const)
+        .filter((pair): pair is readonly [string, string] => Boolean(pair[1])),
+    );
+    return Object.keys(embeds).length ? { ...e, embeds } : e;
+  };
 
   // Estilo também é runtime: CSS gerado na publicação, artefato imutável + SRI no manifesto.
   const publishCss = (sources: string[]) => {
@@ -318,7 +343,7 @@ async function buildVersion(name: string, def: RemoteDef, clientIdsByPath: Map<s
     // A URL fixa a versão exata do código RSC → o manifesto assinado decide o que roda.
     entry.rsc = { url: `${RSC_URL}/rsc/${name}/${file}`, size: code.length };
     entry.clientRefs = clientRefs;
-    return entry;
+    return withEmbeds(entry);
   }
 
   const { code: server, inputs } = await bundle(def.entry, "server");
@@ -333,7 +358,7 @@ async function buildVersion(name: string, def: RemoteDef, clientIdsByPath: Map<s
     write(cFile, client);
     entry.client = { url: `${PUBLIC_URL}/c/${name}/${cFile}`, integrity: sri(client), size: client.length };
   }
-  return entry;
+  return withEmbeds(entry);
 }
 
 async function publishAll() {
@@ -353,7 +378,7 @@ async function publishAll() {
   }
 
   for (const [name, def] of Object.entries(config)) {
-    const built = await buildVersion(name, def, clientIdsByPath, now);
+    const built = await buildVersion(name, def, clientIdsByPath, now, (dep) => config[dep]?.version);
     const versions = (index.components[name] ??= {});
     const prev = versions[def.version];
     if (prev && fingerprint(prev) === fingerprint(built)) continue; // nada mudou nesta versão

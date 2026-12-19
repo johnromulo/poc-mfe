@@ -1,50 +1,26 @@
 "use client";
 
-import type { ReactNode } from "react";
-import { useEffect, useRef, useState } from "react";
-import { ShoppingBag } from "lucide-react";
-import { Badge } from "@poc/ui/components/badge";
-import { Button } from "@poc/ui/components/button";
-import { cn } from "@poc/ui/lib/utils";
-import { countItems, readCart, EVT_CHANGE, type CartItem } from "@poc/commerce";
+// Composição publicada: view + contagem (regra do cart-summary) + porta do carrinho.
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { countItems } from "@remotes/cart-summary/core";
+import { createCookieCartStore } from "@remotes/cart-summary/sdk";
+import type { CartBadgeProps } from "./contracts.js";
+import { CartBadgeView } from "./view/cart-badge-view.js";
 
-// initialCount vem do SSR (a zona lê o cookie) → sem "pulo" de 0 para N na hidratação.
-type Props = { initialCount?: number; href?: string };
+export type { CartBadgeProps } from "./contracts.js";
 
-export default function CartBadge({ initialCount = 0, href = "/checkout" }: Props) {
+export default function CartBadge({ initialCount = 0, href = "/checkout" }: CartBadgeProps) {
+  const cart = useMemo(() => createCookieCartStore(), []);
   const [count, setCount] = useState(initialCount);
-  const [bump, setBump] = useState(0);
-  const last = useRef(initialCount);
 
   useEffect(() => {
-    const apply = (n: number) => {
-      if (n > last.current) setBump((b) => b + 1); // anima só quando aumenta
-      last.current = n;
-      setCount(n);
-    };
-    apply(countItems(readCart()));
-    const onChange = (e: Event) => apply(countItems((e as CustomEvent<CartItem[]>).detail));
-    window.addEventListener(EVT_CHANGE, onChange);
-    return () => window.removeEventListener(EVT_CHANGE, onChange);
-  }, []);
+    setCount(countItems(cart.read()));
+    return cart.subscribe((items) => setCount(countItems(items)));
+  }, [cart]);
 
-  const label = count === 1 ? "1 item" : `${count} itens`;
   return (
     <Root>
-      <Button asChild variant="ghost" size="xl" className="gap-2.5 pr-2 pl-3 font-medium md:pl-3.5">
-        <a href={href} aria-label={`Carrinho, ${label}`}>
-          {/* 1.4.0: ícone da sacola também no desktop */}
-          <ShoppingBag className="size-[22px] md:size-5" aria-hidden="true" />
-          <span className="max-md:sr-only">Carrinho</span>
-          <Badge
-            key={bump}
-            variant={count ? "default" : "muted"}
-            className={cn("h-7 min-w-7 rounded-full px-2 text-sm font-semibold tabular-nums", bump > 0 && "animate-bump")}
-          >
-            {count}
-          </Badge>
-        </a>
-      </Button>
+      <CartBadgeView count={count} href={href} />
     </Root>
   );
 }

@@ -3,44 +3,91 @@
   "envMode": "loose",
   "tasks": {
     "build": {
-      "dependsOn": ["^build"],
-      "inputs": ["$TURBO_DEFAULT$", ".env", ".env.local"],
-      "outputs": ["dist/**", ".next/**", "!.next/cache/**"]
+      "dependsOn": [
+        "^build"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        ".env",
+        ".env.local"
+      ],
+      "outputs": [
+        "dist/**",
+        ".next/**",
+        "!.next/cache/**"
+      ]
     },
     "typecheck": {
-      "dependsOn": ["^build"]
+      "dependsOn": [
+        "^build"
+      ]
     },
     "component-registry#keys": {
-      "dependsOn": ["^build"],
+      "dependsOn": [
+        "^build"
+      ],
       "cache": false
     },
     "component-registry#build": {
-      "dependsOn": ["^build", "component-registry#keys"],
+      "dependsOn": [
+        "^build",
+        "component-registry#keys"
+      ],
       "cache": false
     },
     "shell-home#build": {
-      "dependsOn": ["^build", "component-registry#build"],
-      "inputs": ["$TURBO_DEFAULT$", ".env", ".env.local"],
-      "outputs": [".next/**", "!.next/cache/**"]
+      "dependsOn": [
+        "^build",
+        "component-registry#build"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        ".env",
+        ".env.local"
+      ],
+      "outputs": [
+        ".next/**",
+        "!.next/cache/**"
+      ]
     },
     "shell-checkout#build": {
-      "dependsOn": ["^build", "component-registry#build"],
-      "inputs": ["$TURBO_DEFAULT$", ".env", ".env.local"],
-      "outputs": [".next/**", "!.next/cache/**"]
+      "dependsOn": [
+        "^build",
+        "component-registry#build"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        ".env",
+        ".env.local"
+      ],
+      "outputs": [
+        ".next/**",
+        "!.next/cache/**"
+      ]
     },
     "dev": {
-      "dependsOn": ["^build", "component-registry#keys"],
+      "dependsOn": [
+        "^build",
+        "component-registry#keys"
+      ],
       "cache": false,
       "persistent": true
     },
     "component-registry#start": {
-      "dependsOn": ["component-registry#build"],
+      "dependsOn": [
+        "component-registry#build"
+      ],
       "cache": false,
       "persistent": true
     },
     "start": {
       "cache": false,
       "persistent": true
+    },
+    "test": {
+      "dependsOn": [
+        "build"
+      ]
     }
   }
 }

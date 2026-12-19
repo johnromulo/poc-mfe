@@ -1,5 +1,5 @@
-import { RemoteComponent } from "@poc/remote-next";
-import { countItems, getCart } from "@poc/remote-next/cart";
+import { RemoteSlot } from "@poc/remote-next";
+import { countItems, getCart } from "./cart";
 import { Button } from "@poc/ui/components/button";
 import { RemoteFallback, SectionHead, SiteFooter, SiteHeader, Wrap } from "@poc/ui/site";
 
@@ -11,7 +11,8 @@ const alsoBuy = [
 ];
 
 // Zona de checkout: outro app Next (multi-zones), sem Cache Components, mesmos
-// microcomponentes e o mesmo carrinho (cookie first-party).
+// microcomponentes e o mesmo carrinho (cookie first-party). Cada <RemoteSlot> segue o modo
+// escolhido em /checkout/config/components: bloqueante (página completa) ou streaming.
 export default async function Checkout() {
   const cart = await getCart();
 
@@ -20,7 +21,7 @@ export default async function Checkout() {
       <SiteHeader
         zone="checkout"
         cart={
-          <RemoteComponent
+          <RemoteSlot
             name="cart-badge"
             props={{ initialCount: countItems(cart), href: "/checkout" }}
             fallback={
@@ -39,7 +40,7 @@ export default async function Checkout() {
           </SectionHead>
 
           <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-            <RemoteComponent
+            <RemoteSlot
               name="cart-summary"
               props={{ initialItems: cart }}
               fallback={<RemoteFallback>Não foi possível carregar o carrinho agora.</RemoteFallback>}
@@ -48,7 +49,7 @@ export default async function Checkout() {
               <SectionHead as="h3" id="also-h" title="Leve também" className="mb-4" />
               <div className="host-grid grid grid-cols-2 gap-3 md:gap-6">
                 {alsoBuy.map((p) => (
-                  <RemoteComponent key={p.id} name="product-card" props={p} />
+                  <RemoteSlot key={p.id} name="product-card" props={p} />
                 ))}
               </div>
             </aside>

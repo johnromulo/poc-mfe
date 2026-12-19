@@ -3,7 +3,9 @@ import { connection } from "next/server";
 import type { Inventory, InventoryItem } from "@poc/remote-runtime/server";
 import { registry } from "../registry.js";
 import { getAccess } from "./access.js";
-import { logout, savePolicy } from "./actions.js";
+import { logout, saveLoading, savePolicy } from "./actions.js";
+import { availableModes, effectiveLoading, rendering } from "../loading.js";
+import type { HostSettings, LoadingMode } from "@poc/remote-runtime/server";
 import { LoginForm } from "./LoginForm.js";
 import { VersionPreview } from "./VersionPreview.js";
 import { renderRemote } from "../RemoteComponent.js";
@@ -140,6 +142,8 @@ async function Screen() {
         </p>
       ) : null}
 
+      <LoadingSection settings={await registry.hostSettings()} editable={inventory.editable} />
+
       <section className="rv-section" aria-labelledby="rv-used">
         <h2 id="rv-used">Em uso neste micro front-end</h2>
         <p>Componentes que este app já renderizou.</p>
@@ -174,6 +178,90 @@ async function Screen() {
         </form>
       ) : null}
     </>
+  );
+}
+
+const MODES: Record<LoadingMode, { title: string; body: string; nojs: boolean; unavailable: string }> = {
+  streaming: {
+    title: "Streaming",
+    body: "A página sai na hora e cada componente chega logo em seguida, na mesma resposta. Primeiro byte mais rápido.",
+    nojs: false,
+    unavailable: "",
+  },
+  cache: {
+    title: "Cache sob demanda",
+    body: "O primeiro acesso renderiza no servidor e guarda; os próximos recebem a página completa na hora. Revalida sozinho e quando sai versão nova.",
+    nojs: true,
+    unavailable: "Precisa de Cache Components no app (cacheComponents no next.config).",
+  },
+  blocking: {
+    title: "Bloqueante",
+    body: "A resposta espera os componentes a cada requisição e sai completa. O primeiro byte demora o tempo do componente mais lento.",
+    nojs: true,
+    unavailable: "Com Cache Components, o Next exige streaming em tudo que é dinâmico.",
+  },
+};
+const LIFE_LABEL = { minutes: "a cada minuto", hours: "a cada hora", days: "a cada dia" } as const;
+
+function LoadingSection({ settings, editable }: { settings: HostSettings; editable: boolean }) {
+  const r = rendering();
+  const avail = availableModes(r);
+  const eff = effectiveLoading(settings, r);
+  return (
+    <section className="rv-section" aria-labelledby="rv-loading">
+      <h2 id="rv-loading">Carregamento dos componentes</h2>
+      <p>
+        Como este micro front-end entrega os componentes remotos na página. Vale para o app inteiro
+        {r === "ppr" ? " (app com Cache Components / PPR)." : " (app sem Cache Components)."}
+      </p>
+      <form key={`${eff.mode}:${eff.cacheLife}`} action={saveLoading} className="rv-modes-form">
+        <fieldset className="rv-modes" disabled={!editable}>
+          <legend className="rv-sr">Modo de carregamento</legend>
+          {(Object.keys(MODES) as LoadingMode[]).map((m) => {
+            const info = MODES[m];
+            const ok = avail.includes(m);
+            return (
+              <label key={m} className="rv-mode" data-disabled={!ok || undefined}>
+                <span className="rv-mode-head">
+                  <input type="radio" name="loading" value={m} defaultChecked={eff.mode === m} disabled={!ok} />
+                  <b>{info.title}</b>
+                  {eff.mode === m ? <span className="rv-mode-tag">em uso</span> : null}
+                </span>
+                <span className="rv-mode-body">{ok ? info.body : info.unavailable}</span>
+                {ok ? (
+                  <span className={info.nojs ? "rv-mode-nojs is-ok" : "rv-mode-nojs"}>
+                    {info.nojs ? "funciona sem JavaScript" : "sem JavaScript, os componentes não aparecem"}
+                  </span>
+                ) : null}
+                {m === "cache" && ok ? (
+                  <span className="rv-mode-life">
+                    Revalidar
+                    <select name="cacheLife" defaultValue={eff.cacheLife} className="rv-select" aria-label="Revalidação do cache">
+                      {(Object.keys(LIFE_LABEL) as (keyof typeof LIFE_LABEL)[]).map((l) => (
+                        <option key={l} value={l}>
+                          {LIFE_LABEL[l]}
+                        </option>
+                      ))}
+                    </select>
+                  </span>
+                ) : null}
+              </label>
+            );
+          })}
+        </fieldset>
+        {editable ? (
+          <div className="rv-actions">
+            <button type="submit" className="rv-btn rv-btn-primary">
+              Salvar modo
+            </button>
+            <p className="rv-saved">
+              {eff.configured ? `Alterado em ${settings.updatedAt ? time(settings.updatedAt) : "—"}` : "Padrão do app (ainda não configurado)"}
+              {r === "ppr" ? " · componentes por usuário (ex.: carrinho) usam sempre streaming." : ""}
+            </p>
+          </div>
+        ) : null}
+      </form>
+    </section>
   );
 }
 
@@ -236,6 +324,11 @@ function Row({ c, editable }: { c: InventoryItem; editable: boolean }) {
         <div className="rv-tags">
           <span className="rv-tag">{KIND_LABEL[c.kind]}</span>
           <span className="rv-tag">{c.versions.length === 1 ? "1 versão" : `${c.versions.length} versões`}</span>
+          {Object.entries(c.embeds).map(([dep, v]) => (
+            <span key={dep} className="rv-tag" title={`A ${c.version} embute a regra de ${dep} nesta versão`}>
+              regra de {dep}@{v}
+            </span>
+          ))}
         </div>
         <div className="rv-now">
           <span className="rv-label">em uso</span>

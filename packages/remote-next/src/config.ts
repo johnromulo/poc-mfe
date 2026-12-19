@@ -28,6 +28,9 @@ export function withRemoteComponents(config: NextConfig = {}): NextConfig {
   const userHeaders = config.headers;
   return {
     ...config,
+    // o motor precisa saber o modelo de renderização do app para oferecer os modos de carregamento
+    // possíveis (cache sob demanda só com Cache Components; bloqueante só sem)
+    env: { ...config.env, REMOTE_RENDERING: config.cacheComponents ? "ppr" : "dynamic" },
     serverExternalPackages: [...(config.serverExternalPackages ?? []), ...PKGS_EXTERNAL],
     transpilePackages: [...(config.transpilePackages ?? []), ...PKGS_TRANSPILE],
     async headers() {

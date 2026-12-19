@@ -12,10 +12,6 @@
       "types": "./dist/config.d.ts",
       "default": "./dist/config.js"
     },
-    "./cart": {
-      "types": "./dist/cart.d.ts",
-      "default": "./dist/cart.js"
-    },
     "./cached": {
       "types": "./dist/cached.d.ts",
       "default": "./dist/cached.js"

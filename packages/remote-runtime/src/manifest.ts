@@ -34,6 +34,11 @@ export interface VersionEntry {
   rsc?: RscArtifact;
   /** componentes de cliente que um RSC renderiza (resolvidos pela versão escolhida no host) */
   clientRefs?: string[];
+  /**
+   * Regra (core/sdk) de outros componentes embutida no bundle desta versão, com a versão
+   * de cada uma: componente e regra são versionados juntos (ex.: { "cart-summary": "1.3.0" }).
+   */
+  embeds?: Record<string, string>;
 }
 
 /**

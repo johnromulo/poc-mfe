@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { RemoteComponent, registry } from "@poc/remote-next";
-import { CachedRemoteComponent } from "@poc/remote-next/cached";
-import { countItems, getCart } from "@poc/remote-next/cart";
+import { RemoteSlot } from "@poc/remote-next/cached";
+import { countItems, getCart } from "./cart";
 import { ChevronDown } from "lucide-react";
 import { Badge } from "@poc/ui/components/badge";
 import { Button } from "@poc/ui/components/button";
@@ -15,8 +15,10 @@ const featured = [
   { id: "fone-studio", name: "Fone Studio", price: 329.5, image: "headphone-dj.jpg" },
 ];
 
-// Com Cache Components: o que é `CachedRemoteComponent` entra na casca estática (PPR);
-// o que depende da request (cookie do carrinho, estoque ao vivo, manifesto) faz streaming.
+// Cada <RemoteSlot> segue o modo de carregamento escolhido na tela /config/components:
+//   cache sob demanda → entra na casca da página já renderizado (ISR; funciona sem JS);
+//   streaming → chega depois da casca, a cada requisição.
+// O carrinho depende do cookie do usuário: é sempre por requisição (streaming).
 export default function Home() {
   return (
     <>
@@ -31,7 +33,7 @@ export default function Home() {
 
       <main className="host-main pt-8" id="inicio">
         <Wrap>
-          <CachedRemoteComponent
+          <RemoteSlot
             name="promo-banner"
             props={{
               eyebrow: "publicado pelo registry · sem rebuild",
@@ -46,7 +48,7 @@ export default function Home() {
             <SectionHead id="destaques-h" title="Produtos em destaque" />
             <div className="host-grid grid grid-cols-2 gap-3 md:gap-6 xl:grid-cols-4">
               {featured.map((p) => (
-                <CachedRemoteComponent key={p.id} name="product-card" props={p} />
+                <RemoteSlot key={p.id} name="product-card" props={p} />
               ))}
             </div>
           </Wrap>
@@ -59,20 +61,16 @@ export default function Home() {
               nunca passam pelo navegador. Os cards dentro dela são o mesmo product-card de cima.
             </SectionHead>
             <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-              <Suspense fallback={null}>
-                <RemoteComponent
-                  name="product-shelf"
-                  props={{ category: "treino", title: "Treino", columns: 2 }}
-                  fallback={<RemoteFallback>Vitrine de treino indisponível agora.</RemoteFallback>}
-                />
-              </Suspense>
-              <Suspense fallback={null}>
-                <RemoteComponent
-                  name="product-shelf"
-                  props={{ category: "casa", title: "Casa", columns: 3 }}
-                  fallback={<RemoteFallback>Vitrine de casa indisponível agora.</RemoteFallback>}
-                />
-              </Suspense>
+              <RemoteSlot
+                name="product-shelf"
+                props={{ category: "treino", title: "Treino", columns: 2 }}
+                fallback={<RemoteFallback>Vitrine de treino indisponível agora.</RemoteFallback>}
+              />
+              <RemoteSlot
+                name="product-shelf"
+                props={{ category: "casa", title: "Casa", columns: 3 }}
+                fallback={<RemoteFallback>Vitrine de casa indisponível agora.</RemoteFallback>}
+              />
             </div>
             <p className="host-dim mt-3.5 text-sm text-faint">
               Quer ver os três tipos lado a lado? Abra o{" "}
@@ -88,12 +86,10 @@ export default function Home() {
           <Wrap>
             <SectionHead id="rec-h" title="Recomendados para você" />
             {/* "recomendados" não existe no manifesto: o slot cai no fallback do host */}
-            <Suspense fallback={null}>
-              <RemoteComponent
-                name="recomendados"
-                fallback={<RemoteFallback>Recomendações indisponíveis agora. O resto da página continua funcionando.</RemoteFallback>}
-              />
-            </Suspense>
+            <RemoteSlot
+              name="recomendados"
+              fallback={<RemoteFallback>Recomendações indisponíveis agora. O resto da página continua funcionando.</RemoteFallback>}
+            />
 
             <details className="host-dim group mt-[72px] rounded-xl border bg-card">
               <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 px-5 font-semibold [&::-webkit-details-marker]:hidden">

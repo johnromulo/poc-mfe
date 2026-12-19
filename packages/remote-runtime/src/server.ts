@@ -20,6 +20,8 @@ import {
 import {
   LATEST,
   assertPolicy,
+  assertSettings,
+  type HostSettings,
   resolveVersion,
   type Resolution,
   type VersionConfig,
@@ -121,6 +123,8 @@ export interface InventoryItem {
   pinMissing: boolean;
   /** props de exemplo para a prévia (declaradas pelo time do componente) */
   preview: ComponentPreview | null;
+  /** regra de outros componentes embutida na versão em uso (nome → versão) */
+  embeds: Record<string, string>;
   versions: Array<Pick<VersionEntry, "version" | "kind" | "publishedAt"> & { bytes: number }>;
 }
 
@@ -144,6 +148,9 @@ export interface RemoteRegistry {
   inventory(): Promise<Inventory>;
   /** troca a política de um componente (valida contra o manifesto antes de gravar) */
   setPolicy(name: string, policy: VersionPolicy): Promise<void>;
+  /** configurações do app (modo de carregamento...) como estão gravadas; o padrão fica com a integração */
+  hostSettings(): Promise<HostSettings>;
+  setHostSettings(settings: HostSettings): Promise<void>;
   allowedOrigins: string[];
 }
 
@@ -260,13 +267,13 @@ export function createRemoteRegistry(opts: RemoteRegistryOptions): RemoteRegistr
   }
 
   async function readConfig(): Promise<VersionConfig> {
-    if (!store) return { components: {}, used: {} };
+    if (!store) return { components: {}, settings: {}, used: {} };
     try {
       return await store.read();
     } catch (e) {
       // store indisponível não derruba a página: cai para a política padrão
       console.warn("[remote] store de versões indisponível, usando a política padrão:", (e as Error).message);
-      return { components: {}, used: {} };
+      return { components: {}, settings: {}, used: {} };
     }
   }
 
@@ -473,6 +480,7 @@ export function createRemoteRegistry(opts: RemoteRegistryOptions): RemoteRegistr
           divergent: r.divergent,
           pinMissing: r.pinMissing,
           preview: record.preview ?? null,
+          embeds: r.entry.embeds ?? {},
           versions: sortVersionsDesc(Object.keys(record.versions)).map((v) => {
             const e = record.versions[v]!;
             const bytes = [e.server, e.client, e.rsc, e.css].reduce((n, a) => n + (a?.size ?? 0), 0);
@@ -495,8 +503,20 @@ export function createRemoteRegistry(opts: RemoteRegistryOptions): RemoteRegistr
     await store.setPolicy(name, policy.mode === "latest" ? { mode: "latest" } : { mode: "pinned", version: policy.version });
   }
 
+  async function hostSettings(): Promise<HostSettings> {
+    return (await readConfig()).settings;
+  }
+
+  async function setHostSettings(settings: HostSettings) {
+    if (!store) throw new RemoteError("config", "este host não tem store de versões configurado");
+    assertSettings(settings);
+    await store.setSettings(settings);
+  }
+
   return {
     getManifest,
+    hostSettings,
+    setHostSettings,
     /** força buscar o manifesto agora (usado pelo webhook de publicação) */
     refresh: () => revalidate(),
     resolve,

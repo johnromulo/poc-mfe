@@ -194,6 +194,21 @@ importers:
       '@poc/ui':
         specifier: workspace:*
         version: link:../../packages/ui
+      '@remotes/cart-badge':
+        specifier: workspace:*
+        version: link:../../remotes/cart-badge
+      '@remotes/cart-summary':
+        specifier: workspace:*
+        version: link:../../remotes/cart-summary
+      '@remotes/product-card':
+        specifier: workspace:*
+        version: link:../../remotes/product-card
+      '@remotes/product-shelf':
+        specifier: workspace:*
+        version: link:../../remotes/product-shelf
+      '@remotes/promo-banner':
+        specifier: workspace:*
+        version: link:../../remotes/promo-banner
       '@tailwindcss/cli':
         specifier: ^4.3.5
         version: 4.3.5
@@ -224,6 +239,9 @@ importers:
       '@poc/ui':
         specifier: workspace:*
         version: link:../../packages/ui
+      '@remotes/cart-summary':
+        specifier: workspace:*
+        version: link:../../remotes/cart-summary
       next:
         specifier: 16.5.3
         version: 16.5.3(@types/node@24.19.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -264,6 +282,9 @@ importers:
       '@poc/ui':
         specifier: workspace:*
         version: link:../../packages/ui
+      '@remotes/cart-summary':
+        specifier: workspace:*
+        version: link:../../remotes/cart-summary
       lucide-react:
         specifier: ^1.94.0
         version: 1.94.0(@types/react@19.3.4)(react@19.3.1)
@@ -427,10 +448,16 @@ importers:
       '@poc/ui':
         specifier: workspace:*
         version: link:../../packages/ui
+      '@remotes/cart-summary':
+        specifier: workspace:*
+        version: link:../cart-summary
       lucide-react:
         specifier: ^1.94.0
         version: 1.94.0(@types/react@19.3.4)(react@19.3.1)
     devDependencies:
+      '@types/node':
+        specifier: ^24
+        version: 24.19.5
       '@types/react':
         specifier: ^19
         version: 19.3.4
@@ -453,6 +480,9 @@ importers:
         specifier: ^1.94.0
         version: 1.94.0(@types/react@19.3.4)(react@19.3.1)
     devDependencies:
+      '@types/node':
+        specifier: ^24
+        version: 24.19.5
       '@types/react':
         specifier: ^19
         version: 19.3.4
@@ -471,10 +501,16 @@ importers:
       '@poc/ui':
         specifier: workspace:*
         version: link:../../packages/ui
+      '@remotes/cart-summary':
+        specifier: workspace:*
+        version: link:../cart-summary
       lucide-react:
         specifier: ^1.94.0
         version: 1.94.0(@types/react@19.3.4)(react@19.3.1)
     devDependencies:
+      '@types/node':
+        specifier: ^24
+        version: 24.19.5
       '@types/react':
         specifier: ^19
         version: 19.3.4
@@ -487,6 +523,9 @@ importers:
 
   remotes/product-shelf:
     dependencies:
+      '@poc/commerce':
+        specifier: workspace:*
+        version: link:../../packages/commerce
       '@poc/ui':
         specifier: workspace:*
         version: link:../../packages/ui
@@ -516,6 +555,9 @@ importers:
         specifier: workspace:*
         version: link:../../packages/ui
     devDependencies:
+      '@types/node':
+        specifier: ^24
+        version: 24.19.5
       '@types/react':
         specifier: ^19
         version: 19.3.4

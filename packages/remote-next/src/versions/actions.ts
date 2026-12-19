@@ -1,7 +1,8 @@
 "use server";
 
 import { revalidatePath, updateTag } from "next/cache";
-import type { VersionPolicy } from "@poc/remote-runtime/server";
+import type { CacheProfile, LoadingMode, VersionPolicy } from "@poc/remote-runtime/server";
+import { availableModes } from "../loading.js";
 import { registry } from "../registry.js";
 import { assertCanEdit, grantAccess, revokeAccess } from "./access.js";
 
@@ -31,6 +32,18 @@ export async function savePolicy(form: FormData): Promise<void> {
   }
   await registry.setPolicy(name, policy);
   console.log(`[remote] versão de ${name} → ${policy.mode === "latest" ? "sempre a mais recente" : policy.version}`);
+  invalidate();
+}
+
+/** Modo de carregamento do app inteiro (streaming / cache sob demanda / bloqueante). */
+export async function saveLoading(form: FormData): Promise<void> {
+  await assertCanEdit();
+  const loading = String(form.get("loading") ?? "") as LoadingMode;
+  if (!availableModes().includes(loading)) throw new Error(`[remote] modo indisponível neste app: ${loading}`);
+  const life = form.get("cacheLife");
+  await registry.setHostSettings({ loading, ...(life ? { cacheLife: String(life) as CacheProfile } : {}) });
+  console.log(`[remote] carregamento dos componentes → ${loading}${loading === "cache" && life ? ` (${life})` : ""}`);
+  updateTag("remote-settings");
   invalidate();
 }
 

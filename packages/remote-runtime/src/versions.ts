@@ -10,8 +10,31 @@ import { COMPONENT_NAME_RE, VERSION_RE, type ComponentRecord, type VersionEntry 
 
 export type VersionPolicy = { mode: "latest" } | { mode: "pinned"; version: string };
 
+/**
+ * Como o app entrega os componentes remotos na página:
+ *   streaming — casca da página primeiro, componente em seguida (precisa de JS para encaixar)
+ *   cache     — cache sob demanda (ISR): HTML completo vindo do cache, revalida sozinho
+ *               (exige Cache Components no app)
+ *   blocking  — espera o componente a cada requisição e manda a página completa
+ *               (só em app sem Cache Components)
+ */
+export type LoadingMode = "streaming" | "cache" | "blocking";
+export const LOADING_MODES: readonly LoadingMode[] = ["streaming", "cache", "blocking"];
+
+/** Perfis de cacheLife aceitos no modo cache (abaixo de minutos o Next tira da casca estática). */
+export type CacheProfile = "minutes" | "hours" | "days";
+export const CACHE_PROFILES: readonly CacheProfile[] = ["minutes", "hours", "days"];
+
+export interface HostSettings {
+  loading?: LoadingMode;
+  cacheLife?: CacheProfile;
+  updatedAt?: number;
+}
+
 export interface VersionConfig {
   components: Record<string, { policy: VersionPolicy; updatedAt: number }>;
+  /** configurações do app (ex.: modo de carregamento) */
+  settings: HostSettings;
   /** componentes que este host já renderizou (nome → primeira vez, epoch ms) */
   used: Record<string, number>;
 }
@@ -19,12 +42,18 @@ export interface VersionConfig {
 export interface VersionStore {
   read(): Promise<VersionConfig>;
   setPolicy(name: string, policy: VersionPolicy): Promise<void>;
+  setSettings(settings: HostSettings): Promise<void>;
   markUsed(names: string[]): Promise<void>;
 }
 
 export const LATEST: VersionPolicy = Object.freeze({ mode: "latest" });
 
-const emptyConfig = (): VersionConfig => ({ components: {}, used: {} });
+const emptyConfig = (): VersionConfig => ({ components: {}, settings: {}, used: {} });
+
+export function assertSettings(s: HostSettings) {
+  if (s.loading !== undefined && !LOADING_MODES.includes(s.loading)) throw new Error(`modo de carregamento inválido: ${s.loading}`);
+  if (s.cacheLife !== undefined && !CACHE_PROFILES.includes(s.cacheLife)) throw new Error(`perfil de cache inválido: ${s.cacheLife}`);
+}
 
 export function assertPolicy(name: string, policy: VersionPolicy) {
   if (!COMPONENT_NAME_RE.test(name)) throw new Error(`nome de componente inválido: ${name}`);
@@ -44,6 +73,13 @@ function normalize(raw: unknown): VersionConfig {
       // entrada inválida no arquivo: ignorada (o componente volta para "latest")
     }
   }
+  try {
+    const s = (r.settings ?? {}) as HostSettings;
+    assertSettings(s);
+    cfg.settings = { loading: s.loading, cacheLife: s.cacheLife, updatedAt: Number(s.updatedAt) || undefined };
+  } catch {
+    // configuração inválida no arquivo: volta ao padrão do app
+  }
   for (const [name, t] of Object.entries(r.used ?? {})) {
     if (COMPONENT_NAME_RE.test(name)) cfg.used[name] = Number(t) || 0;
   }
@@ -60,6 +96,10 @@ export function createMemoryVersionStore(initial?: VersionConfig): VersionStore 
     async setPolicy(name, policy) {
       assertPolicy(name, policy);
       cfg = { ...cfg, components: { ...cfg.components, [name]: { policy, updatedAt: Date.now() } } };
+    },
+    async setSettings(settings) {
+      assertSettings(settings);
+      cfg = { ...cfg, settings: { ...cfg.settings, ...settings, updatedAt: Date.now() } };
     },
     async markUsed(names) {
       const used = { ...cfg.used };
@@ -110,6 +150,13 @@ export function createFileVersionStore(file: string): VersionStore {
       assertPolicy(name, policy);
       return update((cfg) => {
         cfg.components[name] = { policy, updatedAt: Date.now() };
+        return true;
+      });
+    },
+    setSettings(settings) {
+      assertSettings(settings);
+      return update((cfg) => {
+        cfg.settings = { ...cfg.settings, ...settings, updatedAt: Date.now() };
         return true;
       });
     },

@@ -1,7 +1,7 @@
 {
   "name": "@poc/commerce",
-  "version": "0.2.0",
-  "description": "Regras de domínio compartilhadas pelos microcomponentes (carrinho em cookie, eventos, formatação de preço)",
+  "version": "0.3.0",
+  "description": "Fundação dos componentes: formatação de moeda e URL das fotos no CDN do registry (sem regra de negócio)",
   "private": true,
   "type": "module",
   "exports": {

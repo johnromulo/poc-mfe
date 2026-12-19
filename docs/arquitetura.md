@@ -12,6 +12,7 @@ ou web) e na extensão "Draw.io Integration" do VS Code.
 | 4 · Uma requisição em runtime | [4. Como um componente chega à página](#4-como-um-componente-chega-à-página) |
 | 5 · Versões por micro front-end | [5. Versões por micro front-end](#5-versões-por-micro-front-end) |
 | 6 · Segurança e isolamento | [6. Segurança e isolamento](#6-segurança-e-isolamento) |
+| 7 · Estrutura de um componente | [7. Estrutura de um componente](#7-estrutura-de-um-componente) |
 
 ---
 
@@ -193,6 +194,40 @@ Passo a passo (página 4 do diagrama):
 Se qualquer passo falhar, o app mostra o `fallback` dele dentro da fronteira, e o Raio-X marca
 "erro → fallback". A página continua de pé.
 
+### Modo de carregamento (por micro front-end)
+
+Na página, cada componente remoto entra por um `<RemoteSlot>`. Ele segue o modo escolhido na tela
+`/config/components` (seção "Carregamento dos componentes"):
+
+| Modo | Como chega | Sem JavaScript | Disponível em |
+|---|---|---|---|
+| **Streaming** | a casca da página sai na hora; o componente chega em seguida, na mesma resposta, e um script do React o encaixa | não aparece | todos os apps |
+| **Cache sob demanda** (ISR) | o primeiro acesso (ou o build) renderiza e guarda; os próximos recebem a página completa do cache. Revalida pelo perfil escolhido (minuto/hora/dia), quando sai versão nova (webhook) e quando a versão muda na tela | aparece | apps com Cache Components (Home) |
+| **Bloqueante** | a resposta espera o componente a cada requisição e sai completa | aparece | apps sem Cache Components (Checkout) |
+
+Por que nem todo modo vale em todo app: com Cache Components (PPR), o Next exige `<Suspense>` em volta de
+tudo que é dinâmico, então ali o "sem streaming" é o cache. Sem Cache Components não existe cache de
+componente, e o "sem streaming" é simplesmente não usar `<Suspense>`.
+
+Componentes que dependem do usuário (o contador do carrinho lê o cookie) não podem ir para um cache
+compartilhado e continuam em streaming no modo cache.
+
+```tsx
+// app com Cache Components (Home)
+import { RemoteSlot } from "@poc/remote-next/cached";
+// app sem Cache Components (Checkout)
+import { RemoteSlot } from "@poc/remote-next";
+
+<RemoteSlot name="product-shelf" props={{ category: "treino" }} fallback={...} loading={<Esqueleto />} />
+```
+
+Medido na POC (produção, mediana de 5 requisições):
+
+| | Primeiro byte | Resposta completa |
+|---|---|---|
+| Home em streaming | 8 ms | 926 ms (vitrine RSC com 900 ms simulados) |
+| Home em cache sob demanda | 2 ms | 10 ms |
+
 ## 5. Versões por micro front-end
 
 - O registry guarda **todas** as versões. Publicar a 2.0.0 não mexe em quem está na 1.4.0.
@@ -243,3 +278,55 @@ Próximos passos:
 - autenticação servidor→servidor no endpoint RSC;
 - assinatura do stream Flight;
 - store de versões compartilhado com histórico de quem trocou o quê.
+
+## 7. Estrutura de um componente
+
+Cada componente é um pacote com camadas por dentro, na mesma seta de dependência usada nos apps
+multiplataforma: `contracts ← core ← sdk ← view ← composição`. **Visual e regra são versionados
+juntos**: a `2.1.0` do registry tem exatamente a view e a regra da `2.1.0` do pacote.
+
+```
+remotes/product-card/                 @remotes/product-card · version 2.1.0 (uma só)
+  src/
+    contracts.ts   só tipos: props, inputs, eventos
+    core/          regra pura (sem React, sem window, sem cookie) + textos de tela + testes
+    sdk/           portas e adaptadores (ex.: CartStore com cookie) — só quando há I/O
+    view/          visual + mecânica (seletor de quantidade, animação); recebe tudo por props
+    index.tsx      composição publicada no registry: view + core + sdk + raiz data-remote-root
+  package.json → exports: "." · "./view" · "./core" · "./sdk" · "./contracts"
+```
+
+| Camada | Pode importar | Não pode |
+|---|---|---|
+| `contracts` | nada | código executável |
+| `core` | `contracts`, `core` de outro componente | React, `window`, `document`, `fetch`, cookie |
+| `sdk` | `contracts`, `core` | regra de negócio (ela fica no core) |
+| `view` | `contracts`, textos do `core`, `@poc/ui` | regra, I/O, saber onde roda |
+| composição (`index.tsx`) | tudo acima | — |
+
+Camada vazia não existe: o `promo-banner` não tem regra, então não tem `core`.
+
+### Quem é dono de quê
+
+| Componente | Regra (core) | Portas (sdk) | Usa de outro componente |
+|---|---|---|---|
+| `cart-summary` | totais, frete grátis (R$ 299), frete fixo, limite por item, validação do carrinho | `CartStore` (cookie + evento; memória para teste), `parseCartCookie` | — (dono do domínio carrinho) |
+| `product-card` | parcelamento (10x), quando mostrar "frete grátis" | — | regra de frete e `CartStore` do `cart-summary` |
+| `cart-badge` | textos | — | contagem e `CartStore` do `cart-summary` |
+| `product-shelf` | nível de estoque (até 3 = "últimas unidades") | `CatalogRepository` (API privada, só no registry) | o `product-card` publicado, como referência de cliente |
+| `promo-banner` | — | — | — |
+
+### Compartilhar entre times
+
+- **Pelo registry (runtime):** `<RemoteSlot name="product-card">`. O time recebe a composição pronta na versão
+  escolhida na tela.
+- **Pelo pacote (build):** outro time importa `@remotes/product-card/core` e `/view` **na mesma versão** e monta a
+  composição no contexto dele (com a porta dele, por exemplo um `CartStore` que fala com uma API).
+- **Regra compartilhada tem dono.** O frete grátis é do `cart-summary`; o `product-card` importa numa versão fixa.
+  Como a regra entra no bundle, o registry grava no manifesto o que cada versão embute
+  (`"embeds": { "cart-summary": "1.3.0" }`) e a tela de versões mostra "regra de cart-summary@1.3.0".
+- Os apps também usam a regra do dono: o `getCart()` de cada app lê o cookie com o `parseCartCookie` do
+  `cart-summary` (antes isso morava no motor, que não deve ter regra de negócio).
+
+Testes da regra: `pnpm test` (node:test, sem mock — a regra é pura e a porta tem adaptador em memória).
+

@@ -1,0 +1,21 @@
+// Texto de tela do carrinho. A view não escreve texto próprio: lê daqui.
+export const CART_COPY = {
+  items: (n: number) => (n === 1 ? "1 item" : `${n} itens`),
+  emptyTitle: "Seu carrinho está vazio",
+  emptyBody: "Adicione produtos na vitrine; o carrinho vale para todas as zonas.",
+  emptyCta: "Ver produtos",
+  listTitle: "Itens",
+  each: (price: string) => `${price} cada`,
+  quantityOf: (name: string) => `Quantidade de ${name}`,
+  remove: (name: string) => `Remover ${name}`,
+  decrease: (name: string) => `Diminuir ${name}`,
+  increase: (name: string) => `Aumentar ${name}`,
+  subtotal: (n: number) => `Subtotal (${n === 1 ? "1 item" : `${n} itens`})`,
+  shipping: "Frete",
+  free: "grátis",
+  total: "Total",
+  checkout: "Finalizar pedido",
+  freeShippingFrom: (amount: string) => `Frete grátis a partir de ${amount}.`,
+  confirmedTitle: "Pedido confirmado",
+  confirmedBody: (items: string, total: string) => `${items}, ${total}. Simulação: nenhum pagamento foi feito.`,
+} as const;

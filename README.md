@@ -41,8 +41,8 @@ remotes/                # MICROCOMPONENTES: um pacote por componente, publicados
   product-shelf/        # rsc: Server Component executado no registry
 packages/               # bibliotecas: TypeScript em src/, compiladas com tsc para dist/ (é o que se publica)
   remote-runtime/       # o MOTOR, agnóstico de framework: manifesto, versões, loader SSR (Node) e client, Flight
-  remote-next/          # integração Next: <RemoteComponent>, <CachedRemoteComponent>, webhook, config, tela de versões
-  commerce/             # domínio compartilhado pelos remotes: carrinho em cookie, eventos, preço, URL das fotos
+  remote-next/          # integração Next: <RemoteSlot>, <RemoteComponent>, webhook, config, tela de versões
+  commerce/             # fundação dos remotes: formatação de moeda e URL das fotos (sem regra de negócio)
   ui/                   # design system: shadcn/ui (new-york, Tailwind v4), tema "Sinal ao vivo", chrome dos shells e Raio-X
 design/                 # entregáveis do Huashu: spec, 6 direções, 3 rascunhos, direção aprovada, créditos das fotos
 ```
@@ -63,8 +63,15 @@ Cada pacote em `remotes/` declara no `package.json` como é publicado:
 }
 ```
 
-Os apps **não** dependem de `remotes/`: só o registry os lê. Criar um componente novo = criar um
-pacote em `remotes/` com o campo `mfe`.
+Por dentro, cada componente separa visual e regra em camadas, com **uma versão só para os dois**:
+`contracts` (tipos) · `core` (regra pura + textos + testes) · `sdk` (portas, ex.: carrinho) · `view` (só visual
+e mecânica) · `index.tsx` (a composição que o registry publica). Outro time pode importar `./core` e
+`./view` na mesma versão e compor no contexto dele. Detalhes em
+[docs/arquitetura.md](docs/arquitetura.md#7-estrutura-de-um-componente).
+
+Os apps usam os componentes em runtime (registry). Como pacote, só importam a regra do dono do domínio
+quando precisam dela no servidor (ex.: `getCart()` com o `parseCartCookie` do `cart-summary`). Criar um
+componente novo = criar um pacote em `remotes/` com o campo `mfe` e as camadas que ele precisar.
 
 ## Os 3 tipos de componente remoto
 
@@ -207,6 +214,9 @@ export default createVersionsPage({ host: "shell-home" });
   ```
 
   Na prévia a ilha não hidrata (só HTML, sem efeitos como adicionar ao carrinho) e não conta como uso.
+- **Modo de carregamento** do app: streaming, cache sob demanda (ISR, apps com Cache Components) ou
+  bloqueante (apps sem). Os dois últimos entregam a página completa e funcionam sem JavaScript. Detalhes
+  em [docs/arquitetura.md](docs/arquitetura.md#modo-de-carregamento-por-micro-front-end).
 - Trocar a versão vale na hora: a ação invalida o cache dos remotos (`updateTag("remote")`) e a página.
 - Acesso: `REMOTE_ADMIN_TOKEN` no ambiente do app (no `.env.example`: `dev-admin-token`). Sem token, a
   tela fica aberta em dev e **desligada** em
