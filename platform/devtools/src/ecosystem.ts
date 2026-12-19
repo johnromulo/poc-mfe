@@ -1,8 +1,22 @@
 // O que existe no monorepo: times, ambientes dos times, micro front-ends e o cadastro do hub.
 // Tudo descoberto pelas pastas (time novo / app novo aparece sem mexer aqui).
+import { spawnSync, type SpawnOptions, type SpawnSyncOptions } from "node:child_process";
 import { copyFileSync, existsSync, readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
+
+// Windows: o pnpm (e outros binários do npm) é um .cmd, que só roda pelo shell; e não há grupo
+// de processos para matar com kill(-pid). Estas opções valem para macOS, Linux e Windows.
+export const IS_WIN = process.platform === "win32";
+
+/** Opções de spawn para um comando: shell só no Windows e só para o que não é o próprio node. */
+export function spawnOpts<T extends SpawnOptions | SpawnSyncOptions>(cmd: string, o: T): T {
+  return { ...o, shell: IS_WIN && cmd !== process.execPath, windowsHide: true };
+}
+
+export function runSync(cmd: string, args: string[], o: SpawnSyncOptions = {}) {
+  return spawnSync(cmd, args, spawnOpts(cmd, { encoding: "utf8", ...o }));
+}
 
 export const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
 export const REGISTRY_DIR = path.join(repo, "platform/registry");

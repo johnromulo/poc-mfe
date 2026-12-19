@@ -1,0 +1,11 @@
+# Fim de linha LF em todos os sistemas (inclusive Windows): o conteúdo e os hashes dos
+# componentes publicados não podem mudar conforme a máquina que publica.
+* text=auto eol=lf
+
+*.jpg binary
+*.jpeg binary
+*.png binary
+*.webp binary
+*.ico binary
+*.woff binary
+*.woff2 binary

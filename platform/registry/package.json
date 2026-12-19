@@ -4,7 +4,7 @@
   "description": "Plataforma de componentes: o HUB (cadastro dos times, sincronização, manifesto global, cache) e as ferramentas que cada time roda (publicar e servir no próprio ambiente)",
   "type": "module",
   "scripts": {
-    "compile": "rm -rf dist && tsc -p tsconfig.json",
+    "compile": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.json",
     "keys": "pnpm compile && node --env-file-if-exists=.env dist/keygen.js",
     "build": "pnpm compile && node dist/team-publish.js --all",
     "typecheck": "tsc -p tsconfig.json --noEmit",
@@ -13,8 +13,8 @@
     "team:server": "node --conditions=react-server dist/team-server.js --team",
     "hub": "node --env-file-if-exists=.env dist/hub.js",
     "hub:register": "node dist/hub-register.js --team",
-    "start": "for t in produto checkout marketing pedidos; do NODE_ENV=production node --conditions=react-server dist/team-server.js --team $t & done; node --env-file-if-exists=.env dist/hub.js & wait",
-    "dev": "pnpm compile && (for t in produto checkout marketing pedidos; do node --conditions=react-server dist/team-server.js --team $t & done; node --env-file-if-exists=.env dist/hub.js & node dist/team-publish.js --all --watch & wait)",
+    "start": "node dist/run-local.js",
+    "dev": "pnpm compile && node dist/run-local.js --dev",
     "hub:unregister": "node dist/hub-unregister.js --team"
   },
   "dependencies": {
@@ -37,6 +37,7 @@
     "@tailwindcss/cli": "^4.3.5",
     "@types/node": "^24",
     "@types/react": "^19",
+    "@types/react-dom": "^19",
     "esbuild": "^0.28.2",
     "tailwindcss": "^4.3.5",
     "typescript": "^5"

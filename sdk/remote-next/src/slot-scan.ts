@@ -53,7 +53,7 @@ export function scanSlots(appDir: string, basePath = ""): SlotUsage[] {
           const revalidate = attr(tag, "revalidate") as SlotUsage["revalidate"];
           const place = attr(tag, "place");
           out.push({
-            file: path.join("app", rel),
+            file: ["app", ...rel.split(path.sep)].join("/"), // igual em qualquer sistema
             line: src.slice(0, m.index).split("\n").length,
             route: routeOf(rel, basePath),
             name,

@@ -4,7 +4,7 @@ import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { createWriteStream, existsSync, mkdirSync, statSync } from "node:fs";
 import { connect } from "node:net";
 import path from "node:path";
-import { API_URL, HUB_URL, REGISTRY_DIR, apps, color as c, registryBlock, repo, teams, type App } from "./ecosystem.js";
+import { API_URL, HUB_URL, IS_WIN, REGISTRY_DIR, apps, color as c, registryBlock, repo, runSync, spawnOpts, teams, type App } from "./ecosystem.js";
 
 export type Mode = "prod" | "dev";
 
@@ -97,7 +97,7 @@ export async function stopChildren(list: Service[] = []) {
           ch.once("exit", () => resolve());
           setTimeout(resolve, 8000);
           try {
-            process.kill(-ch.pid, "SIGTERM"); // o grupo inteiro (next abre filhos)
+            killTree(ch.pid);
           } catch {
             resolve();
           }
@@ -106,6 +106,12 @@ export async function stopChildren(list: Service[] = []) {
   );
   // o processo saiu, mas a porta pode levar um instante para liberar
   for (let i = 0; i < 40 && (await busyPorts(list)).length; i++) await new Promise((r) => setTimeout(r, 250));
+}
+
+/** Derruba o processo e os filhos dele (next start/dev abre outros processos). */
+function killTree(pid: number) {
+  if (IS_WIN) spawnSync("taskkill", ["/pid", String(pid), "/T", "/F"], { stdio: "ignore", windowsHide: true });
+  else process.kill(-pid, "SIGTERM"); // o grupo inteiro (o filho subiu com detached)
 }
 
 export function stopAll(code = 0) {
@@ -128,14 +134,14 @@ export function stopOnSignal() {
 export function run(cmd: string, args: string[], label: string, env: Record<string, string> = {}) {
   console.log(c.dim(`› ${label}`));
   const t0 = Date.now();
-  const r = spawnSync(cmd, args, { cwd: repo, env: { ...process.env, ...env }, stdio: ["ignore", "pipe", "pipe"], encoding: "utf8" });
+  const r = runSync(cmd, args, { cwd: repo, env: { ...process.env, ...env }, stdio: ["ignore", "pipe", "pipe"] });
   if (r.status !== 0) {
-    console.error([r.stdout, r.stderr].join("\n").split("\n").slice(-40).join("\n"));
+    console.error([String(r.stdout), String(r.stderr)].join("\n").split("\n").slice(-40).join("\n"));
     console.error(c.no(`falhou: ${label}`));
     stopAll(1);
     throw new Error(`falhou: ${label}`);
   }
-  const tasks = /Tasks:\s+(.*)/.exec(r.stdout)?.[1];
+  const tasks = /Tasks:\s+(.*)/.exec(String(r.stdout))?.[1];
   console.log(c.dim(`  ${c.ok("✓")} ${tasks ?? "ok"} (${Math.round((Date.now() - t0) / 1000)} s)`));
 }
 
@@ -161,12 +167,13 @@ export async function busyPorts(list: Service[]): Promise<string[]> {
 export function start(s: Service) {
   mkdirSync(LOGS, { recursive: true });
   const log = createWriteStream(path.join(LOGS, `${s.id}.log`), { flags: "w" });
-  const ch = spawn(s.cmd[0]!, s.cmd.slice(1), {
+  const ch = spawn(s.cmd[0]!, s.cmd.slice(1), spawnOpts(s.cmd[0]!, {
     cwd: s.cwd,
     env: { ...process.env, ...s.env },
-    detached: true,
+    // grupo próprio (para derrubar com os filhos); no Windows abriria um console novo
+    detached: !IS_WIN,
     stdio: ["ignore", "pipe", "pipe"],
-  });
+  }));
   children.push(ch);
   const onData = (buf: Buffer) => {
     log.write(buf);

@@ -6,31 +6,60 @@
   "type": "module",
   "main": "dist/index.js",
   "exports": {
-    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
-    "./contracts": { "types": "./dist/contracts.d.ts", "default": "./dist/contracts.js" },
-    "./core": { "types": "./dist/core/index.d.ts", "default": "./dist/core/index.js" },
-    "./view": { "types": "./dist/view/index.d.ts", "default": "./dist/view/index.js" }
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./contracts": {
+      "types": "./dist/contracts.d.ts",
+      "default": "./dist/contracts.js"
+    },
+    "./core": {
+      "types": "./dist/core/index.d.ts",
+      "default": "./dist/core/index.js"
+    },
+    "./view": {
+      "types": "./dist/view/index.d.ts",
+      "default": "./dist/view/index.js"
+    }
   },
-  "files": ["dist", "!dist/**/*.unit.test.*"],
+  "files": [
+    "dist",
+    "!dist/**/*.unit.test.*"
+  ],
   "sideEffects": false,
   "mfe": {
     "kind": "island",
     "hydrate": "visible",
-    "uses": { "product-card": "^2" },
-    "requires": {
-      "orders.history": { "version": 1, "params": ["limit"] }
+    "uses": {
+      "product-card": "^2"
     },
-    "preview": { "props": { "limit": 3 }, "width": 900 }
+    "requires": {
+      "orders.history": {
+        "version": 1,
+        "params": [
+          "limit"
+        ]
+      }
+    },
+    "preview": {
+      "props": {
+        "limit": 3
+      },
+      "width": 900
+    }
   },
   "scripts": {
-    "build": "rm -rf dist && tsc -p tsconfig.json",
+    "build": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.json",
     "dev": "tsc -p tsconfig.json --watch --preserveWatchOutput",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
     "@poc/remote-api": "workspace:*"
   },
-  "peerDependencies": { "react": "^19.0.0" },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  },
   "devDependencies": {
     "@pedidos/order-tracker": "workspace:*",
     "@types/node": "^24",

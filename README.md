@@ -304,6 +304,7 @@ anterior na tela e veja o aviso de divergência (também no Raio-X, tecla `X`).
 ### Tudo com um comando
 
 Pré-requisitos: Node 24+ e pnpm (`corepack enable` instala a versão que o projeto fixa).
+Funciona em macOS, Linux e Windows (PowerShell ou cmd): os scripts não usam comandos de shell Unix.
 
 ```bash
 git clone https://github.com/johnromulo/poc-mfe.git && cd poc-mfe

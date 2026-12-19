@@ -39,6 +39,9 @@ import {
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const repo = path.resolve(root, "../..");
 const req = createRequire(import.meta.url);
+// Caminhos comparados entre si (entrada do componente × arquivos que o esbuild leu): no Windows o
+// mesmo arquivo pode vir como E:\x ou e:\x — normaliza (o sistema de arquivos não diferencia caixa).
+const norm = (p: string) => (process.platform === "win32" ? path.normalize(p).toLowerCase() : p);
 
 // Cada time tem uma pasta teams/<time>/ com team.json (o que é dele) e components/<nome>/ (os
 // pacotes que publica, com versão e modo de consumo no campo "mfe"). O registry descobre e publica.
@@ -173,7 +176,7 @@ function useClientPlugin(clientIdsByPath: Map<string, string>, refs: Set<string>
       b.onLoad({ filter: /\.[jt]sx?$/ }, async (a) => {
         const src = readFileSync(a.path, "utf8");
         if (!/^\s*["']use client["']/.test(src)) return undefined;
-        const id = clientIdsByPath.get(a.path);
+        const id = clientIdsByPath.get(norm(a.path));
         if (!id) throw new Error(`${path.relative(repo, a.path)} é "use client" mas não é a entrada de nenhum componente publicado`);
         refs.add(id);
         return {
@@ -192,7 +195,7 @@ export default registerClientReference(function () {
 function sourcesOf(metafile: esbuild.Metafile) {
   return Object.keys(metafile.inputs)
     .filter((f) => !f.includes("node_modules") && !f.includes(":") && /\.[jt]sx?$/.test(f))
-    .map((f) => path.resolve(repo, f));
+    .map((f) => norm(path.resolve(repo, f)));
 }
 
 async function bundleRsc(entry: string, clientIdsByPath: Map<string, string>) {
@@ -381,7 +384,7 @@ function discoverRemotes(teams: Record<string, TeamInfo>): Record<string, Remote
         kind: pkg.mfe.kind ?? "island",
         hydrate: pkg.mfe.hydrate ?? false,
         // o JS compilado do pacote (dist/): é o mesmo que outro time importa pelo npm
-        entry: realpathSync(path.join(pkgDir, pkg.main ?? "dist/index.js")),
+        entry: norm(realpathSync(path.join(pkgDir, pkg.main ?? "dist/index.js"))),
         style: pkg.style ? realpathSync(path.join(pkgDir, pkg.style)) : null,
         skeleton: pkg.mfe.skeleton ? realpathSync(path.join(pkgDir, pkg.mfe.skeleton)) : null,
         preview: parsePreview(pkg.name, pkg.mfe.preview),

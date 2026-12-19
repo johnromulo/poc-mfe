@@ -4,10 +4,9 @@
 //   3. compila bibliotecas, componentes, registry, API e devtools, e publica cada time no ambiente dele
 // Os micro front-ends são compilados no `pnpm start:all`: a Home pré-renderiza buscando o manifesto
 // do hub, então o build dela precisa do hub no ar.
-import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { LIB_BUILD_FILTERS, apps, color as c, ensureEnvFiles, repo, teams } from "./ecosystem.js";
+import { LIB_BUILD_FILTERS, apps, color as c, ensureEnvFiles, repo, runSync, teams } from "./ecosystem.js";
 
 const step = (n: number, s: string) => console.log(`\n${c.b(`${n}/3`)} ${s}`);
 const fail = (msg: string): never => {
@@ -22,7 +21,7 @@ const pkg = JSON.parse(readFileSync(path.join(repo, "package.json"), "utf8")) as
 const nodeMajor = Number(process.versions.node.split(".")[0]);
 const needNode = Number(/\d+/.exec(pkg.engines.node)?.[0] ?? 0);
 if (nodeMajor < needNode) fail(`Node ${process.versions.node} encontrado; o projeto precisa de Node ${pkg.engines.node} (ex.: nvm install ${needNode}).`);
-const pnpmV = spawnSync("pnpm", ["--version"], { encoding: "utf8" }).stdout.trim();
+const pnpmV = String(runSync("pnpm", ["--version"]).stdout ?? "").trim();
 console.log(`  node ${process.versions.node} ${c.ok("✓")}   pnpm ${pnpmV} ${c.ok("✓")} ${c.dim(`(o projeto fixa ${pkg.packageManager})`)}`);
 console.log(`  dependências do npm instaladas ${c.ok("✓")} ${c.dim("(pnpm install)")}`);
 
@@ -32,12 +31,12 @@ console.log(created.length ? created.map((f) => `  ${c.ok("+")} ${f}`).join("\n"
 
 step(3, "compilando bibliotecas, componentes, registry e API, e publicando cada time no ambiente dele");
 const t0 = Date.now();
-const r = spawnSync("pnpm", ["turbo", "build", ...LIB_BUILD_FILTERS], { cwd: repo, stdio: ["ignore", "pipe", "pipe"], encoding: "utf8" });
+const r = runSync("pnpm", ["turbo", "build", ...LIB_BUILD_FILTERS], { cwd: repo, stdio: ["ignore", "pipe", "pipe"] });
 if (r.status !== 0) {
-  console.error([r.stdout, r.stderr].join("\n").split("\n").slice(-40).join("\n"));
+  console.error([String(r.stdout), String(r.stderr)].join("\n").split("\n").slice(-40).join("\n"));
   fail("o build falhou (saída acima)");
 }
-const summary = /Tasks:\s+(.*)/.exec(r.stdout)?.[1] ?? "ok";
+const summary = /Tasks:\s+(.*)/.exec(String(r.stdout))?.[1] ?? "ok";
 console.log(`  ${c.ok("✓")} ${summary} ${c.dim(`(${Math.round((Date.now() - t0) / 1000)} s)`)}`);
 
 console.log(`
