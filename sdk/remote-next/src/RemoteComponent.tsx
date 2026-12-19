@@ -34,7 +34,7 @@ export async function RemoteComponent(p: RemoteProps) {
  * sobe o <link> para o <head>, deduplica por href e só revela o conteúdo depois que a
  * folha carregou (sem flash de conteúdo sem estilo, inclusive em streaming).
  */
-function Styles({ sheets }: { sheets: Artifact[] }) {
+export function Styles({ sheets }: { sheets: Artifact[] }) {
   return (
     <>
       {sheets.map((s) => (

@@ -17,6 +17,8 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync,
 import { execFileSync } from "node:child_process";
 import { fingerprint, diffOf } from "./rules.js";
 import { createRequire } from "node:module";
+import { createElement, type ComponentType } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import {
@@ -119,6 +121,8 @@ type RemoteDef = {
   hydrate: HydrateMode;
   entry: string;
   style: string | null;
+  /** esqueleto de carregamento (mfe.skeleton: JS compilado de um componente só visual) */
+  skeleton: string | null;
   preview: ComponentPreview | null;
   /** outros componentes de que este depende como pacote (regra embutida no bundle) */
   deps: string[];
@@ -208,6 +212,39 @@ async function bundleRsc(entry: string, clientIdsByPath: Map<string, string>) {
     absWorkingDir: repo,
   });
   return { code: Buffer.from(r.outputFiles[0]!.contents), clientRefs: [...refs].sort(), inputs: sourcesOf(r.metafile) };
+}
+
+/**
+ * Esqueleto do componente → HTML estático. É um componente React só visual (sem dados, sem estado):
+ * roda aqui, uma vez, na publicação. Não pode ter script nem handler inline.
+ */
+async function renderSkeleton(name: string, file: string) {
+  const r = await esbuild.build({
+    entryPoints: [file],
+    bundle: true,
+    write: false,
+    jsx: "automatic",
+    format: "cjs",
+    platform: "node",
+    external: ["react", "react/jsx-runtime", "react-dom"],
+    define: DEFINE,
+    metafile: true,
+    absWorkingDir: repo,
+  });
+  mkdirSync(TW_TMP, { recursive: true });
+  const tmp = path.join(TW_TMP, `skeleton-${name}-${process.pid}.cjs`);
+  writeFileSync(tmp, r.outputFiles[0]!.contents);
+  try {
+    delete req.cache[tmp];
+    const mod = req(tmp) as { default?: ComponentType; Skeleton?: ComponentType };
+    const Comp = mod.default ?? mod.Skeleton;
+    if (!Comp) throw new Error(`${name}: mfe.skeleton precisa exportar um componente (default ou Skeleton)`);
+    const html = renderToStaticMarkup(createElement(Comp));
+    if (/<script|\son[a-z]+=/i.test(html)) throw new Error(`${name}: o esqueleto não pode ter <script> nem handlers inline`);
+    return { html, inputs: sourcesOf(r.metafile) };
+  } finally {
+    rmSync(tmp, { force: true });
+  }
 }
 
 /** Loader de dados do dono: módulo Node que o servidor do registry executa (não vai ao app). */
@@ -324,6 +361,7 @@ function discoverRemotes(teams: Record<string, TeamInfo>): Record<string, Remote
           kind?: RemoteKind;
           hydrate?: HydrateMode;
           preview?: ComponentPreview;
+          skeleton?: string;
           uses?: Record<string, string>;
           requires?: Record<string, DataRequirement>;
           provides?: Record<string, { version: number; loader: string }>;
@@ -345,6 +383,7 @@ function discoverRemotes(teams: Record<string, TeamInfo>): Record<string, Remote
         // o JS compilado do pacote (dist/): é o mesmo que outro time importa pelo npm
         entry: realpathSync(path.join(pkgDir, pkg.main ?? "dist/index.js")),
         style: pkg.style ? realpathSync(path.join(pkgDir, pkg.style)) : null,
+        skeleton: pkg.mfe.skeleton ? realpathSync(path.join(pkgDir, pkg.mfe.skeleton)) : null,
         preview: parsePreview(pkg.name, pkg.mfe.preview),
         // dependências que são componentes de algum time (camadas embutidas no bundle)
         deps: Object.keys(pkg.dependencies ?? {}),
@@ -441,10 +480,20 @@ async function buildVersion(
     return Object.keys(embeds).length ? { ...e, embeds } : e;
   };
 
+  // Esqueleto de carregamento: HTML estático gerado aqui, artefato imutável + SRI (o CSS dele sai
+  // no mesmo CSS do componente, que o app já carrega).
+  const skeleton = def.skeleton ? await renderSkeleton(name, def.skeleton) : null;
+  if (skeleton) {
+    const json = Buffer.from(JSON.stringify({ html: skeleton.html }));
+    const file = `${def.version}-${shortHash(json)}.skeleton.json`;
+    write(file, json);
+    entry.skeleton = { url: `${PUBLIC_URL}/c/${name}/${file}`, integrity: sri(json), size: json.length };
+  }
+
   // Estilo também é runtime: CSS gerado na publicação, artefato imutável + SRI no manifesto.
   const publishCss = (sources: string[]) => {
     // um RSC não leva as classes dos componentes de cliente que referencia (eles têm CSS próprio)
-    const own = sources.filter((f) => f === def.entry || !clientIdsByPath.has(f));
+    const own = [...sources, ...(skeleton?.inputs ?? [])].filter((f) => f === def.entry || !clientIdsByPath.has(f));
     const css = buildCss(name, own, def.style);
     const file = `${def.version}-${shortHash(css)}.css`;
     write(file, css);

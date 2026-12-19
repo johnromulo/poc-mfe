@@ -6,8 +6,26 @@ export type Catalog = Record<string, Record<string, VersionEntry>>;
 
 /** Identidade do conteúdo de uma versão (o publishedAt não conta). */
 export function fingerprint(e: VersionEntry | undefined): string {
-  return JSON.stringify(
-    e && [
+  return JSON.stringify(e && [...fingerprintParts(e), ...(e.skeleton ? [["skeleton", e.skeleton.integrity]] : [])]);
+}
+
+/**
+ * Mesma versão? Compara com a impressão guardada no índice do hub. Aceita também os formatos de
+ * quando o esqueleto (mfe.skeleton) entrou: gravado por um hub que ainda não o conhecia, ou com ele
+ * no meio da lista. Sem isso, versões já aceitas pareceriam alteradas.
+ */
+export function fingerprintMatches(seen: string, e: VersionEntry): boolean {
+  if (seen === fingerprint(e)) return true;
+  const parts = fingerprintParts(e);
+  return (
+    // aceita por um hub anterior ao esqueleto (ele não via o campo)
+    seen === JSON.stringify(parts) ||
+    seen === JSON.stringify([...parts.slice(0, 6), e.skeleton?.integrity ?? null, ...parts.slice(6)])
+  );
+}
+
+function fingerprintParts(e: VersionEntry): unknown[] {
+  return [
       e.kind,
       e.hydrate,
       e.server?.integrity,
@@ -20,8 +38,7 @@ export function fingerprint(e: VersionEntry | undefined): string {
       e.requires ?? {},
       e.events ?? {},
       Object.fromEntries(Object.entries(e.provides ?? {}).map(([c, p]) => [c, [p.version, p.url]])),
-    ],
-  );
+  ];
 }
 
 /** Quais partes de uma versão mudaram (para a mensagem de erro). */

@@ -5,6 +5,8 @@ import { cacheLife, cacheTag } from "next/cache";
 import { RemoteComponent, renderRemote, type RemoteProps } from "./RemoteComponent.js";
 import type { RemoteSlotProps } from "./RemoteSlot.js";
 import { registry } from "./registry.js";
+import { skeletonFor } from "./skeleton.js";
+import { RemoteSkeleton } from "./RemoteSkeleton.js";
 import { effectiveLoading, slotLoading, type PprSlotLoad } from "./loading.js";
 
 type CacheProfile = "seconds" | "minutes" | "hours" | "days" | "weeks" | "max";
@@ -21,6 +23,18 @@ export async function CachedRemoteComponent(p: RemoteProps & { life?: CacheProfi
   cacheLife((p.life ?? "minutes") as "minutes");
   cacheTag("remote", `remote:${p.name}`);
   return renderRemote({ ...p, cached: true });
+}
+
+/**
+ * Esqueleto em `use cache`: entra na casca estática (PPR) já com o HTML do cache local. Tag do
+ * componente: versão nova (webhook) → esqueleto da versão nova.
+ */
+async function CachedRemoteSkeleton({ name }: { name: string }) {
+  "use cache";
+  cacheLife("max");
+  cacheTag("remote", `remote:${name}`);
+  await skeletonFor(name); // baixa e guarda no projeto, se ainda não estiver
+  return <RemoteSkeleton name={name} />;
 }
 
 /** Configurações do app, em cache até a tela de configurações mudar algo (tag remote-settings). */
@@ -51,12 +65,16 @@ export type CachedRemoteSlotProps = RemoteSlotProps & {
   place?: string;
 };
 
-export async function RemoteSlot({ loading = null, perRequest = false, load, revalidate, place, ...p }: CachedRemoteSlotProps) {
+export async function RemoteSlot({ loading, perRequest = false, load, revalidate, place, ...p }: CachedRemoteSlotProps) {
   const settings = await cachedHostSettings();
   const { mode, cacheLife: life } = slotLoading(effectiveLoading(settings), { load, revalidate, perRequest, place }, undefined, settings.places);
+  // cache: SEM <Suspense> de propósito — assim o Next espera o cache no build e o componente sai
+  // pronto na casca (página completa, sem JS, sem CLS). Com um <Suspense> em volta ele adiaria o
+  // componente para o streaming. O esqueleto é para o streaming.
   if (mode === "cache") return <CachedRemoteComponent {...p} life={life} />;
+  const fallback = loading === undefined ? <CachedRemoteSkeleton name={p.name} /> : loading;
   return (
-    <Suspense fallback={loading}>
+    <Suspense fallback={fallback}>
       <RemoteComponent {...p} />
     </Suspense>
   );

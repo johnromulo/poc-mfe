@@ -252,6 +252,27 @@ O tipo de `load` depende do app: num app com Cache Components, `load="blocking"`
 a tabela "Onde cada componente é usado": página, componente, modo efetivo e se veio do código, do padrão ou do
 usuário (com arquivo e linha).
 
+#### Esqueleto de carregamento do próprio componente (sem CLS)
+
+No streaming, o espaço do componente fica vazio até ele chegar, e a página "pula" quando ele entra. Cada componente
+pode publicar o **próprio esqueleto**, com as mesmas medidas dele:
+
+1. O time escreve `src/skeleton.tsx` (só visual, sem dados) e declara `"mfe": { "skeleton": "dist/skeleton.js" }`.
+2. Na publicação, o registry renderiza o esqueleto para HTML (`<versão>-<hash>.skeleton.json`), com SRI, no manifesto
+   assinado. Ele faz parte da versão: mudar o esqueleto pede versão nova. Não pode ter `<script>` nem handler inline.
+3. O app baixa uma vez por versão (pelo hub, conferindo o hash) e **guarda dentro do projeto**:
+   `.remote/skeletons/<nome>@<versão>.json`. Daí em diante lê dessa cópia local, sem rede. No build, os esqueletos
+   já são baixados; quando sai versão nova, o webhook baixa o dela.
+4. O `<RemoteSlot>` em streaming usa esse esqueleto como `fallback` (dentro da raiz `data-remote-root`, com o CSS
+   do componente). `loading={...}` troca por outro; `loading={null}` desliga.
+
+No modo cache sob demanda não há esqueleto: o componente já sai pronto na casca (por isso ele fica sem `<Suspense>`;
+com um `<Suspense>` em volta, o Next adiaria o componente para o streaming).
+
+Medido na POC (Home em produção, parado na vitrine): esqueleto e componente com a mesma altura (vitrine 577 px,
+recomendações 510 px) e CLS de 0,032 para 0,018. Publicam esqueleto: product-shelf 1.11.2, recommendations 1.2.0 e
+order-tracker 1.2.0.
+
 Medido na POC (produção, mediana de 5 requisições):
 
 | | Primeiro byte | Resposta completa |

@@ -1,6 +1,6 @@
 {
   "name": "@marketing/promo-banner",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "Banner promocional estático (island sem hidratação: zero JS no cliente)",
   "private": true,
   "type": "module",
@@ -17,6 +17,10 @@
     "./view": {
       "types": "./dist/view/index.d.ts",
       "default": "./dist/view/index.js"
+    },
+    "./skeleton": {
+      "types": "./dist/skeleton.d.ts",
+      "default": "./dist/skeleton.js"
     }
   },
   "files": [
@@ -33,7 +37,8 @@
         "title": "Semana dos componentes",
         "subtitle": "Prévia do banner na versão escolhida."
       }
-    }
+    },
+    "skeleton": "dist/skeleton.js"
   },
   "scripts": {
     "build": "rm -rf dist && tsc -p tsconfig.json",

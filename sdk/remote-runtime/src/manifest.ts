@@ -32,6 +32,12 @@ export interface VersionEntry {
   /** bundle do browser (island com hidratação e client) */
   client?: Artifact;
   rsc?: RscArtifact;
+  /**
+   * Esqueleto de carregamento que o próprio componente publica (JSON `{ html }`, com SRI): o app
+   * guarda uma cópia local e mostra no lugar do componente enquanto ele chega (reserva o espaço,
+   * sem CLS). Gerado na publicação a partir de `mfe.skeleton`.
+   */
+  skeleton?: Artifact;
   /** componentes de cliente que um RSC renderiza (resolvidos pela versão escolhida no host) */
   clientRefs?: string[];
   /**

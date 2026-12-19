@@ -281,6 +281,9 @@ export default createVersionsPage({ host: "shell-home" });
   não declaram e lista onde cada componente é usado e em que modo. Modos: streaming, cache sob demanda (ISR, apps com
   Cache Components) ou bloqueante (apps sem); os dois últimos funcionam sem JavaScript. Detalhes
   em [docs/arquitetura.md](docs/arquitetura.md#modo-de-carregamento-por-micro-front-end).
+- **Esqueleto do próprio componente** no lugar dele enquanto chega em streaming (`mfe.skeleton`), guardado no
+  projeto em `.remote/skeletons/`: reserva o espaço, sem CLS. Detalhes em
+  [docs/arquitetura.md](docs/arquitetura.md#esqueleto-de-carregamento-do-próprio-componente-sem-cls).
 - Trocar a versão vale na hora: a ação invalida o cache dos remotos (`updateTag("remote")`) e a página.
 - Acesso: `REMOTE_ADMIN_TOKEN` no ambiente do app (no `.env.example`: `dev-admin-token`). Sem token, a
   tela fica aberta em dev e **desligada** em

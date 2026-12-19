@@ -1,6 +1,6 @@
 {
   "name": "@produto/recommendations",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Recomendações da Home (time Vitrine): consome catalog.recommendations@1 do time de catálogo e renderiza o product-card publicado por <Remote>",
   "private": true,
   "type": "module",
@@ -21,6 +21,10 @@
     "./view": {
       "types": "./dist/view/index.d.ts",
       "default": "./dist/view/index.js"
+    },
+    "./skeleton": {
+      "types": "./dist/skeleton.d.ts",
+      "default": "./dist/skeleton.js"
     }
   },
   "files": [
@@ -48,7 +52,8 @@
         "limit": 4
       },
       "width": 1000
-    }
+    },
+    "skeleton": "dist/skeleton.js"
   },
   "scripts": {
     "build": "rm -rf dist && tsc -p tsconfig.json",

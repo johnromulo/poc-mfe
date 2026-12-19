@@ -137,12 +137,6 @@ export const versionsCss = /* css */ `
 .rv-seg-opt[data-disabled] { opacity: .45; cursor: not-allowed; text-decoration: line-through; text-decoration-color: var(--rv-faint); }
 .rv-place-warn { margin: 0; font-size: 13px; line-height: 1.5; color: var(--rv-warn); }
 .rv-place-warn::before { content: "⚠ "; }
-.rv-usages { margin-top: 32px; }
-.rv-usages h3 { margin: 0 0 12px; font-family: var(--rv-display); font-size: 18px; }
-.rv-table { width: 100%; border-collapse: collapse; font-size: 14px; }
-.rv-table th { text-align: left; font-weight: 500; font-size: 12px; color: var(--rv-faint); padding: 0 12px 8px 0; border-bottom: 1px solid var(--rv-border); }
-.rv-table td { padding: 10px 12px 10px 0; border-bottom: 1px solid var(--rv-border); vertical-align: middle; }
-.rv-table td:last-child { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
 .rv-dim { color: var(--rv-faint); }
 .rv-where { font-family: var(--rv-mono); font-size: 12px; }
 .rv-panel { margin-top: 36px; max-width: 520px; padding: 24px; border-radius: 14px; border: 1px solid var(--rv-border); background: var(--rv-card); }

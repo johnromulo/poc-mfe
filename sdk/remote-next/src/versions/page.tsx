@@ -212,8 +212,8 @@ function LoadingSection({ settings, editable }: { settings: HostSettings; editab
     <section className="rv-section" aria-labelledby="rv-loading">
       <h2 id="rv-loading">Carregamento dos componentes</h2>
       <p>
-        <b>Padrão do app</b>: vale para os usos que não declaram o modo no código. Cada{" "}
-        <code>&lt;RemoteSlot&gt;</code> pode escolher o seu com <code>load</code>
+        <b>Padrão do app</b>: vale para os locais em &ldquo;Automático&rdquo; que não declaram o modo no código. Cada local
+        pode ter o seu: no card de cada componente (&ldquo;Em uso nestas páginas&rdquo;) ou no código, com <code>load</code>
         {r === "ppr" ? <> e <code>revalidate</code> (app com Cache Components / PPR).</> : " (app sem Cache Components)."}
       </p>
       <form key={`${eff.mode}:${eff.cacheLife}`} action={saveLoading} className="rv-modes-form">
@@ -263,7 +263,6 @@ function LoadingSection({ settings, editable }: { settings: HostSettings; editab
           </div>
         ) : null}
       </form>
-      <SlotUsages app={eff} places={settings.places} />
     </section>
   );
 }
@@ -361,54 +360,6 @@ function PlaceRow({ u, settings, editable }: { u: SlotUsage; settings: HostSetti
           {r}
         </p>
       ))}
-    </div>
-  );
-}
-
-/** Onde cada componente é usado neste app e em que modo (lido dos <RemoteSlot> do código no build). */
-function SlotUsages({ app, places }: { app: EffectiveLoading; places: HostSettings["places"] }) {
-  const usages = slotUsages();
-  if (!usages.length) return null;
-  return (
-    <div className="rv-usages">
-      <h3>Onde cada componente é usado</h3>
-      <table className="rv-table">
-        <thead>
-          <tr>
-            <th>Página</th>
-            <th>Componente</th>
-            <th>Modo</th>
-            <th>Definido por</th>
-          </tr>
-        </thead>
-        <tbody>
-          {usages.map((u) => {
-            const eff = slotLoading(app, u, undefined, places);
-            return (
-              <tr key={`${u.file}:${u.line}`}>
-                <td>
-                  <code>{u.route}</code>
-                </td>
-                <td>
-                  <code>{u.name}</code>
-                </td>
-                <td>
-                  {MODE_SHORT[eff.mode]}
-                  {eff.mode === "cache" ? <span className="rv-dim"> · {LIFE_LABEL[eff.cacheLife]}</span> : null}
-                </td>
-                <td>
-                  <span className={eff.source === "código" || eff.source === "tela" ? "rv-pill is-live" : "rv-pill is-pinned"}>
-                    {SOURCE_LABEL[eff.source]}
-                  </span>
-                  <span className="rv-dim rv-where">
-                    {u.file}:{u.line}
-                  </span>
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
     </div>
   );
 }

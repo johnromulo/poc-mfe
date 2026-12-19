@@ -2,6 +2,7 @@ import "server-only";
 import { createPublicKey, verify } from "node:crypto";
 import { revalidateTag } from "next/cache";
 import { registry } from "./registry.js";
+import { prefetchSkeletons } from "./skeleton.js";
 
 /**
  * Route Handler do webhook de publicação. O registry assina o corpo com a MESMA chave
@@ -30,6 +31,8 @@ export function createRevalidateHandler() {
     await registry.refresh(); // manifesto novo já, sem esperar o TTL
     // expire: 0 → próxima request já renderiza a versão nova (webhook não tem updateTag)
     for (const name of changed) revalidateTag(`remote:${name}`, { expire: 0 });
+    // já deixa no projeto o esqueleto das versões novas (a próxima página não espera a rede)
+    void prefetchSkeletons(changed);
     return Response.json({ ok: true, revalidated: changed });
   };
 }
