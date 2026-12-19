@@ -1,0 +1,17 @@
+node_modules
+.next
+dist
+keys
+.env.local
+dist-rsc
+*.tsbuildinfo
+.DS_Store
+.turbo
+.pnpm-store
+
+# Skills de terceiros não vão para o git: o skills-lock.json registra a origem.
+.claude/skills/*
+.claude/settings.local.json
+
+# huashu-design: estado local do skill (ledger/aprendizados)
+.huashu-design

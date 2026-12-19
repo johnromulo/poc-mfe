@@ -1,0 +1,21 @@
+{
+  "name": "@poc/remote-next",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Integração Next.js do motor de componentes remotos (RemoteComponent, ilha client, config)",
+  "exports": {
+    ".": "./src/index.ts",
+    "./config": "./src/config.mjs",
+    "./cart": "./src/cart.ts",
+    "./cached": "./src/cached.tsx"
+  },
+  "dependencies": {
+    "@poc/remote-runtime": "workspace:*",
+    "server-only": "^0.0.1"
+  },
+  "peerDependencies": {
+    "next": ">=15",
+    "react": "^19",
+    "react-dom": "^19"
+  }
+}

@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vitrine Viva · Dir-3 Símbolo de encaixe</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..900&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* =====================================================================
+   TOKENS — definidos pelo host. Os componentes remotos só podem ler
+   estas variáveis; nenhum deles depende de CSS global do host.
+   Contraste (WCAG): island #E4572E só leva texto PRETO (5,7:1);
+   texto island sobre branco usa --vv-island-ink (5,9:1);
+   client #2B59C3 + branco (6,3:1); rsc #1E7F5C + branco (4,9:1).
+   ===================================================================== */
+:root {
+  --vv-island: #E4572E;
+  --vv-island-ink: #B33C17;
+  --vv-island-on: #000000;
+  --vv-client: #2B59C3;
+  --vv-client-on: #FFFFFF;
+  --vv-rsc: #1E7F5C;
+  --vv-rsc-on: #FFFFFF;
+  --vv-black: #111111;
+  --vv-white: #FFFFFF;
+  --vv-paper: #F4F2EE;
+  --vv-line: #D9D6D0;
+  --vv-muted: #4D4A45;
+
+  --vv-font-display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --vv-font-body: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --vv-font-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+
+  --vv-text-body: 16px;
+  --vv-text-small: 14px;
+  --vv-text-label: 12px;
+
+  --vv-rule: 10px;          /* barra superior grossa na cor do tipo */
+  --vv-radius: 0px;
+  --vv-target: 44px;        /* alvo clicável mínimo */
+  --vv-gap: 24px;
+  --vv-page: 1280px;
+  --vv-ease: cubic-bezier(.2, .9, .25, 1.15);
+}
+
+/* ---------- host: base ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  font-family: var(--vv-font-body);
+  font-size: var(--vv-text-body);
+  line-height: 1.5;
+  color: var(--vv-black);
+  background: var(--vv-white);
+  -webkit-font-smoothing: antialiased;
+}
+img { display: block; max-width: 100%; }
+button { font: inherit; }
+:focus-visible { outline: 3px solid var(--vv-black); outline-offset: 3px; }
+
+.host-wrap { max-width: var(--vv-page); margin: 0 auto; padding: 0 40px; }
+
+/* ---------- host: cabeçalho ---------- */
+.host-header {
+  position: sticky; top: 0; z-index: 50;
+  background: var(--vv-white);
+  border-bottom: 2px solid var(--vv-black);
+}
+.host-header__row {
+  display: flex; align-items: center; gap: 32px;
+  height: 72px;
+}
+.host-brand {
+  display: flex; align-items: center; gap: 12px;
+  font-family: var(--vv-font-display);
+  font-weight: 800; font-stretch: 112%;
+  font-size: 22px; letter-spacing: -0.01em;
+  color: var(--vv-black); text-decoration: none;
+  min-height: var(--vv-target);
+}
+.host-brand svg { width: 30px; height: 30px; }
+.host-nav { display: flex; align-items: center; gap: 4px; margin-left: auto; }
+.host-nav a {
+  display: inline-flex; align-items: center; gap: 10px;
+  min-height: var(--vv-target); padding: 0 14px;
+  color: var(--vv-black); text-decoration: none; font-weight: 600;
+}
+.host-nav a:hover { text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 2px; }
+.host-nav a[aria-current="page"] { text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 2px; }
+
+/* Raio-X toggle: sempre no mesmo lugar (canto direito do cabeçalho fixo) */
+.host-xray {
+  display: inline-flex; align-items: center; gap: 10px;
+  min-height: var(--vv-target); padding: 0 16px 0 12px;
+  border: 2px solid var(--vv-black); background: var(--vv-white);
+  color: var(--vv-black); font-weight: 700; cursor: pointer;
+}
+.host-xray__switch {
+  position: relative; width: 38px; height: 22px;
+  border: 2px solid var(--vv-black); background: var(--vv-white);
+}
+.host-xray__switch::after {
+  content: ""; position: absolute; top: 2px; left: 2px;
+  width: 14px; height: 14px; background: var(--vv-black);
+  transition: transform .25s var(--vv-ease);
+}
+.host-xray__keys { display: inline-flex; gap: 3px; }
+.host-xray__keys i { width: 10px; height: 10px; display: block; }
+.host-xray__keys i:nth-child(1) { background: var(--vv-island); }
+.host-xray__keys i:nth-child(2) { background: var(--vv-client); }
+.host-xray__keys i:nth-child(3) { background: var(--vv-rsc); }
+.host-xray[aria-pressed="true"] { background: var(--vv-black); color: var(--vv-white); }
+.host-xray[aria-pressed="true"] .host-xray__switch { border-color: var(--vv-white); background: var(--vv-black); }
+.host-xray[aria-pressed="true"] .host-xray__switch::after { background: var(--vv-white); transform: translateX(16px); }
+
+.host-xraybar {
+  display: none;
+  background: var(--vv-black); color: var(--vv-white);
+  font-family: var(--vv-font-mono); font-size: 13px;
+}
+.host-xraybar .host-wrap { display: flex; flex-wrap: wrap; gap: 8px 28px; align-items: center; min-height: 40px; padding-top: 6px; padding-bottom: 6px; }
+.host-xraybar__key { display: inline-flex; align-items: center; gap: 8px; }
+.host-xraybar__key i { width: 12px; height: 12px; display: block; outline: 1px solid var(--vv-white); }
+body.is-xray .host-xraybar { display: block; }
+
+/* ---------- host: seções ---------- */
+.host-section { padding: 96px 0 0; }
+.host-section__head { display: flex; align-items: end; justify-content: space-between; gap: 24px; margin-bottom: 32px; }
+.host-h2 {
+  font-family: var(--vv-font-display); font-weight: 800; font-stretch: 108%;
+  font-size: clamp(30px, 3.4vw, 46px); line-height: 1.02; letter-spacing: -0.02em;
+  margin: 0;
+}
+.host-lede { margin: 12px 0 0; max-width: 60ch; color: var(--vv-muted); font-size: 18px; }
+.host-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--vv-gap); }
+
+/* =====================================================================
+   REMOTO: promo-banner@1.0.0 (island, sem hidratação)
+   ===================================================================== */
+.vv-promo { display: grid; grid-template-columns: 1fr 1fr; min-height: min(calc(100vh - 74px), 780px); background: var(--vv-white); }
+.vv-promo__field {
+  background: var(--vv-island);
+  display: grid; place-items: center;
+  overflow: hidden; position: relative;
+}
+.vv-promo__symbol { width: min(58%, 420px); height: auto; overflow: visible; margin-top: 12%; }
+.vv-promo__text {
+  display: flex; flex-direction: column; justify-content: center;
+  padding: 64px clamp(32px, 6vw, 96px);
+}
+.vv-promo__title {
+  font-family: var(--vv-font-display); font-weight: 900; font-stretch: 100%;
+  font-size: clamp(48px, 6.2vw, 92px); line-height: .94; letter-spacing: -0.035em;
+  margin: 0 0 28px;
+}
+.vv-promo__title span { display: block; }
+.vv-promo__sub { font-size: clamp(18px, 1.5vw, 22px); line-height: 1.45; max-width: 30ch; margin: 0 0 40px; color: var(--vv-black); }
+.vv-promo__actions { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; }
+.vv-promo__cta {
+  display: inline-flex; align-items: center; min-height: 56px; padding: 0 28px;
+  background: var(--vv-black); color: var(--vv-white);
+  font-weight: 700; text-decoration: none; letter-spacing: .01em;
+}
+.vv-promo__cta:hover { background: #333; }
+.vv-promo__link {
+  display: inline-flex; align-items: center; min-height: var(--vv-target);
+  color: var(--vv-black); font-weight: 600;
+  text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 2px;
+}
+.vv-promo__kinds { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; margin-top: 64px; max-width: 520px; }
+.vv-promo__kind { border-top: var(--vv-rule) solid; padding: 12px 16px 0 0; }
+.vv-promo__kind--island { border-color: var(--vv-island); }
+.vv-promo__kind--client { border-color: var(--vv-client); }
+.vv-promo__kind--rsc { border-color: var(--vv-rsc); }
+.vv-promo__kind b { display: block; font-family: var(--vv-font-mono); font-size: 16px; }
+.vv-promo__kind span { display: block; font-size: 14px; color: var(--vv-muted); line-height: 1.35; margin-top: 2px; }
+
+/* símbolo de encaixe: o quadrado com recorte (socket) e a peça (piece) */
+.vv-mark__socket { fill: var(--vv-white); }
+.vv-mark__piece { fill: var(--vv-black); }
+.vv-promo__symbol .vv-mark__piece { transform: translateY(-52px); }
+
+/* animação de entrada orquestrada: a peça desce e encaixa; o texto vem depois */
+@media (prefers-reduced-motion: no-preference) {
+  .is-loading .vv-promo__symbol .vv-mark__piece { transform: translateY(-120px); }
+  .vv-promo__symbol .vv-mark__piece { transition: transform .75s var(--vv-ease) .35s; }
+  .is-loading .vv-promo__symbol .vv-mark__socket { transform: scale(.94); transform-origin: 50% 50%; transform-box: fill-box; }
+  .vv-promo__symbol .vv-mark__socket { transition: transform .6s cubic-bezier(.2,.8,.2,1); transform-box: fill-box; transform-origin: 50% 50%; }
+  .is-loading .vv-promo__title span, .is-loading .vv-promo__sub, .is-loading .vv-promo__actions, .is-loading .vv-promo__kinds { opacity: 0; transform: translateY(18px); }
+  .vv-promo__title span, .vv-promo__sub, .vv-promo__actions, .vv-promo__kinds { transition: opacity .5s ease, transform .6s cubic-bezier(.2,.8,.2,1); }
+  .vv-promo__title span:nth-child(1) { transition-delay: .9s; }
+  .vv-promo__title span:nth-child(2) { transition-delay: 1s; }
+  .vv-promo__sub { transition-delay: 1.12s; }
+  .vv-promo__actions { transition-delay: 1.22s; }
+  .vv-promo__kinds { transition-delay: 1.32s; }
+}
+
+/* =====================================================================
+   REMOTO: product-card@1.2.0 (island, hidrata ao ficar visível)
+   A cor da barra superior vem de --vv-card-kind (diz o tipo de entrega).
+   ===================================================================== */
+.vv-product-card {
+  --vv-card-kind: var(--vv-island);
+  display: flex; flex-direction: column;
+  background: var(--vv-white);
+  border-top: var(--vv-rule) solid var(--vv-card-kind);
+  border-radius: var(--vv-radius);
+  height: 100%;
+}
+.vv-product-card--client { --vv-card-kind: var(--vv-client); }
+.vv-product-card--rsc { --vv-card-kind: var(--vv-rsc); }
+.vv-product-card__frame {
+  aspect-ratio: 1 / 1; overflow: hidden;
+  background: var(--vv-paper);
+  border-left: 1px solid var(--vv-line); border-right: 1px solid var(--vv-line);
+}
+.vv-product-card__img { width: 100%; height: 100%; object-fit: cover; transition: transform .5s cubic-bezier(.2,.8,.2,1); }
+.vv-product-card:hover .vv-product-card__img { transform: scale(1.035); }
+.vv-product-card__body {
+  display: grid; gap: 4px; padding: 18px 18px 20px;
+  border: 1px solid var(--vv-line); border-top: 0;
+  flex: 1;
+}
+.vv-product-card__name { font-family: var(--vv-font-display); font-weight: 700; font-size: 20px; line-height: 1.2; margin: 0; }
+.vv-product-card__price { font-family: var(--vv-font-display); font-weight: 500; font-size: 18px; margin: 0 0 14px; font-variant-numeric: tabular-nums; }
+.vv-product-card__buy { display: flex; gap: 10px; align-items: stretch; margin-top: auto; }
+.vv-product-card__qty { display: inline-grid; grid-template-columns: 44px 36px 44px; border: 2px solid var(--vv-black); }
+.vv-product-card__qty-btn {
+  min-height: var(--vv-target); border: 0; background: var(--vv-white);
+  font-size: 22px; line-height: 1; font-weight: 600; cursor: pointer; color: var(--vv-black);
+}
+.vv-product-card__qty-btn:hover { background: var(--vv-paper); }
+.vv-product-card__qty-btn:disabled { color: #8A867F; cursor: default; background: var(--vv-white); }
+.vv-product-card__qty-value { display: grid; place-items: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+.vv-product-card__add {
+  flex: 1; min-height: var(--vv-target); padding: 0 14px;
+  border: 2px solid var(--vv-black); background: var(--vv-black); color: var(--vv-white);
+  font-weight: 700; cursor: pointer; white-space: nowrap;
+  transition: background .2s;
+}
+.vv-product-card__add:hover { background: #333; }
+.vv-product-card__add.is-done { background: var(--vv-white); color: var(--vv-black); }
+
+/* =====================================================================
+   REMOTO: cart-badge@1.1.0 (island, hidrata no idle)
+   ===================================================================== */
+.vv-cart-badge {
+  display: inline-grid; place-items: center;
+  min-width: 26px; height: 26px; padding: 0 6px;
+  background: var(--vv-island); color: var(--vv-island-on);
+  font-weight: 800; font-size: 14px; font-variant-numeric: tabular-nums;
+}
+.vv-cart-badge.is-bump { animation: vv-bump .45s var(--vv-ease); }
+@keyframes vv-bump { 0% { transform: scale(1); } 35% { transform: scale(1.45) rotate(-6deg); } 100% { transform: scale(1); } }
+
+/* ---------- host: faixa do Laboratório ---------- */
+.host-lab { padding-bottom: 0; }
+.host-lab__kinds { display: grid; grid-template-columns: repeat(3, 1fr); }
+.host-lab__kind { padding: 32px 32px 40px; display: flex; flex-direction: column; gap: 20px; }
+.host-lab__kind--island { background: var(--vv-island); color: var(--vv-island-on); }
+.host-lab__kind--client { background: var(--vv-client); color: var(--vv-client-on); }
+.host-lab__kind--rsc { background: var(--vv-rsc); color: var(--vv-rsc-on); }
+.host-lab__name { font-family: var(--vv-font-mono); font-weight: 600; font-size: 40px; line-height: 1; margin: 0; letter-spacing: -0.02em; }
+.host-lab__desc { margin: 0; font-size: 16px; line-height: 1.45; max-width: 34ch; min-height: 4.4em; }
+.host-lab__slot { color: var(--vv-black); }
+.host-lab__slot .vv-product-card { border-top-color: var(--vv-black); }
+.host-lab__slot .vv-product-card__frame { aspect-ratio: 2 / 1; }
+
+/* =====================================================================
+   REMOTO: vitrine-rsc@1.0.0 (rsc, renderizado no registry)
+   ===================================================================== */
+.vv-rsc-shelf { border-top: var(--vv-rule) solid var(--vv-rsc); background: var(--vv-white); border-bottom: 1px solid var(--vv-line); }
+.vv-rsc-shelf__inner { display: grid; grid-template-columns: 2fr 3fr; gap: 40px; padding: 32px 0 28px; }
+.vv-rsc-shelf__group h3 { font-family: var(--vv-font-display); font-weight: 800; font-size: 24px; margin: 0 0 16px; }
+.vv-rsc-shelf__items { display: grid; gap: 16px; }
+.vv-rsc-shelf__group--treino .vv-rsc-shelf__items { grid-template-columns: repeat(2, 1fr); }
+.vv-rsc-shelf__group--casa .vv-rsc-shelf__items { grid-template-columns: repeat(3, 1fr); }
+.vv-rsc-shelf__item { display: grid; grid-template-columns: 88px 1fr; gap: 14px; align-items: start; }
+.vv-rsc-shelf__photo { width: 88px; aspect-ratio: 1/1; object-fit: cover; background: var(--vv-paper); }
+.vv-rsc-shelf__item p { margin: 0; }
+.vv-rsc-shelf__name { font-weight: 700; font-size: 16px; line-height: 1.25; }
+.vv-rsc-shelf__price { font-size: 15px; font-variant-numeric: tabular-nums; }
+.vv-rsc-shelf__stock {
+  display: inline-block; margin-top: 8px; padding: 3px 8px;
+  font-size: 12px; font-weight: 700; line-height: 1.4;
+  border: 2px solid var(--vv-black);
+}
+.vv-rsc-shelf__stock--ok { background: var(--vv-white); color: var(--vv-black); }
+.vv-rsc-shelf__stock--low { background: var(--vv-black); color: var(--vv-white); }
+.vv-rsc-shelf__stock--out { background: var(--vv-paper); color: var(--vv-muted); border-color: var(--vv-muted); }
+.vv-rsc-shelf__item--out .vv-rsc-shelf__photo { filter: grayscale(1); opacity: .6; }
+.vv-rsc-shelf__stamp {
+  grid-column: 1 / -1; margin: 0; padding-top: 16px; border-top: 1px solid var(--vv-line);
+  font-family: var(--vv-font-mono); font-size: 13px; color: var(--vv-muted);
+}
+
+/* ---------- slot de fallback (host) ---------- */
+.host-fallback {
+  display: flex; align-items: center; gap: 18px;
+  padding: 20px 24px; border: 2px dashed #8A867F; color: var(--vv-muted);
+  background: var(--vv-white);
+}
+.host-fallback svg { width: 36px; height: 36px; flex: none; }
+.host-fallback p { margin: 0; font-size: 16px; }
+
+.host-footer { margin-top: 96px; border-top: 2px solid var(--vv-black); padding: 28px 0 40px; font-size: 14px; color: var(--vv-muted); }
+.host-footer .host-wrap { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+
+/* =====================================================================
+   RAIO-X (host): cada [data-remote] ganha moldura + etiqueta na cor do tipo
+   ===================================================================== */
+[data-remote] { position: relative; }
+.xr-tag { display: none; }
+body.is-xray [data-remote]::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 5;
+  border: 4px solid var(--xr-kind);
+  box-shadow: inset 0 0 0 2px var(--vv-white), 0 0 0 2px var(--vv-white);
+  animation: xr-in .35s ease both;
+}
+body.is-xray [data-remote] { --xr-kind: var(--vv-black); }
+body.is-xray [data-kind="island"] { --xr-kind: var(--vv-island); --xr-on: var(--vv-island-on); }
+body.is-xray [data-kind="client"] { --xr-kind: var(--vv-client); --xr-on: var(--vv-client-on); }
+body.is-xray [data-kind="rsc"]    { --xr-kind: var(--vv-rsc);    --xr-on: var(--vv-rsc-on); }
+body.is-xray [data-kind="missing"] { --xr-kind: var(--vv-black); --xr-on: var(--vv-white); }
+body.is-xray .xr-tag {
+  display: block; position: absolute; top: 4px; left: 4px; z-index: 6;
+  max-width: calc(100% - 8px);
+  background: var(--xr-kind); color: var(--xr-on);
+  border: 2px solid var(--vv-black);
+  font-family: var(--vv-font-mono); font-size: 12px; line-height: 1.45;
+  padding: 6px 9px 7px; pointer-events: none;
+  animation: xr-in .35s ease both;
+}
+.xr-tag__name { display: block; font-weight: 600; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.xr-tag dl { display: grid; grid-template-columns: auto 1fr; gap: 0 10px; margin: 3px 0 0; }
+.xr-tag dt { opacity: .85; }
+.xr-tag dd { margin: 0; font-weight: 600; white-space: nowrap; }
+.xr-tag__status.is-changed { animation: xr-flash .6s ease; }
+@keyframes xr-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes xr-flash { 0%, 100% { background: transparent; } 30% { background: var(--vv-white); color: var(--vv-black); } }
+/* tags compactas para o badge do cabeçalho */
+body.is-xray .host-nav [data-remote] { display: inline-block; }
+body.is-xray .host-nav [data-remote] .xr-tag { top: calc(100% + 52px); left: auto; right: -8px; max-width: none; width: max-content; }
+/* containers largos: etiqueta em uma linha, sobre a borda superior, sem cobrir conteúdo */
+body.is-xray .xr-tag.xr-tag--row {
+  top: -15px; left: 16px; max-width: calc(100% - 32px);
+  display: flex; align-items: baseline; gap: 16px; padding: 4px 10px;
+  white-space: nowrap; overflow: hidden;
+}
+body.is-xray [data-remote^="promo-banner"] > .xr-tag--row { top: 12px; }
+.xr-tag--row .xr-tag__name { overflow: visible; }
+.xr-tag--row dl { display: flex; gap: 0 6px; margin: 0; }
+.xr-tag--row dd { margin-right: 12px; }
+body.is-xray .host-nav [data-remote]::after { inset: -4px; }
+
+/* ---------- responsivo ---------- */
+@media (max-width: 1100px) {
+  .host-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .host-lab__kinds { grid-template-columns: 1fr; }
+  .host-lab__desc { min-height: 0; }
+  .host-lab__kind { display: grid; grid-template-columns: 1fr 1fr; gap: 24px 32px; align-items: start; }
+  .host-lab__kind .host-lab__slot { grid-column: 2; grid-row: 1 / span 2; }
+  .vv-rsc-shelf__inner { grid-template-columns: 1fr; }
+}
+@media (max-width: 820px) {
+  .host-wrap { padding: 0 20px; }
+  .vv-promo { grid-template-columns: 1fr; min-height: 0; max-height: none; }
+  .vv-promo__field { aspect-ratio: 5 / 4; }
+  .vv-promo__symbol { width: min(46%, 300px); margin-top: 16%; }
+  .vv-promo__text { padding: 40px 20px 48px; }
+  .vv-promo__kinds { margin-top: 44px; }
+  .host-header__row { flex-wrap: wrap; height: auto; padding: 8px 20px; gap: 8px 12px; }
+  .host-nav { order: 3; width: 100%; margin-left: -14px; }
+  .host-xray { margin-left: auto; }
+  .host-section { padding-top: 64px; }
+  .host-lab__kind { display: flex; padding: 28px 20px 32px; }
+  .vv-rsc-shelf__group--casa .vv-rsc-shelf__items,
+  .vv-rsc-shelf__group--treino .vv-rsc-shelf__items { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) {
+  body { font-size: 16px; }
+  .host-grid { grid-template-columns: 1fr; }
+  .host-section__head { flex-direction: column; align-items: start; }
+  .host-fallback { align-items: flex-start; }
+  .vv-promo__kind span { font-size: 14px; }
+}
+@media (max-width: 420px) {
+  .host-xray__keys { display: none; }
+  .host-brand { font-size: 20px; }
+}
+body.no-intro *, body.no-intro *::before, body.no-intro *::after { transition: none !important; animation: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body class="is-loading">
+
+<!-- símbolo reutilizável: encaixe -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <!-- quadrado 100×100 com recorte de 34×38 no meio da borda superior -->
+    <path id="mark-socket" d="M0 0 H33 V38 H67 V0 H100 V100 H0 Z"/>
+    <rect id="mark-piece" x="33" y="0" width="34" height="38"/>
+  </defs>
+</svg>
+
+<header class="host-header">
+  <div class="host-wrap host-header__row">
+    <a class="host-brand" href="#inicio" aria-label="Vitrine Viva, início">
+      <svg viewBox="0 0 100 100" aria-hidden="true">
+        <use href="#mark-socket" fill="#111"/>
+        <use href="#mark-piece" fill="#E4572E"/>
+      </svg>
+      Vitrine Viva
+    </a>
+    <nav class="host-nav" aria-label="Principal">
+      <a href="#inicio" aria-current="page">Início</a>
+      <a href="#laboratorio">Laboratório</a>
+      <a href="#carrinho" id="cart-link" aria-label="Carrinho, 0 itens">
+        Carrinho
+        <span data-remote="cart-badge@1.1.0" data-kind="island" data-hydrate="idle" data-ms="1.8" data-origin="registry :4001" data-status="ssr">
+          <span class="vv-cart-badge" id="cart-count">0</span>
+        </span>
+      </a>
+    </nav>
+    <button class="host-xray" id="xray-toggle" type="button" aria-pressed="false">
+      <span class="host-xray__switch" aria-hidden="true"></span>
+      Raio-X
+      <span class="host-xray__keys" aria-hidden="true"><i></i><i></i><i></i></span>
+    </button>
+  </div>
+  <div class="host-xraybar" aria-live="polite">
+    <div class="host-wrap">
+      <span id="xray-count">Raio-X ligado</span>
+      <span class="host-xraybar__key"><i style="background:var(--vv-island)"></i>island</span>
+      <span class="host-xraybar__key"><i style="background:var(--vv-client)"></i>client</span>
+      <span class="host-xraybar__key"><i style="background:var(--vv-rsc)"></i>rsc</span>
+      <span class="host-xraybar__key"><i style="background:var(--vv-black)"></i>indisponível</span>
+    </div>
+  </div>
+</header>
+
+<main id="inicio">
+
+  <!-- remoto: promo-banner -->
+  <section data-remote="promo-banner@1.0.0" data-kind="island" data-hydrate="nenhuma" data-ms="2.6" data-origin="registry :4001" data-status="ssr">
+    <div class="vv-promo">
+      <div class="vv-promo__field">
+        <svg class="vv-promo__symbol" viewBox="0 0 100 100" role="img" aria-label="Símbolo de encaixe: um quadrado com um recorte onde a peça entra">
+          <use class="vv-mark__socket" href="#mark-socket"/>
+          <use class="vv-mark__piece" href="#mark-piece"/>
+        </svg>
+      </div>
+      <div class="vv-promo__text">
+        <h1 class="vv-promo__title"><span>Semana dos</span><span>componentes</span></h1>
+        <p class="vv-promo__sub">Esta vitrine foi publicada em runtime: nenhum app foi recompilado.</p>
+        <div class="vv-promo__actions">
+          <a class="vv-promo__cta" href="#destaques">Ver os destaques</a>
+          <a class="vv-promo__link" href="#laboratorio">Abrir o Laboratório</a>
+        </div>
+        <div class="vv-promo__kinds" aria-label="Os três tipos de microcomponente">
+          <div class="vv-promo__kind vv-promo__kind--island"><b>island</b><span>HTML do servidor, raiz própria</span></div>
+          <div class="vv-promo__kind vv-promo__kind--client"><b>client</b><span>ESM dentro da árvore do host</span></div>
+          <div class="vv-promo__kind vv-promo__kind--rsc"><b>rsc</b><span>Flight vindo do servidor</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- produtos em destaque -->
+  <section class="host-section" id="destaques">
+    <div class="host-wrap">
+      <div class="host-section__head">
+        <h2 class="host-h2">Em destaque</h2>
+      </div>
+      <div class="host-grid" id="product-grid"></div>
+
+      <div style="margin-top: 40px" data-remote="cupom-relampago@2.0.0" data-kind="missing" data-hydrate="não carregou" data-ms="—" data-origin="registry :4001" data-status="404, fallback">
+        <div class="host-fallback" role="status">
+          <svg viewBox="0 0 100 100" aria-hidden="true">
+            <path d="M3 3 H33 V41 H67 V3 H97 V97 H3 Z" fill="none" stroke="#8A867F" stroke-width="6" stroke-linejoin="miter"/>
+          </svg>
+          <p>Componente indisponível. O resto da página continua funcionando.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Laboratório -->
+  <section class="host-section host-lab" id="laboratorio">
+    <div class="host-wrap">
+      <div class="host-section__head">
+        <div>
+          <h2 class="host-h2">Os três tipos de microcomponente</h2>
+          <p class="host-lede">O mesmo cartão de produto, entregue de três formas. Por fora, igual. Ligue o Raio-X para ver a diferença.</p>
+        </div>
+      </div>
+    </div>
+    <div class="host-lab__kinds">
+      <div class="host-lab__kind host-lab__kind--island">
+        <h3 class="host-lab__name">island</h3>
+        <p class="host-lab__desc">HTML do servidor + raiz React própria hidratada no cliente.</p>
+        <div class="host-lab__slot" data-lab="island"></div>
+      </div>
+      <div class="host-lab__kind host-lab__kind--client">
+        <h3 class="host-lab__name">client</h3>
+        <p class="host-lab__desc">Módulo ESM baixado em runtime, roda dentro da árvore React do host.</p>
+        <div class="host-lab__slot" data-lab="client"></div>
+      </div>
+      <div class="host-lab__kind host-lab__kind--rsc">
+        <h3 class="host-lab__name">rsc</h3>
+        <p class="host-lab__desc">React Server Component renderizado no servidor do registry e enviado como Flight. Estoque e token da API ficam no servidor.</p>
+        <div class="host-lab__slot" data-lab="rsc"></div>
+      </div>
+    </div>
+
+    <!-- remoto: vitrine RSC -->
+    <div data-remote="vitrine-rsc@1.0.0" data-kind="rsc" data-hydrate="nenhuma (servidor)" data-ms="11.4" data-origin="rsc :4002" data-status="streamed">
+      <div class="vv-rsc-shelf">
+        <div class="host-wrap vv-rsc-shelf__inner">
+          <div class="vv-rsc-shelf__group vv-rsc-shelf__group--treino">
+            <h3>Treino</h3>
+            <div class="vv-rsc-shelf__items">
+              <div class="vv-rsc-shelf__item">
+                <img class="vv-rsc-shelf__photo" src="../assets/img/tenis-court.jpg" alt="Tênis Court branco com listras azuis">
+                <div><p class="vv-rsc-shelf__name">Tênis Court</p><p class="vv-rsc-shelf__price">R$ 349,00</p><span class="vv-rsc-shelf__stock vv-rsc-shelf__stock--ok">3 em estoque</span></div>
+              </div>
+              <div class="vv-rsc-shelf__item">
+                <img class="vv-rsc-shelf__photo" src="../assets/img/relogio-smart.jpg" alt="Relógio Smart com pulseira cinza">
+                <div><p class="vv-rsc-shelf__name">Relógio Smart</p><p class="vv-rsc-shelf__price">R$ 899,00</p><span class="vv-rsc-shelf__stock vv-rsc-shelf__stock--low">últimas unidades</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="vv-rsc-shelf__group vv-rsc-shelf__group--casa">
+            <h3>Casa</h3>
+            <div class="vv-rsc-shelf__items">
+              <div class="vv-rsc-shelf__item">
+                <img class="vv-rsc-shelf__photo" src="../assets/img/vaso-costela.jpg" alt="Costela-de-adão em vaso branco">
+                <div><p class="vv-rsc-shelf__name">Costela-de-adão</p><p class="vv-rsc-shelf__price">R$ 189,00</p><span class="vv-rsc-shelf__stock vv-rsc-shelf__stock--ok">3 em estoque</span></div>
+              </div>
+              <div class="vv-rsc-shelf__item">
+                <img class="vv-rsc-shelf__photo" src="../assets/img/planta-suspensa.jpg" alt="Planta suspensa em vaso de barro">
+                <div><p class="vv-rsc-shelf__name">Planta suspensa</p><p class="vv-rsc-shelf__price">R$ 79,90</p><span class="vv-rsc-shelf__stock vv-rsc-shelf__stock--low">últimas unidades</span></div>
+              </div>
+              <div class="vv-rsc-shelf__item vv-rsc-shelf__item--out">
+                <img class="vv-rsc-shelf__photo" src="../assets/img/fone-studio.jpg" alt="Fone Compacto cinza">
+                <div><p class="vv-rsc-shelf__name">Fone Compacto</p><p class="vv-rsc-shelf__price">R$ 149,00</p><span class="vv-rsc-shelf__stock vv-rsc-shelf__stock--out">esgotado</span></div>
+              </div>
+            </div>
+          </div>
+          <p class="vv-rsc-shelf__stamp">renderizado no registry às 18:42:07</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="host-footer" id="carrinho">
+  <div class="host-wrap">
+    <span>Vitrine Viva é uma loja fictícia, montada para a POC de micro front-ends em runtime.</span>
+    <span>Checkout em zona separada.</span>
+  </div>
+</footer>
+
+<template id="tpl-card">
+  <article class="vv-product-card">
+    <div class="vv-product-card__frame"><img class="vv-product-card__img" alt=""></div>
+    <div class="vv-product-card__body">
+      <h3 class="vv-product-card__name"></h3>
+      <p class="vv-product-card__price"></p>
+      <div class="vv-product-card__buy">
+        <div class="vv-product-card__qty" role="group">
+          <button class="vv-product-card__qty-btn" type="button" data-step="-1">−</button>
+          <span class="vv-product-card__qty-value" aria-live="polite">1</span>
+          <button class="vv-product-card__qty-btn" type="button" data-step="1">+</button>
+        </div>
+        <button class="vv-product-card__add" type="button">Adicionar</button>
+      </div>
+    </div>
+  </article>
+</template>
+
+<script>
+(function () {
+  var brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+  var products = [
+    { name: 'Tênis Runner',  price: 399.90, img: 'tenis-runner.jpg', alt: 'Tênis Runner preto de lona', ms: '3.4' },
+    { name: 'Mochila Trilha', price: 249.00, img: 'mochila-trilha.jpg', alt: 'Mochila Trilha preta e vermelha', ms: '3.1' },
+    { name: 'Relógio Smart', price: 899.00, img: 'relogio-smart.jpg', alt: 'Relógio Smart com pulseira cinza', ms: '3.7' },
+    { name: 'Fone Studio',   price: 329.50, img: 'headphone-dj.jpg', alt: 'Fone Studio preto over-ear', ms: '2.9' }
+  ];
+  var tpl = document.getElementById('tpl-card');
+  var cartCount = 0;
+  var badge = document.getElementById('cart-count');
+  var cartLink = document.getElementById('cart-link');
+
+  function buildCard(p, variant) {
+    var node = tpl.content.firstElementChild.cloneNode(true);
+    if (variant && variant !== 'island') node.classList.add('vv-product-card--' + variant);
+    var img = node.querySelector('.vv-product-card__img');
+    img.src = '../assets/img/' + p.img; img.alt = p.alt;
+    if (variant === 'island' && p.lab) img.loading = 'lazy';
+    node.querySelector('.vv-product-card__name').textContent = p.name;
+    node.querySelector('.vv-product-card__price').textContent = brl.format(p.price);
+    node.querySelector('.vv-product-card__qty').setAttribute('aria-label', 'Quantidade de ' + p.name);
+    node.querySelector('[data-step="-1"]').setAttribute('aria-label', 'Diminuir');
+    node.querySelector('[data-step="1"]').setAttribute('aria-label', 'Aumentar');
+    wire(node);
+    return node;
+  }
+
+  function wrapRemote(el, meta) {
+    var w = document.createElement('div');
+    w.setAttribute('data-remote', meta.name);
+    w.setAttribute('data-kind', meta.kind);
+    w.setAttribute('data-hydrate', meta.hydrate);
+    w.setAttribute('data-ms', meta.ms);
+    w.setAttribute('data-origin', meta.origin);
+    w.setAttribute('data-status', meta.status);
+    w.appendChild(el);
+    return w;
+  }
+
+  function wire(card) {
+    var qty = 1;
+    var val = card.querySelector('.vv-product-card__qty-value');
+    var minus = card.querySelector('[data-step="-1"]');
+    var add = card.querySelector('.vv-product-card__add');
+    function render() { val.textContent = qty; minus.disabled = qty <= 1; }
+    card.querySelectorAll('.vv-product-card__qty-btn').forEach(function (b) {
+      b.addEventListener('click', function () {
+        qty = Math.min(9, Math.max(1, qty + Number(b.dataset.step)));
+        render();
+      });
+    });
+    var t;
+    add.addEventListener('click', function () {
+      cartCount += qty;
+      badge.textContent = cartCount;
+      cartLink.setAttribute('aria-label', 'Carrinho, ' + cartCount + (cartCount === 1 ? ' item' : ' itens'));
+      badge.classList.remove('is-bump'); void badge.offsetWidth; badge.classList.add('is-bump');
+      add.textContent = qty > 1 ? qty + ' adicionados' : 'Adicionado';
+      add.classList.add('is-done');
+      clearTimeout(t);
+      t = setTimeout(function () { add.textContent = 'Adicionar'; add.classList.remove('is-done'); qty = 1; render(); }, 1400);
+    });
+    render();
+  }
+
+  // grade de destaques: 4 × product-card (island, visible)
+  var grid = document.getElementById('product-grid');
+  products.forEach(function (p) {
+    grid.appendChild(wrapRemote(buildCard(p, 'island'), {
+      name: 'product-card@1.2.0', kind: 'island', hydrate: 'visible', ms: p.ms, origin: 'registry :4001', status: 'ssr'
+    }));
+  });
+
+  // Laboratório: o mesmo cartão em três entregas
+  var labProduct = { name: 'Tênis Runner', price: 399.90, img: 'tenis-runner.jpg', alt: 'Tênis Runner preto de lona', lab: true };
+  var labMeta = {
+    island: { name: 'product-card@1.2.0', kind: 'island', hydrate: 'visible', ms: '3.4', origin: 'registry :4001', status: 'ssr' },
+    client: { name: 'product-card@1.2.0', kind: 'client', hydrate: 'ao montar (ESM)', ms: '6.2', origin: 'registry :4001', status: 'loading' },
+    rsc:    { name: 'product-card@1.2.0', kind: 'rsc', hydrate: 'nenhuma (servidor)', ms: '8.9', origin: 'rsc :4002', status: 'streamed' }
+  };
+  document.querySelectorAll('[data-lab]').forEach(function (slot) {
+    var k = slot.dataset.lab;
+    slot.appendChild(wrapRemote(buildCard(labProduct, k), labMeta[k]));
+  });
+
+  // Raio-X: etiquetas com metadados de cada fronteira remota
+  var remotes = Array.prototype.slice.call(document.querySelectorAll('[data-remote]'));
+  remotes.forEach(function (r) {
+    var tag = document.createElement('div');
+    tag.className = 'xr-tag';
+    tag.setAttribute('aria-hidden', 'true');
+    var ms = r.dataset.ms === '—' ? '—' : r.dataset.ms.replace('.', ',') + ' ms';
+    tag.innerHTML =
+      '<span class="xr-tag__name"></span><dl>' +
+      '<dt>tipo</dt><dd class="k"></dd>' +
+      '<dt>hidrata</dt><dd class="h"></dd>' +
+      '<dt>render</dt><dd class="m"></dd>' +
+      '<dt>status</dt><dd class="s xr-tag__status"></dd>' +
+      '<dt>origem</dt><dd class="o"></dd></dl>';
+    tag.querySelector('.xr-tag__name').textContent = r.dataset.remote;
+    tag.querySelector('.k').textContent = r.dataset.kind === 'missing' ? 'desconhecido' : r.dataset.kind;
+    tag.querySelector('.h').textContent = r.dataset.hydrate;
+    tag.querySelector('.m').textContent = ms;
+    tag.querySelector('.s').textContent = r.dataset.status;
+    tag.querySelector('.o').textContent = r.dataset.origin;
+    r.insertBefore(tag, r.firstChild);
+  });
+
+  function setStatus(r, s) {
+    r.dataset.status = s;
+    var el = r.querySelector(':scope > .xr-tag .s');
+    if (!el) return;
+    el.textContent = s;
+    el.classList.remove('is-changed'); void el.offsetWidth; el.classList.add('is-changed');
+  }
+
+  // simulação do ciclo de vida: ssr → hydrated conforme a estratégia
+  var io = 'IntersectionObserver' in window ? new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) {
+      if (e.isIntersecting) {
+        io.unobserve(e.target);
+        setTimeout(function () { setStatus(e.target, 'hydrated'); }, 250 + Math.random() * 300);
+      }
+    });
+  }, { threshold: 0.25 }) : null;
+  remotes.forEach(function (r) {
+    var h = r.dataset.hydrate;
+    if (h === 'visible') { io ? io.observe(r) : setStatus(r, 'hydrated'); }
+    else if (h === 'idle') { (window.requestIdleCallback || function (f) { setTimeout(f, 600); })(function () { setStatus(r, 'hydrated'); }); }
+    else if (r.dataset.kind === 'client') { setTimeout(function () { setStatus(r, 'mounted'); }, 700); }
+  });
+
+  // toggle
+  var btn = document.getElementById('xray-toggle');
+  var countEl = document.getElementById('xray-count');
+  var n = remotes.length;
+  function layoutTags() {
+    remotes.forEach(function (r) {
+      var tag = r.querySelector(':scope > .xr-tag');
+      if (tag) tag.classList.toggle('xr-tag--row', r.offsetWidth > 640);
+    });
+  }
+  window.addEventListener('resize', layoutTags);
+  function setXray(on) {
+    layoutTags();
+    document.body.classList.toggle('is-xray', on);
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    countEl.textContent = 'Raio-X ligado: ' + n + ' componentes remotos nesta página';
+    var url = location.pathname + location.search + (on ? '#xray' : '');
+    try { history.replaceState(null, '', url); } catch (e) {}
+  }
+  btn.addEventListener('click', function () { setXray(!document.body.classList.contains('is-xray')); });
+  if (location.hash === '#xray') setXray(true);
+
+  // entrada orquestrada (a peça desce e encaixa). #xray e #still pulam a entrada: estado final imediato, útil para capturas.
+  if (location.hash === '#xray' || location.hash === '#still') {
+    document.body.classList.add('no-intro');
+    document.body.classList.remove('is-loading');
+    remotes.forEach(function (r) { if (r.dataset.hydrate === 'visible' || r.dataset.hydrate === 'idle') setStatus(r, 'hydrated'); if (r.dataset.kind === 'client') setStatus(r, 'mounted'); });
+  } else {
+    setTimeout(function () { document.body.classList.remove('is-loading'); }, 30);
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+/* cart-badge — consome apenas tokens --vv-* do host */
+.vv-cart-badge {
+  display: inline-flex; align-items: center; gap: 10px; min-height: var(--vv-hit); padding: 0 8px 0 14px;
+  border-radius: 999px; text-decoration: none; color: var(--vv-text); font-weight: 500;
+}
+.vv-cart-badge:hover { background: var(--vv-surface); }
+.vv-cart-badge__icon { display: none; }
+.vv-cart-badge__count {
+  display: inline-grid; place-items: center; min-width: 28px; height: 28px; padding: 0 8px; border-radius: 999px;
+  background: var(--vv-action); color: var(--vv-action-ink); font-weight: 600; font-size: 14px; font-variant-numeric: tabular-nums;
+}
+.vv-cart-badge__count--empty { background: var(--vv-surface-2); color: var(--vv-text-muted); box-shadow: inset 0 0 0 1px var(--vv-line-strong); }
+.vv-cart-badge__count.is-bump { animation: vv-cart-bump 0.45s var(--vv-ease); }
+@keyframes vv-cart-bump { 35% { transform: scale(1.35); } }
+@media (max-width: 760px) {
+  .vv-cart-badge { gap: 6px; padding: 0 4px 0 8px; }
+  .vv-cart-badge__icon { display: block; }
+  .vv-cart-badge__word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+}

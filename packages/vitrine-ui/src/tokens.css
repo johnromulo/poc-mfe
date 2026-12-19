@@ -1,0 +1,45 @@
+/* =========================================================
+   TOKENS da Vitrine Viva — direção "Sinal ao vivo" (Huashu, Dir-1)
+   Contrato entre host e componentes remotos: o HOST define estas
+   variáveis; os remotos (CSS publicado pelo registry) só consomem.
+   Nenhuma outra coisa visual é compartilhada.
+   ========================================================= */
+:root {
+  /* superfícies (grafite quente) */
+  --vv-bg: #121212;
+  --vv-surface: #1b1b1a;
+  --vv-surface-2: #242422;
+  --vv-line: #34332f;
+  --vv-line-strong: #4a4944;
+  /* texto */
+  --vv-text: #eeeae2;
+  --vv-text-muted: #aba69b;
+  --vv-text-faint: #8f8a80;
+  /* acento: significa APENAS "isto chegou em runtime" */
+  --vv-accent: #8cff6e;
+  --vv-accent-dim: rgba(140, 255, 110, 0.16);
+  --vv-accent-glow: rgba(140, 255, 110, 0.38);
+  --vv-accent-ink: #0d1a08;
+  /* ação de compra (neutra, clara) */
+  --vv-action: #eeeae2;
+  --vv-action-hover: #ffffff;
+  --vv-action-ink: #141413;
+  /* estado */
+  --vv-stock-low: #f2b84b;
+  --vv-ok: #8cff6e;
+  /* pedestal de luz sob as fotos */
+  --vv-pedestal: radial-gradient(60% 55% at 50% 100%, rgba(255, 244, 222, 0.16), rgba(255, 244, 222, 0) 70%);
+  --vv-stage: #161615;
+  /* tipografia (faces via next/font, self-hosted pelo host) */
+  --vv-font-display: var(--vv-face-display, "Bricolage Grotesque"), var(--vv-face-body, system-ui), system-ui, sans-serif;
+  --vv-font-body: var(--vv-face-body, "Instrument Sans"), system-ui, sans-serif;
+  --vv-font-mono: var(--vv-face-mono, "JetBrains Mono"), ui-monospace, "SF Mono", monospace;
+  --vv-fs-body: 16px;
+  --vv-fs-small: 14px;
+  --vv-fs-label: 12px;
+  /* forma */
+  --vv-radius: 14px;
+  --vv-radius-sm: 8px;
+  --vv-hit: 44px;
+  --vv-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}

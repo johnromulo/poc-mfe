@@ -1,0 +1,27 @@
+{
+  "name": "@remotes/product-card",
+  "version": "1.3.0",
+  "description": "Card de produto com quantidade e adicionar ao carrinho (hidrata ao ficar visível)",
+  "private": true,
+  "type": "module",
+  "main": "src/index.tsx",
+  "style": "src/styles.css",
+  "mfe": {
+    "kind": "island",
+    "hydrate": "visible"
+  },
+  "dependencies": {
+    "@poc/commerce": "workspace:*"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/react": "^19",
+    "react": "19.3.1",
+    "typescript": "^5"
+  }
+}

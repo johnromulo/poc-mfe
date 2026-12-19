@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vitrine Viva · Dir-1 Sinal ao vivo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* =========================================================
+   TOKENS — definidos pelo host. Componentes remotos só
+   consomem estas variáveis; nada além disso é compartilhado.
+   ========================================================= */
+:root {
+  /* superfícies (grafite quente) */
+  --vv-bg: #121212;
+  --vv-surface: #1B1B1A;
+  --vv-surface-2: #242422;
+  --vv-line: #34332F;
+  --vv-line-strong: #4A4944;
+  /* texto */
+  --vv-text: #EEEAE2;
+  --vv-text-muted: #ABA69B;
+  --vv-text-faint: #8F8A80;
+  /* acento: significa apenas "isto chegou em runtime" */
+  --vv-accent: #8CFF6E;
+  --vv-accent-dim: rgba(140, 255, 110, .16);
+  --vv-accent-glow: rgba(140, 255, 110, .38);
+  --vv-accent-ink: #0D1A08;
+  /* ação de compra (neutra, clara) */
+  --vv-action: #EEEAE2;
+  --vv-action-ink: #141413;
+  /* estoque */
+  --vv-stock-low: #F2B84B;
+  /* pedestal de luz sob as fotos */
+  --vv-pedestal: radial-gradient(60% 55% at 50% 100%, rgba(255, 244, 222, .16), rgba(255, 244, 222, 0) 70%);
+  /* tipografia */
+  --vv-font-display: "Bricolage Grotesque", "Instrument Sans", system-ui, sans-serif;
+  --vv-font-body: "Instrument Sans", system-ui, sans-serif;
+  --vv-font-mono: "JetBrains Mono", ui-monospace, "SF Mono", monospace;
+  --vv-fs-body: 16px;
+  --vv-fs-small: 14px;
+  --vv-fs-label: 12px;
+  /* forma */
+  --vv-radius: 14px;
+  --vv-radius-sm: 8px;
+  --vv-hit: 44px;
+  --vv-ease: cubic-bezier(.2, .7, .2, 1);
+}
+
+/* ================= HOST: base ================= */
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0; background: var(--vv-bg); color: var(--vv-text);
+  font-family: var(--vv-font-body); font-size: var(--vv-fs-body); line-height: 1.5;
+  -webkit-font-smoothing: antialiased; transition: background-color .4s var(--vv-ease);
+}
+img { display: block; max-width: 100%; }
+button { font: inherit; color: inherit; }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--vv-text); outline-offset: 3px; }
+
+.host-wrap { width: 100%; max-width: 1280px; margin: 0 auto; padding: 0 48px; }
+
+/* header */
+.host-header {
+  position: sticky; top: 0; z-index: 40;
+  background: rgba(18, 18, 18, .88); backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--vv-line);
+}
+.host-header__inner { display: flex; align-items: center; justify-content: space-between; height: 72px; }
+.host-brand { white-space: nowrap; display: flex; align-items: center; gap: 12px; text-decoration: none; font-family: var(--vv-font-display); font-weight: 700; font-size: 22px; letter-spacing: -.01em; }
+.host-brand svg { flex: none; }
+.host-nav { display: flex; align-items: center; gap: 4px; list-style: none; margin: 0; padding: 0; }
+.host-nav li { display: flex; align-items: center; }
+.host-nav__link {
+  display: inline-flex; align-items: center; min-height: var(--vv-hit); padding: 0 14px;
+  text-decoration: none; color: var(--vv-text-muted); font-weight: 500; border-radius: 999px;
+}
+.host-nav__link:hover { color: var(--vv-text); background: var(--vv-surface); }
+.host-nav__link[aria-current="page"] { color: var(--vv-text); }
+.host-nav__cart { gap: 10px; padding-right: 8px; }
+.host-nav__cart-icon { display: none; }
+
+/* sections */
+.host-section { padding: 72px 0 0; }
+.host-section__head { display: flex; align-items: baseline; justify-content: space-between; gap: 24px; margin-bottom: 28px; }
+.host-h2 { font-family: var(--vv-font-display); font-weight: 600; font-size: 34px; line-height: 1.1; letter-spacing: -.02em; margin: 0; }
+.host-lede { color: var(--vv-text-muted); max-width: 60ch; margin: 10px 0 0; }
+.host-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; }
+
+/* lab */
+.host-lab { margin-top: 96px; padding: 72px 0 80px; background: var(--vv-surface); border-top: 1px solid var(--vv-line); border-bottom: 1px solid var(--vv-line); }
+.host-channels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; border: 1px solid var(--vv-line); border-radius: var(--vv-radius); overflow: visible; }
+.host-channel { padding: 28px; display: flex; flex-direction: column; gap: 20px; }
+.host-channel + .host-channel { border-left: 1px solid var(--vv-line); }
+.host-channel__kind { font-family: var(--vv-font-mono); font-size: 15px; font-weight: 500; margin: 0; color: var(--vv-text); }
+.host-channel__desc { color: var(--vv-text-muted); font-size: var(--vv-fs-small); margin: 6px 0 0; min-height: 4.5em; }
+.host-shelf-head { margin: 56px 0 20px; }
+.host-h3 { font-family: var(--vv-font-display); font-weight: 600; font-size: 24px; letter-spacing: -.01em; margin: 0; }
+
+/* fallback section + footer */
+.host-footer { margin-top: 96px; border-top: 1px solid var(--vv-line); padding: 32px 0 120px; color: var(--vv-text-faint); font-size: var(--vv-fs-small); }
+
+/* ================= RUNTIME BOUNDARY (loader do host) ================= */
+.rt-boundary { position: relative; display: block; border-radius: var(--vv-radius); transition: box-shadow .35s var(--vv-ease), opacity .35s; }
+.rt-boundary--inline { display: inline-block; border-radius: 999px; }
+.rt-boundary__tag { display: none; }
+
+/* chegada (motion de carregamento orquestrado) */
+.rt-boundary > .rt-boundary__body { animation: rt-arrive .7s var(--vv-ease) both; animation-delay: var(--rt-delay, 0ms); }
+@keyframes rt-arrive { from { opacity: 0; clip-path: inset(0 0 100% 0); } to { opacity: 1; clip-path: inset(0 0 -40px 0); } }
+.rt-boundary::after {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px; pointer-events: none;
+  background: var(--vv-accent); box-shadow: 0 0 12px var(--vv-accent-glow); opacity: 0; border-radius: 2px;
+  animation: rt-scan .7s var(--vv-ease) both; animation-delay: var(--rt-delay, 0ms);
+}
+@keyframes rt-scan { 0% { top: 0; opacity: 1; } 85% { opacity: .9; } 100% { top: 100%; opacity: 0; } }
+.rt-boundary.is-settled::after, .rt-boundary.is-settled > .rt-boundary__body { animation: none; }
+
+/* ================= RAIO-X ================= */
+body.is-xray { background: #0A0A0A; }
+.is-xray .host-dim { filter: brightness(.38) saturate(.4); transition: filter .35s var(--vv-ease); }
+.host-dim { transition: filter .35s var(--vv-ease); }
+.is-xray .host-header { background: rgba(10, 10, 10, .9); }
+.is-xray .host-lab { background: #0E0E0E; }
+.is-xray .rt-boundary {
+  box-shadow: 0 0 0 1px var(--vv-accent), 0 0 0 5px var(--vv-accent-dim), 0 0 28px rgba(140, 255, 110, .12);
+}
+.is-xray .rt-boundary[data-status="erro"] { box-shadow: 0 0 0 1px var(--vv-accent), 0 0 0 5px var(--vv-accent-dim); }
+.is-xray .rt-boundary__tag {
+  display: block; position: absolute; z-index: 5; left: 10px; top: 10px; max-width: calc(100% - 20px);
+  background: rgba(8, 10, 8, .94); border: 1px solid var(--vv-accent); border-radius: var(--vv-radius-sm);
+  padding: 8px 10px; font-family: var(--vv-font-mono); font-size: var(--vv-fs-label); line-height: 1.45; color: var(--vv-text);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, .5); pointer-events: none;
+}
+.is-xray .rt-boundary--inline > .rt-boundary__tag { left: auto; right: -6px; top: calc(100% + 12px); width: 250px; max-width: none; }
+.is-xray .rt-boundary--tag-tr > .rt-boundary__tag { left: auto; right: 10px; }
+.is-xray .rt-boundary--tag-br > .rt-boundary__tag { left: auto; top: auto; right: 10px; bottom: 10px; }
+.rt-tag__name { color: var(--vv-accent); font-weight: 500; display: block; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rt-tag__rows { display: grid; grid-template-columns: auto 1fr; gap: 0 10px; margin: 0; }
+.rt-tag__rows dt { color: var(--vv-text-faint); }
+.rt-tag__rows dd { margin: 0; color: var(--vv-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rt-tag__status--live { color: var(--vv-accent) !important; }
+
+/* barramentos de origem (linhas de sinal) */
+.rt-signal { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 30; opacity: 0; transition: opacity .35s var(--vv-ease); }
+.is-xray .rt-signal { opacity: 1; }
+.rt-signal path { fill: none; stroke: var(--vv-accent); stroke-width: 1.25; }
+.rt-signal .rt-signal__bus { stroke-opacity: .75; }
+.rt-signal .rt-signal__branch { stroke-opacity: .55; stroke-dasharray: 3 4; animation: rt-flow 1.2s linear infinite; }
+.rt-signal circle { fill: var(--vv-accent); }
+.rt-signal text { fill: var(--vv-accent); font-family: var(--vv-font-mono); font-size: 12px; }
+@keyframes rt-flow { to { stroke-dashoffset: -14; } }
+
+/* resumo do raio-x */
+.rt-summary {
+  position: fixed; right: 200px; bottom: 24px; z-index: 60; min-height: 52px; display: flex; align-items: center;
+  background: rgba(8, 10, 8, .96); border: 1px solid var(--vv-accent); border-radius: 999px;
+  padding: 0 20px; font-family: var(--vv-font-mono); font-size: var(--vv-fs-label); color: var(--vv-text-muted); white-space: nowrap;
+  transform: translateX(8px); opacity: 0; pointer-events: none; transition: opacity .3s var(--vv-ease), transform .3s var(--vv-ease);
+}
+.is-xray .rt-summary { opacity: 1; transform: none; }
+.rt-summary p { margin: 0; }
+.rt-summary strong { color: var(--vv-accent); font-weight: 500; }
+
+/* botão Raio-X — sempre no mesmo lugar */
+.rt-toggle {
+  position: fixed; right: 24px; bottom: 24px; z-index: 70;
+  display: inline-flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 18px 0 14px;
+  background: var(--vv-surface-2); border: 1px solid var(--vv-line-strong); border-radius: 999px; cursor: pointer;
+  font-family: var(--vv-font-body); font-weight: 600; font-size: 15px; color: var(--vv-text);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .45); transition: border-color .25s, background-color .25s;
+}
+.rt-toggle:hover { border-color: var(--vv-text-faint); }
+.rt-toggle__track { width: 40px; height: 22px; border-radius: 999px; background: var(--vv-line-strong); position: relative; transition: background-color .25s var(--vv-ease); }
+.rt-toggle__thumb { position: absolute; left: 3px; top: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--vv-text); transition: transform .3s var(--vv-ease), background-color .25s; }
+.rt-toggle[aria-pressed="true"] { border-color: var(--vv-accent); background: #0F150D; }
+.rt-toggle[aria-pressed="true"] .rt-toggle__track { background: var(--vv-accent); }
+.rt-toggle[aria-pressed="true"] .rt-toggle__thumb { transform: translateX(18px); background: var(--vv-accent-ink); }
+.rt-toggle__key { font-family: var(--vv-font-mono); font-size: 12px; color: var(--vv-text-faint); border: 1px solid var(--vv-line-strong); border-radius: 5px; padding: 1px 6px; }
+
+/* ================= REMOTO: promo-banner@1.0.0 ================= */
+.vv-promo-banner { position: relative; overflow: hidden; border-radius: var(--vv-radius); background: var(--vv-surface); border: 1px solid var(--vv-line); padding: 72px 56px 64px; min-height: 340px; display: flex; flex-direction: column; justify-content: flex-end; }
+.vv-promo-banner__trace { position: absolute; inset: 0; width: 100%; height: 100%; }
+.vv-promo-banner__trace path { fill: none; stroke: var(--vv-line-strong); stroke-width: 1.5; transition: stroke .4s; }
+.vv-promo-banner__grid line { stroke: var(--vv-line); stroke-width: 1; }
+.vv-promo-banner__title { position: relative; font-family: var(--vv-font-display); font-weight: 700; font-size: clamp(44px, 7.2vw, 104px); line-height: .95; letter-spacing: -.035em; margin: 0; max-width: 11ch; }
+.vv-promo-banner__subtitle { position: relative; margin: 24px 0 0; font-size: 19px; color: var(--vv-text-muted); max-width: 44ch; }
+.is-xray .vv-promo-banner__trace path { stroke: var(--vv-accent); }
+
+/* ================= REMOTO: product-card@1.2.0 ================= */
+.vv-product-card { display: flex; flex-direction: column; height: 100%; background: var(--vv-surface); border: 1px solid var(--vv-line); border-radius: var(--vv-radius); overflow: hidden; }
+.vv-product-card__stage { position: relative; padding: 18px 18px 26px; background: var(--vv-pedestal), #161615; }
+.vv-product-card__photo { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; box-shadow: 0 18px 30px -14px rgba(0, 0, 0, .8); }
+.vv-product-card__stage::after { content: ""; position: absolute; left: 22%; right: 22%; bottom: 12px; height: 8px; border-radius: 50%; background: rgba(255, 244, 222, .10); filter: blur(4px); }
+.vv-product-card__body { display: flex; flex-direction: column; gap: 4px; padding: 16px 18px 18px; flex: 1; }
+.vv-product-card__name { font-family: var(--vv-font-display); font-weight: 600; font-size: 20px; letter-spacing: -.01em; margin: 0; }
+.vv-product-card__price { font-size: 17px; color: var(--vv-text-muted); margin: 0 0 14px; font-variant-numeric: tabular-nums; }
+.vv-product-card__actions { margin-top: auto; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.vv-product-card__qty { display: inline-flex; align-items: center; border: 1px solid var(--vv-line-strong); border-radius: 999px; }
+.vv-product-card__step { width: var(--vv-hit); height: var(--vv-hit); border: 0; background: none; border-radius: 999px; cursor: pointer; font-size: 20px; line-height: 1; color: var(--vv-text); display: grid; place-items: center; }
+.vv-product-card__step:hover { background: var(--vv-surface-2); }
+.vv-product-card__step:disabled { color: var(--vv-text-faint); cursor: default; background: none; }
+.vv-product-card__count { min-width: 22px; text-align: center; font-variant-numeric: tabular-nums; font-weight: 600; }
+.vv-product-card__add {
+  flex: 1; min-width: 120px; min-height: var(--vv-hit); border: 0; border-radius: 999px; cursor: pointer; padding: 0 18px;
+  background: var(--vv-action); color: var(--vv-action-ink); font-weight: 600; font-size: 15px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: transform .15s, background-color .2s;
+}
+.vv-product-card__add:hover { background: #FFFFFF; }
+.vv-product-card__add:active { transform: scale(.97); }
+.vv-product-card__add.is-done { background: var(--vv-surface-2); color: var(--vv-text); box-shadow: inset 0 0 0 1px var(--vv-line-strong); }
+.vv-product-card__add svg { width: 16px; height: 16px; }
+.vv-product-card--compact .vv-product-card__stage { padding: 14px 14px 20px; }
+.vv-product-card--compact .vv-product-card__name { font-size: 18px; }
+
+/* ================= REMOTO: cart-badge@1.1.0 ================= */
+.vv-cart-badge { display: inline-grid; place-items: center; min-width: 28px; height: 28px; padding: 0 8px; border-radius: 999px; background: var(--vv-action); color: var(--vv-action-ink); font-weight: 600; font-size: 14px; font-variant-numeric: tabular-nums; }
+.vv-cart-badge--empty { background: var(--vv-surface-2); color: var(--vv-text-muted); box-shadow: inset 0 0 0 1px var(--vv-line-strong); }
+.vv-cart-badge.is-bump { animation: vv-cart-bump .45s var(--vv-ease); }
+@keyframes vv-cart-bump { 0% { transform: scale(1); } 35% { transform: scale(1.35); } 100% { transform: scale(1); } }
+
+/* ================= REMOTO: product-shelf@1.0.0 (rsc) ================= */
+.vv-rsc-shelf { background: var(--vv-bg); border: 1px solid var(--vv-line); border-radius: var(--vv-radius); padding: 28px; }
+.vv-rsc-shelf__groups { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 28px; }
+.vv-rsc-shelf__group-title { font-family: var(--vv-font-display); font-weight: 600; font-size: 20px; margin: 0 0 14px; }
+.vv-rsc-shelf__items { display: grid; gap: 16px; list-style: none; margin: 0; padding: 0; }
+.vv-rsc-shelf__group--treino .vv-rsc-shelf__items { grid-template-columns: repeat(2, 1fr); }
+.vv-rsc-shelf__group--casa .vv-rsc-shelf__items { grid-template-columns: repeat(3, 1fr); }
+.vv-rsc-shelf__item { display: flex; flex-direction: column; gap: 4px; }
+.vv-rsc-shelf__photo { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 10px; background: var(--vv-surface-2); margin-bottom: 8px; }
+.vv-rsc-shelf__item--out .vv-rsc-shelf__photo { filter: grayscale(1) brightness(.6); }
+.vv-rsc-shelf__name { font-weight: 600; margin: 0; }
+.vv-rsc-shelf__price { margin: 0; color: var(--vv-text-muted); font-size: var(--vv-fs-small); font-variant-numeric: tabular-nums; }
+.vv-rsc-shelf__stock { display: inline-flex; align-items: center; gap: 7px; font-size: var(--vv-fs-label); font-weight: 500; color: var(--vv-text-muted); margin-top: 2px; }
+.vv-rsc-shelf__stock::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--vv-text-muted); }
+.vv-rsc-shelf__stock--low { color: var(--vv-stock-low); }
+.vv-rsc-shelf__stock--low::before { background: var(--vv-stock-low); }
+.vv-rsc-shelf__stock--out { color: var(--vv-text-faint); }
+.vv-rsc-shelf__stock--out::before { background: transparent; box-shadow: inset 0 0 0 1.5px var(--vv-text-faint); }
+.vv-rsc-shelf__stamp { margin: 24px 0 0; padding-top: 16px; border-top: 1px solid var(--vv-line); font-family: var(--vv-font-mono); font-size: var(--vv-fs-label); color: var(--vv-text-muted); }
+
+/* ================= REMOTO (slot quebrado): fallback do loader ================= */
+.vv-remote-fallback { display: flex; align-items: center; gap: 14px; padding: 22px 24px; border: 1px dashed var(--vv-line-strong); border-radius: var(--vv-radius); color: var(--vv-text-muted); font-size: var(--vv-fs-small); }
+.vv-remote-fallback svg { flex: none; }
+
+/* ================= responsivo ================= */
+@media (max-width: 1100px) {
+  .host-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .host-channels { grid-template-columns: minmax(0, 1fr); }
+  .host-channel + .host-channel { border-left: 0; border-top: 1px solid var(--vv-line); }
+  .host-channel__desc { min-height: 0; }
+  .host-channel .rt-boundary { max-width: 420px; }
+}
+@media (max-width: 760px) {
+  :root { --vv-fs-body: 16px; }
+  .host-wrap { padding: 0 16px; }
+  .host-header__inner { height: 64px; }
+  .host-brand { font-size: 19px; }
+  .host-brand svg { width: 24px; height: 24px; }
+  .host-nav__link { padding: 0 9px; font-size: 15px; }
+  .host-nav li.host-nav__home { display: none; }
+  .host-section { padding-top: 44px; }
+  .host-h2 { font-size: 27px; }
+  .host-grid { gap: 12px; }
+  .host-lab { margin-top: 64px; padding: 48px 0 56px; }
+  .host-channel { padding: 20px 16px; }
+  .vv-promo-banner { padding: 40px 22px 36px; min-height: 300px; }
+  .vv-promo-banner__subtitle { font-size: 17px; }
+  .vv-product-card__stage { padding: 10px 10px 16px; }
+  .vv-product-card__body { padding: 12px; }
+  .vv-product-card__name { font-size: 17px; }
+  .vv-product-card__price { font-size: 16px; margin-bottom: 10px; }
+  .vv-product-card__qty { width: 100%; justify-content: space-between; }
+  .vv-product-card__add { width: 100%; min-width: 0; padding: 0 10px; flex: none; }
+  .vv-promo-banner__title { font-size: 40px; }
+  .host-nav__cart { padding-right: 4px; gap: 6px; }
+  .host-nav__cart-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .host-nav__cart-icon { display: block; }
+  .rt-tag__rows dt { display: none; }
+  .rt-tag__rows { grid-template-columns: 1fr; }
+  .rt-tag__extra { display: none; }
+  .vv-rsc-shelf { padding: 18px 16px; }
+  .vv-rsc-shelf__groups { grid-template-columns: minmax(0, 1fr); }
+  .vv-rsc-shelf__group--casa .vv-rsc-shelf__items, .vv-rsc-shelf__group--treino .vv-rsc-shelf__items { grid-template-columns: repeat(2, 1fr); }
+  .rt-toggle { right: 16px; bottom: 16px; }
+  .rt-toggle__key { display: none; }
+  .rt-summary { right: 16px; left: 16px; bottom: 80px; min-height: 44px; white-space: normal; border-radius: var(--vv-radius); padding: 8px 14px; }
+  .is-xray .rt-boundary__tag { left: 6px; top: 6px; max-width: calc(100% - 12px); padding: 6px 8px; }
+  .is-xray .rt-boundary--inline > .rt-boundary__tag { right: -40px; width: 210px; }
+  .rt-tag__rows dt:nth-of-type(2), .rt-tag__rows dd:nth-of-type(2), .rt-tag__rows dt:nth-of-type(3), .rt-tag__rows dd:nth-of-type(3) { display: none; }
+  .rt-tag__rows { gap: 0 6px; }
+  .is-xray [data-remote="promo-banner"] > .rt-boundary__tag { top: 6px; bottom: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+
+<header class="host-header">
+  <div class="host-wrap host-header__inner">
+    <a class="host-brand host-dim" href="#inicio" aria-label="Vitrine Viva, início">
+      <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect x="1" y="1" width="26" height="26" rx="7" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5 15.5h4l2.2-6 3.6 11 2.4-7 1.4 2H23" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Vitrine Viva
+    </a>
+    <nav aria-label="Principal">
+      <ul class="host-nav">
+        <li class="host-nav__home"><a class="host-nav__link host-dim" href="#inicio" aria-current="page">Início</a></li>
+        <li><a class="host-nav__link host-dim" href="#laboratorio">Laboratório</a></li>
+        <li>
+          <a class="host-nav__link host-nav__cart" href="#carrinho" aria-label="Carrinho">
+            <svg class="host-nav__cart-icon host-dim" width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M4 7h14l-1.2 11H5.2L4 7zM8 7V5.5a3 3 0 0 1 6 0V7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><span class="host-dim host-nav__cart-word">Carrinho</span>
+            <span class="rt-boundary rt-boundary--inline" data-remote="cart-badge"></span>
+          </a>
+        </li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main id="inicio">
+  <div class="host-wrap" style="padding-top:32px">
+    <div class="rt-boundary rt-boundary--tag-br" data-remote="promo-banner"></div>
+  </div>
+
+  <section class="host-section" aria-labelledby="destaques-h">
+    <div class="host-wrap">
+      <div class="host-section__head host-dim">
+        <h2 class="host-h2" id="destaques-h">Produtos em destaque</h2>
+      </div>
+      <div class="host-grid" id="featured"></div>
+    </div>
+  </section>
+
+  <section class="host-lab" id="laboratorio" aria-labelledby="lab-h">
+    <div class="host-wrap">
+      <div class="host-section__head host-dim" style="display:block">
+        <h2 class="host-h2" id="lab-h">Os três tipos de microcomponente</h2>
+        <p class="host-lede">O mesmo product-card, entregue de três formas diferentes. Para quem compra, os três são iguais; ligue o Raio-X para ver a diferença.</p>
+      </div>
+
+      <div class="host-channels">
+        <div class="host-channel">
+          <div class="host-dim">
+            <h3 class="host-channel__kind">island</h3>
+            <p class="host-channel__desc">HTML do servidor com uma raiz React própria, hidratada no cliente.</p>
+          </div>
+          <div class="rt-boundary" data-remote="lab-island"></div>
+        </div>
+        <div class="host-channel">
+          <div class="host-dim">
+            <h3 class="host-channel__kind">client</h3>
+            <p class="host-channel__desc">Módulo ESM baixado em runtime, que roda dentro da árvore React do host.</p>
+          </div>
+          <div class="rt-boundary" data-remote="lab-client"></div>
+        </div>
+        <div class="host-channel">
+          <div class="host-dim">
+            <h3 class="host-channel__kind">rsc</h3>
+            <p class="host-channel__desc">React Server Component renderizado no registry e enviado como Flight. Estoque e token da API ficam no servidor.</p>
+          </div>
+          <div class="rt-boundary" data-remote="lab-rsc"></div>
+        </div>
+      </div>
+
+      <div class="host-shelf-head host-dim">
+        <h3 class="host-h3">Vitrine RSC</h3>
+        <p class="host-lede">Renderizada inteira no servidor do registry. O estoque nunca passa pelo navegador.</p>
+      </div>
+      <div class="rt-boundary rt-boundary--tag-br" data-remote="rsc-shelf"></div>
+    </div>
+  </section>
+
+  <section class="host-section" aria-labelledby="rec-h">
+    <div class="host-wrap">
+      <div class="host-section__head host-dim">
+        <h2 class="host-h2" id="rec-h">Recomendados para você</h2>
+      </div>
+      <div class="rt-boundary rt-boundary--tag-tr" data-remote="recommendations"></div>
+    </div>
+  </section>
+</main>
+
+<footer class="host-footer">
+  <div class="host-wrap host-dim">Vitrine Viva é uma loja fictícia, feita para demonstrar microcomponentes entregues em runtime.</div>
+</footer>
+
+<div class="rt-summary" role="status" aria-live="polite" id="rt-summary"></div>
+
+<button class="rt-toggle" type="button" id="rt-toggle" aria-pressed="false" aria-describedby="rt-summary">
+  <span class="rt-toggle__track" aria-hidden="true"><span class="rt-toggle__thumb"></span></span>
+  Raio-X
+  <span class="rt-toggle__key" aria-hidden="true">X</span>
+</button>
+
+<script>
+(function () {
+  "use strict";
+  var IMG = "../assets/img/";
+  var brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+  var CHECK = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+  var featured = [
+    { id: "tenis-runner", name: "Tênis Runner", price: 399.90, img: "tenis-runner.jpg" },
+    { id: "mochila-trilha", name: "Mochila Trilha", price: 249.00, img: "mochila-trilha.jpg" },
+    { id: "relogio-smart", name: "Relógio Smart", price: 899.00, img: "relogio-smart.jpg" },
+    { id: "fone-studio", name: "Fone Studio", price: 329.50, img: "headphone-dj.jpg" }
+  ];
+  var shelf = {
+    renderedAt: "18:42:07",
+    groups: [
+      { key: "treino", title: "Treino", items: [
+        { name: "Tênis Court", price: 349.00, img: "tenis-court.jpg", stock: "ok" },
+        { name: "Relógio Smart", price: 899.00, img: "relogio-smart.jpg", stock: "low" }
+      ]},
+      { key: "casa", title: "Casa", items: [
+        { name: "Costela-de-adão", price: 189.00, img: "vaso-costela.jpg", stock: "ok" },
+        { name: "Planta suspensa", price: 79.90, img: "planta-suspensa.jpg", stock: "out" },
+        { name: "Fone Compacto", price: 149.00, img: "fone-studio.jpg", stock: "low" }
+      ]}
+    ]
+  };
+  var STOCK = { ok: ["3 em estoque", ""], low: ["últimas unidades", "--low"], out: ["esgotado", "--out"] };
+
+  var cart = { count: 0 };
+  var summary = document.getElementById("rt-summary");
+
+  /* ---------- componentes remotos (cada um só usa suas classes + tokens) ---------- */
+  function productCard(p, opts) {
+    opts = opts || {};
+    return '<article class="vv-product-card' + (opts.compact ? " vv-product-card--compact" : "") + '" data-product="' + p.id + '">' +
+      '<div class="vv-product-card__stage"><img class="vv-product-card__photo" src="' + IMG + p.img + '" alt="' + p.name + '" loading="lazy"></div>' +
+      '<div class="vv-product-card__body">' +
+        '<h3 class="vv-product-card__name">' + p.name + '</h3>' +
+        '<p class="vv-product-card__price">' + brl.format(p.price) + '</p>' +
+        (opts.readonly ? "" :
+        '<div class="vv-product-card__actions">' +
+          '<div class="vv-product-card__qty" role="group" aria-label="Quantidade de ' + p.name + '">' +
+            '<button class="vv-product-card__step" type="button" data-step="-1" aria-label="Diminuir" disabled>−</button>' +
+            '<span class="vv-product-card__count" aria-live="polite">1</span>' +
+            '<button class="vv-product-card__step" type="button" data-step="1" aria-label="Aumentar">+</button>' +
+          '</div>' +
+          '<button class="vv-product-card__add" type="button">Adicionar</button>' +
+        '</div>') +
+      '</div></article>';
+  }
+  function promoBanner() {
+    var d = "M0 200";
+    for (var x = 0; x <= 1400; x += 10) {
+      var env = Math.exp(-Math.pow((x - 980) / 170, 2));
+      var y = 200 + Math.sin(x / 9) * 70 * env + Math.sin(x / 31) * 6;
+      d += " L" + x + " " + y.toFixed(1);
+    }
+    var grid = "";
+    for (var gx = 100; gx < 1400; gx += 100) grid += '<line x1="' + gx + '" y1="0" x2="' + gx + '" y2="420"/>';
+    return '<div class="vv-promo-banner">' +
+      '<svg class="vv-promo-banner__trace" viewBox="0 0 1400 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g class="vv-promo-banner__grid">' + grid + '</g><path d="' + d + '"/></svg>' +
+      '<h1 class="vv-promo-banner__title">Semana dos componentes</h1>' +
+      '<p class="vv-promo-banner__subtitle">Esta vitrine foi publicada em runtime: nenhum app foi recompilado.</p></div>';
+  }
+  function cartBadge() {
+    return '<span class="vv-cart-badge' + (cart.count ? "" : " vv-cart-badge--empty") + '" aria-label="' + cart.count + ' itens no carrinho">' + cart.count + '</span>';
+  }
+  function rscShelf() {
+    var html = '<div class="vv-rsc-shelf"><div class="vv-rsc-shelf__groups">';
+    shelf.groups.forEach(function (g) {
+      html += '<section class="vv-rsc-shelf__group vv-rsc-shelf__group--' + g.key + '"><h4 class="vv-rsc-shelf__group-title">' + g.title + '</h4><ul class="vv-rsc-shelf__items">';
+      g.items.forEach(function (it) {
+        var s = STOCK[it.stock];
+        html += '<li class="vv-rsc-shelf__item' + (it.stock === "out" ? " vv-rsc-shelf__item--out" : "") + '">' +
+          '<img class="vv-rsc-shelf__photo" src="' + IMG + it.img + '" alt="' + it.name + '" loading="lazy">' +
+          '<p class="vv-rsc-shelf__name">' + it.name + '</p>' +
+          '<p class="vv-rsc-shelf__price">' + brl.format(it.price) + '</p>' +
+          '<span class="vv-rsc-shelf__stock vv-rsc-shelf__stock' + s[1] + '">' + s[0] + '</span></li>';
+      });
+      html += '</ul></section>';
+    });
+    return html + '</div><p class="vv-rsc-shelf__stamp">renderizado no registry às ' + shelf.renderedAt + '</p></div>';
+  }
+  function fallback() {
+    return '<div class="vv-remote-fallback" role="note"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 5.5v5.5M10 13.6v.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Componente indisponível. O resto da página continua funcionando.</div>';
+  }
+
+  /* ---------- manifesto (o que o loader do host sabe de cada slot) ---------- */
+  var REG = "registry :4001", RSC = "rsc :4002";
+  var slots = {
+    "cart-badge":     { name: "cart-badge@1.1.0", kind: "island", hydrate: "idle", origin: REG, render: cartBadge, interactive: "badge" },
+    "promo-banner":   { name: "promo-banner@1.0.0", kind: "island", hydrate: "nenhuma", origin: REG, render: promoBanner },
+    "lab-island":     { name: "product-card@1.2.0", kind: "island", hydrate: "visible", origin: REG, render: function () { return productCard(featured[1], { compact: true }); }, interactive: "card" },
+    "lab-client":     { name: "product-card@1.2.0", kind: "client", hydrate: "n/a (ESM)", origin: REG, render: function () { return productCard(featured[1], { compact: true }); }, interactive: "card", csr: true },
+    "lab-rsc":        { name: "product-card@1.2.0", kind: "rsc", hydrate: "nenhuma (Flight)", origin: RSC, render: function () { return productCard(featured[1], { compact: true, readonly: true }); }, rsc: true },
+    "rsc-shelf":      { name: "product-shelf@1.0.0", kind: "rsc", hydrate: "nenhuma (Flight)", origin: RSC, render: rscShelf, rsc: true },
+    "recommendations":{ name: "recommendations@2.0.0", kind: "island", hydrate: "visible", origin: REG, missing: true }
+  };
+  // os 4 cards em destaque
+  var grid = document.getElementById("featured");
+  featured.forEach(function (p, i) {
+    var key = "card-" + p.id;
+    var el = document.createElement("div");
+    el.className = "rt-boundary"; el.setAttribute("data-remote", key); 
+    grid.appendChild(el);
+    slots[key] = { name: "product-card@1.2.0", kind: "island", hydrate: "visible", origin: REG, render: function () { return productCard(p); }, interactive: "card", cached: true };
+  });
+
+  /* ---------- loader: monta corpo + etiqueta de metadados ---------- */
+  function fmtMs(ms) { return ms.toFixed(1).replace(".", ",") + " ms"; }
+  function tagHTML(s) {
+    var statusText = s.status === "hydrated" ? "ssr → hydrated" : s.status;
+    return '<span class="rt-tag__name">' + s.name + '</span><dl class="rt-tag__rows">' +
+      '<dt>tipo</dt><dd>' + s.kind + (s.cached ? '<span class="rt-tag__extra"> (use cache)</span>' : "") + '</dd>' +
+      '<dt>hidrata</dt><dd>' + s.hydrate + '</dd>' +
+      '<dt>render</dt><dd>' + (s.ms == null ? "—" : fmtMs(s.ms)) + '</dd>' +
+      '<dt>status</dt><dd class="' + (s.status === "hydrated" || s.status === "mounted" ? "rt-tag__status--live" : "") + '">' + statusText + '</dd>' +
+      '<dt>origem</dt><dd>' + s.origin + '</dd></dl>';
+  }
+  function updateTag(el) {
+    var s = slots[el.getAttribute("data-remote")];
+    el.setAttribute("data-status", s.status);
+    el.querySelector(".rt-boundary__tag").innerHTML = tagHTML(s);
+    renderSummary();
+  }
+  function mount(el) {
+    var s = slots[el.getAttribute("data-remote")];
+    var body = document.createElement("div"); body.className = "rt-boundary__body";
+    var tag = document.createElement("div"); tag.className = "rt-boundary__tag"; tag.setAttribute("aria-hidden", "true");
+    if (s.missing) {
+      body.innerHTML = fallback(); s.ms = null; s.status = "erro (404) → fallback";
+    } else {
+      var t0 = performance.now(); body.innerHTML = s.render(); s.ms = performance.now() - t0;
+      s.status = s.csr ? "mounted" : (s.rsc ? "streamed" : "ssr");
+    }
+    if (el.classList.contains("rt-boundary--inline")) { body.style.display = "inline-block"; }
+    el.appendChild(body); el.appendChild(tag);
+    updateTag(el);
+  }
+
+  /* ---------- hidratação conforme estratégia ---------- */
+  function hydrate(el) {
+    var s = slots[el.getAttribute("data-remote")];
+    if (s.status === "hydrated") return;
+    if (s.interactive === "card") wireCard(el);
+    s.status = "hydrated"; updateTag(el);
+  }
+  function wireCard(el) {
+    var card = el.querySelector(".vv-product-card"); if (!card) return;
+    var count = card.querySelector(".vv-product-card__count");
+    var minus = card.querySelector('[data-step="-1"]');
+    var add = card.querySelector(".vv-product-card__add");
+    var q = 1, timer;
+    card.addEventListener("click", function (e) {
+      var step = e.target.closest("[data-step]");
+      if (step) {
+        q = Math.max(1, Math.min(9, q + Number(step.getAttribute("data-step"))));
+        count.textContent = q; minus.disabled = q <= 1; return;
+      }
+      if (e.target.closest(".vv-product-card__add")) {
+        cart.count += q; renderBadge(true);
+        add.classList.add("is-done"); add.innerHTML = CHECK + "Adicionado";
+        clearTimeout(timer);
+        timer = setTimeout(function () { add.classList.remove("is-done"); add.textContent = "Adicionar"; }, 1400);
+        q = 1; count.textContent = q; minus.disabled = true;
+      }
+    });
+  }
+  function renderBadge(bump) {
+    var el = document.querySelector('[data-remote="cart-badge"] .rt-boundary__body');
+    var t0 = performance.now(); el.innerHTML = cartBadge(); slots["cart-badge"].ms = performance.now() - t0;
+    if (bump) { var b = el.firstChild; void b.offsetWidth; b.classList.add("is-bump"); }
+    updateTag(el.parentNode);
+  }
+
+  /* ---------- montagem + chegada orquestrada ---------- */
+  var boundaries = Array.prototype.slice.call(document.querySelectorAll(".rt-boundary"));
+  boundaries.forEach(mount);
+  var order = boundaries.slice().sort(function (a, b) { return a.getBoundingClientRect().top - b.getBoundingClientRect().top || a.getBoundingClientRect().left - b.getBoundingClientRect().left; });
+  order.forEach(function (el, i) {
+    el.style.setProperty("--rt-delay", (120 + i * 90) + "ms");
+    el.addEventListener("animationend", function (e) { if (e.target === el) el.classList.add("is-settled"); });
+  });
+
+  var io = "IntersectionObserver" in window ? new IntersectionObserver(function (entries) {
+    entries.forEach(function (en) { if (en.isIntersecting) { io.unobserve(en.target); setTimeout(function () { hydrate(en.target); }, 350); } });
+  }, { rootMargin: "0px 0px -10% 0px" }) : null;
+  boundaries.forEach(function (el) {
+    var s = slots[el.getAttribute("data-remote")];
+    if (s.missing || s.rsc || s.csr || s.hydrate === "nenhuma") return;
+    if (s.hydrate === "idle") { (window.requestIdleCallback || function (f) { setTimeout(f, 200); })(function () { hydrate(el); }); return; }
+    // fallback: interação antes de ficar visível hidrata na hora
+    el.addEventListener("click", function () { hydrate(el); }, { capture: true, once: true });
+    if (io) io.observe(el); else hydrate(el);
+  });
+
+  /* ---------- Raio-X ---------- */
+  var toggle = document.getElementById("rt-toggle");
+  function renderSummary() {
+    var all = Object.keys(slots).map(function (k) { return slots[k]; });
+    var ok = all.filter(function (s) { return !s.missing; }).length;
+    var hyd = all.filter(function (s) { return s.status === "hydrated"; }).length;
+    var r4001 = all.filter(function (s) { return s.origin === REG && !s.missing; }).length;
+    var r4002 = all.filter(function (s) { return s.origin === RSC; }).length;
+    summary.innerHTML = '<p><strong>' + (ok + 1) + ' fronteiras</strong>: ' + r4001 + ' de :4001, ' + r4002 + ' de :4002, 1 em fallback. ' + hyd + ' hidratadas.</p>';
+  }
+  function setXray(on) {
+    document.body.classList.toggle("is-xray", on);
+    toggle.setAttribute("aria-pressed", String(on));
+    history.replaceState(null, "", on ? "#xray" : location.pathname + location.search);
+    drawSignals();
+  }
+  toggle.addEventListener("click", function () { setXray(!document.body.classList.contains("is-xray")); });
+  document.addEventListener("keydown", function (e) {
+    if ((e.key === "x" || e.key === "X") && !e.metaKey && !e.ctrlKey && !/INPUT|TEXTAREA/.test(e.target.tagName)) setXray(!document.body.classList.contains("is-xray"));
+  });
+
+  /* linhas de sinal: dois barramentos na margem esquerda, um ramo até cada fronteira */
+  var NS = "http://www.w3.org/2000/svg";
+  var svg = document.createElementNS(NS, "svg"); svg.setAttribute("class", "rt-signal"); svg.setAttribute("aria-hidden", "true");
+  document.body.appendChild(svg);
+  function drawSignals() {
+    var vw = document.documentElement.clientWidth;
+    var wrap = document.querySelector(".host-wrap").getBoundingClientRect();
+    var gutter = wrap.left + 48; // borda do conteúdo
+    if (!document.body.classList.contains("is-xray") || gutter < 120) { svg.innerHTML = ""; return; }
+    var H = document.documentElement.scrollHeight;
+    svg.setAttribute("width", vw); svg.setAttribute("height", H); svg.setAttribute("viewBox", "0 0 " + vw + " " + H);
+    var buses = {}; buses[REG] = gutter - 64; buses[RSC] = gutter - 36;
+    var ys = {}; ys[REG] = []; ys[RSC] = [];
+    var out = "";
+    boundaries.forEach(function (el) {
+      var s = slots[el.getAttribute("data-remote")];
+      if (el.closest(".host-header")) return; // header é fixo; badge mostra só a etiqueta
+      var r = el.getBoundingClientRect();
+      var top = r.top + window.scrollY, x = r.left + window.scrollX + 22;
+      var y = top - (s.origin === REG ? 16 : 9);
+      var bx = buses[s.origin]; ys[s.origin].push(y);
+      out += '<path class="rt-signal__branch" d="M' + bx + " " + y + " H" + x + " V" + (top - 2) + '"/><circle cx="' + x + '" cy="' + (top - 1) + '" r="3"/>';
+    });
+    [REG, RSC].forEach(function (o) {
+      if (!ys[o].length) return;
+      var first = Math.min.apply(null, ys[o]), bottom = Math.max.apply(null, ys[o]);
+      var top = o === REG ? first : first - 150;
+      var bx = buses[o];
+      out += '<path class="rt-signal__bus" d="M' + bx + " " + top + " V" + bottom + '"/>' +
+        '<circle cx="' + bx + '" cy="' + top + '" r="4"/>' +
+        '<text transform="translate(' + (bx - 9) + ' ' + (top + 14) + ') rotate(-90)" text-anchor="end">' + o + '</text>';
+    });
+    svg.innerHTML = out;
+  }
+  window.addEventListener("resize", drawSignals);
+  window.addEventListener("load", drawSignals);
+  document.fonts && document.fonts.ready.then(drawSignals);
+
+  renderSummary();
+  if (location.hash === "#xray") setXray(true);
+})();
+</script>
+</body>
+</html>

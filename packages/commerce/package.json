@@ -1,0 +1,8 @@
+{
+  "name": "@poc/commerce",
+  "version": "0.1.0",
+  "description": "Regras de domínio compartilhadas pelos microcomponentes (carrinho em cookie, eventos, formatação de preço)",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts" }
+}

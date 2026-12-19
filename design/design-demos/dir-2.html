@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vitrine Viva · Dir-2 Galeria branca</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,300;6..72,400&family=IBM+Plex+Sans:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* =========================================================
+   TOKENS — definidos pelo host. Componentes remotos só leem
+   estas custom properties; nada além disso vem do host.
+   ========================================================= */
+:root{
+  /* cor: a interface recua, só o conteúdo tem cor */
+  --vv-color-paper:#fbfaf7;
+  --vv-color-surface:#ffffff;
+  --vv-color-mat:#f1efea;
+  --vv-color-ink:#1c1b19;
+  --vv-color-ink-soft:#5c5a55;
+  --vv-color-line:#e1ded6;
+  --vv-color-line-strong:#b4b0a6;
+  --vv-color-on-ink:#ffffff;
+  /* raio-x: um único azul de nanquim */
+  --vv-color-xray:#1d3b8f;
+  --vv-color-xray-grid:rgba(29,59,143,.06);
+  /* tipografia */
+  --vv-font-display:"Newsreader", "Iowan Old Style", Georgia, serif;
+  --vv-font-text:"IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+  --vv-font-mono:"IBM Plex Mono", ui-monospace, Menlo, monospace;
+  --vv-text-xs:12px;
+  --vv-text-sm:14px;
+  --vv-text-md:15px;
+  --vv-text-lg:20px;
+  --vv-text-xl:clamp(36px, 4.4vw, 60px);
+  /* espaço e forma */
+  --vv-space-1:4px;  --vv-space-2:8px;  --vv-space-3:12px; --vv-space-4:16px;
+  --vv-space-5:24px; --vv-space-6:32px; --vv-space-7:48px; --vv-space-8:72px;
+  --vv-hairline:1px;
+  --vv-radius:0px;
+  --vv-target:44px;
+  --vv-ease:cubic-bezier(.2,.7,.1,1);
+}
+
+/* ===================== HOST (layout da página) ===================== */
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--vv-color-paper);color:var(--vv-color-ink);
+  font:400 var(--vv-text-md)/1.6 var(--vv-font-text);-webkit-font-smoothing:antialiased}
+img{display:block;max-width:100%}
+button{font:inherit;color:inherit}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--vv-color-xray);outline-offset:3px}
+
+.host-wrap{max-width:1360px;margin:0 auto;padding:0 var(--vv-space-8)}
+
+.host-header{position:sticky;top:0;z-index:20;background:var(--vv-color-paper)}
+.host-header__inner{display:flex;align-items:center;gap:var(--vv-space-6);height:76px}
+.host-header__rule{height:1px;background:var(--vv-color-line);transform-origin:left;
+  animation:host-draw 900ms var(--vv-ease) both}
+.host-brand{font:400 22px/1 var(--vv-font-display);letter-spacing:.01em;text-decoration:none;margin-right:auto}
+.host-nav{display:flex;align-items:center;gap:var(--vv-space-2)}
+.host-nav__link{display:inline-flex;align-items:center;min-height:var(--vv-target);padding:0 var(--vv-space-3);
+  font-size:var(--vv-text-sm);text-decoration:none;color:var(--vv-color-ink-soft)}
+.host-nav__link[aria-current="page"]{color:var(--vv-color-ink)}
+.host-nav__link:hover{color:var(--vv-color-ink)}
+
+.host-xray-toggle{display:inline-flex;align-items:center;gap:var(--vv-space-3);min-height:var(--vv-target);
+  padding:0 var(--vv-space-4);margin-left:var(--vv-space-4);background:none;cursor:pointer;
+  border:1px solid var(--vv-color-line-strong);font-size:var(--vv-text-sm)}
+.host-xray-toggle__track{position:relative;width:30px;height:16px;border:1px solid currentColor;border-radius:8px}
+.host-xray-toggle__knob{position:absolute;top:2px;left:2px;width:10px;height:10px;border-radius:50%;
+  background:currentColor;transition:transform 260ms var(--vv-ease)}
+.host-xray-toggle[aria-pressed="true"]{color:var(--vv-color-xray);border-color:var(--vv-color-xray)}
+.host-xray-toggle[aria-pressed="true"] .host-xray-toggle__knob{transform:translateX(14px)}
+.host-xray-toggle__state{font-family:var(--vv-font-mono);font-size:var(--vv-text-xs);min-width:3ch}
+
+.host-section{padding:var(--vv-space-8) 0}
+.host-section + .host-section{border-top:1px solid var(--vv-color-line)}
+.host-section__head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:var(--vv-space-6);
+  align-items:baseline;margin-bottom:var(--vv-space-7)}
+.host-section__title{margin:0;font:300 32px/1.15 var(--vv-font-display)}
+.host-section__lede{margin:0;max-width:56ch;color:var(--vv-color-ink-soft)}
+
+.host-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--vv-space-7) 40px}
+
+.host-slot{margin-top:var(--vv-space-8)}
+
+.host-fichas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px}
+.host-ficha{display:flex;flex-direction:column;gap:var(--vv-space-5)}
+.host-ficha__label{border-top:1px solid var(--vv-color-ink);padding-top:var(--vv-space-4)}
+.host-ficha__kind{margin:0 0 var(--vv-space-2);font:400 26px/1.1 var(--vv-font-display)}
+.host-ficha__text{margin:0 0 var(--vv-space-4);color:var(--vv-color-ink-soft);font-size:var(--vv-text-sm);max-width:40ch}
+.host-ficha__table{margin:0;display:grid;grid-template-columns:auto 1fr;font-size:var(--vv-text-xs);line-height:1.5}
+.host-ficha__table dt,.host-ficha__table dd{margin:0;padding:var(--vv-space-2) 0;border-top:1px solid var(--vv-color-line)}
+.host-ficha__table dt{color:var(--vv-color-ink-soft);padding-right:var(--vv-space-5)}
+.host-ficha__table dd{font-family:var(--vv-font-mono)}
+
+.host-shelf{margin-top:var(--vv-space-8)}
+.host-shelf__head{margin-bottom:var(--vv-space-5)}
+.host-shelf__title{margin:0 0 var(--vv-space-1);font:300 24px/1.2 var(--vv-font-display)}
+
+.host-footer{border-top:1px solid var(--vv-color-line);padding:var(--vv-space-6) 0 var(--vv-space-7);
+  color:var(--vv-color-ink-soft);font-size:var(--vv-text-xs)}
+.host-footer__inner{display:flex;justify-content:space-between;gap:var(--vv-space-5);flex-wrap:wrap}
+
+/* ===================== REMOTE · promo-banner@1.0.0 ===================== */
+.vv-promo-banner{padding:88px 0 80px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);column-gap:var(--vv-space-6);row-gap:0}
+.vv-promo-banner__title{grid-column:2;margin:0;font:300 var(--vv-text-xl)/1.04 var(--vv-font-display);letter-spacing:-.01em;max-width:14ch}
+.vv-promo-banner__rule{grid-column:2;width:40px;height:1px;background:var(--vv-color-ink);margin:var(--vv-space-5) 0 0}
+.vv-promo-banner__text{grid-column:2;margin:var(--vv-space-4) 0 0;max-width:42ch;font-size:17px;line-height:1.55;color:var(--vv-color-ink-soft)}
+
+/* ===================== REMOTE · product-card@1.2.0 ===================== */
+.vv-product-card{display:flex;flex-direction:column;min-width:0}
+.vv-product-card__frame{position:relative;aspect-ratio:1/1;background:var(--vv-color-mat);overflow:hidden}
+.vv-product-card__img{width:100%;height:100%;object-fit:cover}
+.vv-product-card__meta{display:flex;justify-content:space-between;align-items:baseline;gap:var(--vv-space-3);
+  padding:var(--vv-space-4) 0 var(--vv-space-3);border-bottom:1px solid var(--vv-color-line)}
+.vv-product-card__name{margin:0;font:400 var(--vv-text-md)/1.3 var(--vv-font-text)}
+.vv-product-card__price{font:400 var(--vv-text-md)/1.3 var(--vv-font-mono);white-space:nowrap;font-variant-numeric:tabular-nums}
+.vv-product-card__actions{display:flex;justify-content:space-between;align-items:center;gap:var(--vv-space-3);padding-top:var(--vv-space-3)}
+.vv-product-card__qty{display:inline-flex;align-items:center}
+.vv-product-card__step{width:var(--vv-target);height:var(--vv-target);border:0;background:none;cursor:pointer;
+  font:400 20px/1 var(--vv-font-text);color:var(--vv-color-ink-soft)}
+.vv-product-card__step:hover{color:var(--vv-color-ink)}
+.vv-product-card__step:disabled{color:var(--vv-color-line-strong);cursor:default}
+.vv-product-card__count{min-width:2ch;text-align:center;font:400 var(--vv-text-md)/1 var(--vv-font-mono)}
+.vv-product-card__add{min-height:var(--vv-target);padding:0 var(--vv-space-5);cursor:pointer;
+  border:1px solid var(--vv-color-ink);background:none;font-size:var(--vv-text-sm);
+  transition:background-color 200ms,color 200ms}
+.vv-product-card__add:hover,.vv-product-card__add.is-done{background:var(--vv-color-ink);color:var(--vv-color-on-ink)}
+.vv-product-card--compact .vv-product-card__frame{aspect-ratio:16/9}
+.vv-product-card--compact .vv-product-card__meta{border-bottom:0;padding-bottom:0}
+
+/* ===================== REMOTE · cart-badge@1.1.0 ===================== */
+.vv-cart-badge{display:inline-flex;align-items:center;gap:var(--vv-space-2);min-height:var(--vv-target);
+  padding:0 var(--vv-space-3);text-decoration:none;font-size:var(--vv-text-sm)}
+.vv-cart-badge__count{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 6px;
+  border:1px solid var(--vv-color-ink);border-radius:12px;font:500 var(--vv-text-xs)/1 var(--vv-font-mono)}
+.vv-cart-badge__count.is-bump{animation:vv-bump 420ms var(--vv-ease)}
+.vv-cart-badge__count.is-filled{background:var(--vv-color-ink);color:var(--vv-color-on-ink)}
+@keyframes vv-bump{0%{transform:scale(1)}35%{transform:scale(1.28)}100%{transform:scale(1)}}
+
+/* ===================== REMOTE · product-shelf@1.0.0 (rsc) ===================== */
+.vv-product-shelf{display:grid;grid-template-columns:2fr 3fr;gap:0}
+.vv-product-shelf__group{padding:0 40px}
+.vv-product-shelf__group:first-child{padding-left:0}
+.vv-product-shelf__group + .vv-product-shelf__group{border-left:1px solid var(--vv-color-line);padding-right:0}
+.vv-product-shelf__name{margin:0 0 var(--vv-space-4);font:400 var(--vv-text-lg)/1.2 var(--vv-font-display)}
+.vv-product-shelf__items{list-style:none;margin:0;padding:0;display:grid;gap:var(--vv-space-5)}
+.vv-product-shelf__group:first-child .vv-product-shelf__items{grid-template-columns:repeat(2,minmax(0,1fr))}
+.vv-product-shelf__group:last-child .vv-product-shelf__items{grid-template-columns:repeat(3,minmax(0,1fr))}
+.vv-product-shelf__frame{aspect-ratio:1/1;background:var(--vv-color-mat);overflow:hidden}
+.vv-product-shelf__img{width:100%;height:100%;object-fit:cover}
+.vv-product-shelf__item-name{margin:var(--vv-space-3) 0 0;font-size:var(--vv-text-sm);line-height:1.35}
+.vv-product-shelf__price{font:400 var(--vv-text-sm)/1.4 var(--vv-font-mono)}
+.vv-product-shelf__stock{display:inline-flex;align-items:center;gap:6px;margin-top:var(--vv-space-2);
+  font-size:var(--vv-text-xs);color:var(--vv-color-ink)}
+.vv-product-shelf__stock::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--vv-color-ink)}
+.vv-product-shelf__stock--low::before{background:none;border:1px solid var(--vv-color-ink)}
+.vv-product-shelf__stock--out{color:var(--vv-color-ink-soft);text-decoration:line-through}
+.vv-product-shelf__stock--out::before{background:none;border:1px solid var(--vv-color-ink-soft);border-radius:0;width:7px;height:1px;border-width:1px 0 0}
+.vv-product-shelf__item--out .vv-product-shelf__img{opacity:.55;filter:grayscale(.6)}
+.vv-product-shelf__stamp{margin:var(--vv-space-5) 0 0;padding-top:var(--vv-space-3);border-top:1px solid var(--vv-color-line);
+  font:400 var(--vv-text-xs)/1.4 var(--vv-font-mono);color:var(--vv-color-ink-soft)}
+
+/* ===================== FALLBACK (host, slot sem componente) ===================== */
+.vv-fallback{display:flex;align-items:center;gap:var(--vv-space-4);min-height:96px;padding:var(--vv-space-5);
+  border:1px dashed var(--vv-color-line-strong);color:var(--vv-color-ink-soft);font-size:var(--vv-text-sm)}
+.vv-fallback__mark{flex:none;width:20px;height:20px}
+
+/* ===================== RAIO-X (camada de planta técnica) ===================== */
+.xr-layer{position:fixed;inset:0;z-index:30;pointer-events:none;display:none}
+body.is-xray .xr-layer{display:block}
+.xr-svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.xr-svg *{vector-effect:non-scaling-stroke}
+.xr-draw{stroke-dasharray:1;stroke-dashoffset:0}
+.xr-layer.is-anim .xr-draw{animation:xr-ink 700ms var(--vv-ease) both}
+.xr-layer.is-anim .xr-cap{animation:xr-cap 500ms 250ms var(--vv-ease) both}
+@keyframes xr-ink{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes xr-cap{from{opacity:0}to{opacity:1}}
+.xr-cap{position:absolute;background:var(--vv-color-surface);border:1px solid var(--vv-color-xray);color:var(--vv-color-xray);
+  font:400 var(--vv-text-xs)/1.45 var(--vv-font-mono);padding:6px 9px 7px;white-space:nowrap}
+.xr-cap__name{font-weight:500}
+.xr-cap dl{display:grid;grid-template-columns:auto auto;gap:0 12px;margin:4px 0 0}
+.xr-cap dt,.xr-cap dd{margin:0}
+.xr-cap dt{opacity:.78}
+.xr-cap__live{display:inline-block;width:6px;height:6px;border-radius:50%;border:1px solid currentColor;margin-right:5px;vertical-align:1px}
+.xr-cap__live.is-on{background:currentColor}
+.xr-sheet{position:absolute;width:300px;background:var(--vv-color-surface);border:1px solid var(--vv-color-xray);
+  color:var(--vv-color-xray);font:400 var(--vv-text-xs)/1.45 var(--vv-font-mono)}
+.xr-sheet__row{display:grid;grid-template-columns:96px 1fr;border-top:1px solid var(--vv-color-xray)}
+.xr-sheet__row:first-child{border-top:0}
+.xr-sheet__row > *{padding:5px 9px}
+.xr-sheet__row > :first-child{border-right:1px solid var(--vv-color-xray);opacity:.85}
+.xr-sheet__title{font:400 16px/1.2 var(--vv-font-display)}
+body.is-xray .host-grid,body.is-xray .host-fichas{background-image:linear-gradient(var(--vv-color-xray-grid) 1px,transparent 1px);background-size:100% 24px}
+
+/* ===================== MOVIMENTO DE ENTRADA (um só, orquestrado) ===================== */
+@keyframes host-draw{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes host-rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes host-hang{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0 0 0 0)}}
+.vv-promo-banner__title{animation:host-rise 900ms 200ms var(--vv-ease) both}
+.vv-promo-banner__rule{transform-origin:left;animation:host-draw 700ms 650ms var(--vv-ease) both}
+.vv-promo-banner__text{animation:host-rise 900ms 750ms var(--vv-ease) both}
+#destaques .vv-product-card__frame{animation:host-hang 1000ms var(--vv-ease) both}
+#destaques .vv-product-card:nth-child(1) .vv-product-card__frame{animation-delay:900ms}
+#destaques .vv-product-card:nth-child(2) .vv-product-card__frame{animation-delay:1000ms}
+#destaques .vv-product-card:nth-child(3) .vv-product-card__frame{animation-delay:1100ms}
+#destaques .vv-product-card:nth-child(4) .vv-product-card__frame{animation-delay:1200ms}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ===================== RESPONSIVO ===================== */
+@media (max-width:1100px){
+  .host-wrap{padding:0 40px}
+  .host-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .host-fichas{grid-template-columns:1fr 1fr}
+  .vv-product-shelf{grid-template-columns:1fr}
+  .vv-product-shelf__group{padding:0}
+  .vv-product-shelf__group + .vv-product-shelf__group{border-left:0;border-top:1px solid var(--vv-color-line);padding-top:var(--vv-space-6);margin-top:var(--vv-space-6)}
+}
+@media (max-width:720px){
+  body{font-size:16px}
+  .host-wrap{padding:0 20px}
+  .host-header__inner{flex-wrap:wrap;height:auto;padding:var(--vv-space-2) 20px;gap:0}
+  .host-brand{padding:var(--vv-space-3) 0}
+  .host-nav{order:3;width:100%;margin-left:-12px;justify-content:flex-start}
+  .host-nav .vv-cart-badge{margin-left:auto}
+  .host-xray-toggle{margin-left:0}
+  .host-section{padding:var(--vv-space-7) 0}
+  .host-section__head{grid-template-columns:1fr;gap:var(--vv-space-3);margin-bottom:var(--vv-space-6)}
+  .vv-promo-banner{grid-template-columns:1fr;padding:56px 0 48px}
+  .vv-promo-banner__title,.vv-promo-banner__rule,.vv-promo-banner__text{grid-column:1}
+  .vv-promo-banner__text{font-size:16px}
+  .host-grid{grid-template-columns:1fr;gap:var(--vv-space-7)}
+  .host-fichas{grid-template-columns:1fr;gap:var(--vv-space-7)}
+  .vv-product-card__name,.vv-product-card__price{font-size:16px}
+  .vv-product-shelf__group:first-child .vv-product-shelf__items,
+  .vv-product-shelf__group:last-child .vv-product-shelf__items{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .xr-sheet{display:none}
+}
+</style>
+</head>
+<body>
+
+<header class="host-header">
+  <div class="host-wrap host-header__inner">
+    <a class="host-brand" href="#inicio">Vitrine Viva</a>
+    <nav class="host-nav" aria-label="Principal">
+      <a class="host-nav__link" href="#inicio" aria-current="page">Início</a>
+      <a class="host-nav__link" href="#laboratorio">Laboratório</a>
+      <a class="vv-cart-badge" href="#carrinho" data-remote="cart-badge" data-version="1.1.0" data-kind="island"
+         data-hydrate="idle" data-render="0.8" data-origin="registry :4001" data-cap="below-r" aria-live="polite">
+        Carrinho <span class="vv-cart-badge__count" data-cart-count>0</span>
+      </a>
+    </nav>
+    <button class="host-xray-toggle" type="button" aria-pressed="false" data-xray-toggle>
+      Raio-X
+      <span class="host-xray-toggle__track" aria-hidden="true"><span class="host-xray-toggle__knob"></span></span>
+      <span class="host-xray-toggle__state" data-xray-state>off</span>
+    </button>
+  </div>
+  <div class="host-header__rule"></div>
+</header>
+
+<main id="inicio">
+  <div class="host-wrap">
+
+    <section class="vv-promo-banner" data-remote="promo-banner" data-version="1.0.0" data-kind="island"
+             data-hydrate="nenhuma" data-render="2.4" data-origin="registry :4001" data-cap="inside-l" data-cap-small="low">
+      <h1 class="vv-promo-banner__title">Semana dos componentes</h1>
+      <div class="vv-promo-banner__rule" aria-hidden="true"></div>
+      <p class="vv-promo-banner__text">Esta vitrine foi publicada em runtime: nenhum app foi recompilado.</p>
+    </section>
+
+    <section class="host-section" id="destaques" aria-labelledby="destaques-t" style="padding-top:0">
+      <div class="host-section__head">
+        <h2 class="host-section__title" id="destaques-t">Em destaque</h2>
+        <p class="host-section__lede">Quatro peças desta semana.</p>
+      </div>
+      <div class="host-grid" data-products></div>
+
+      <div class="host-slot">
+        <div class="vv-fallback" role="status" data-remote="recently-viewed" data-version="2.0.0" data-kind="island"
+             data-hydrate="—" data-render="—" data-origin="registry :4001" data-status="404 → fallback" data-cap="inside-r">
+          <svg class="vv-fallback__mark" viewBox="0 0 20 20" aria-hidden="true"><rect x=".5" y=".5" width="19" height="19" fill="none" stroke="currentColor" stroke-dasharray="3 2"/><path d="M6 10h8" stroke="currentColor"/></svg>
+          Componente indisponível. O resto da página continua funcionando.
+        </div>
+      </div>
+    </section>
+
+    <section class="host-section" id="laboratorio" aria-labelledby="lab-t">
+      <div class="host-section__head">
+        <h2 class="host-section__title" id="lab-t">Laboratório</h2>
+        <p class="host-section__lede">Os três tipos de microcomponente. O mesmo product-card, entregue de três formas diferentes; abaixo de cada um, a ficha de como ele chegou até aqui.</p>
+      </div>
+
+      <div class="host-fichas" data-fichas></div>
+
+      <div class="host-shelf">
+        <div class="host-shelf__head">
+          <h3 class="host-shelf__title">Vitrine RSC</h3>
+          <p class="host-section__lede">Estoque consultado no servidor do registry. O token da API nunca chega ao navegador.</p>
+        </div>
+        <div class="vv-product-shelf" data-remote="product-shelf" data-version="1.0.0" data-kind="rsc"
+             data-hydrate="nenhuma (Flight)" data-render="18.6" data-origin="rsc :4002" data-status="rsc" data-cap="inside-r-low" data-shelf></div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer class="host-footer">
+  <div class="host-wrap host-footer__inner">
+    <span>Vitrine Viva. Prova de conceito de micro front-ends em runtime.</span>
+    <span>Componentes assinados com Ed25519 e verificados por SRI.</span>
+  </div>
+</footer>
+
+<div class="xr-layer" data-xr-layer aria-hidden="true">
+  <svg class="xr-svg" data-xr-svg></svg>
+  <div data-xr-caps></div>
+  <div class="xr-sheet" data-xr-sheet></div>
+</div>
+
+<script>
+(() => {
+  const IMG = '../assets/img/';
+  const brl = v => 'R$ ' + v.toFixed(2).replace('.', ',');
+  const products = [
+    { id:'runner',  name:'Tênis Runner',   price:399.90, img:'tenis-runner.jpg',  pos:'60% 55%', render:'4.2' },
+    { id:'mochila', name:'Mochila Trilha', price:249.00, img:'mochila-trilha.jpg', pos:'50% 40%', render:'3.8' },
+    { id:'relogio', name:'Relógio Smart',  price:899.00, img:'relogio-smart.jpg', pos:'45% 55%', render:'4.0' },
+    { id:'fone',    name:'Fone Studio',    price:329.50, img:'headphone-dj.jpg',  pos:'50% 50%', render:'3.9' },
+  ];
+
+  function cardHTML(p, opts = {}) {
+    const compact = opts.compact ? ' vv-product-card--compact' : '';
+    return `
+    <article class="vv-product-card${compact}" data-remote="product-card" data-version="1.2.0"
+      data-kind="${opts.kind || 'island'}" data-hydrate="${opts.hydrate || 'visible'}" data-render="${opts.render || p.render}"
+      data-origin="${opts.origin || 'registry :4001'}" data-cap="inside-l" ${opts.cache ? 'data-cache="use cache"' : ''}
+      ${opts.status ? `data-status="${opts.status}"` : ''}>
+      <div class="vv-product-card__frame">
+        <img class="vv-product-card__img" src="${IMG + p.img}" alt="${p.name}" style="object-position:${p.pos}" loading="lazy">
+      </div>
+      <div class="vv-product-card__meta">
+        <h3 class="vv-product-card__name">${p.name}</h3>
+        <span class="vv-product-card__price">${brl(p.price)}</span>
+      </div>
+      ${opts.noActions ? '' : `
+      <div class="vv-product-card__actions">
+        <div class="vv-product-card__qty" role="group" aria-label="Quantidade de ${p.name}">
+          <button class="vv-product-card__step" type="button" data-step="-1" aria-label="Diminuir" disabled>−</button>
+          <span class="vv-product-card__count" data-qty>1</span>
+          <button class="vv-product-card__step" type="button" data-step="1" aria-label="Aumentar">+</button>
+        </div>
+        <button class="vv-product-card__add" type="button" data-add>Adicionar</button>
+      </div>`}
+    </article>`;
+  }
+
+  document.querySelector('[data-products]').innerHTML = products.map(p => cardHTML(p, { cache:true })).join('');
+
+  const fichas = [
+    { kind:'island', text:'HTML do servidor e uma raiz React própria, hidratada no cliente.',
+      rows:[['Entrega','HTML + bundle próprio'],['Hidratação','ao ficar visível'],['Roda em','raiz React isolada']],
+      opts:{ kind:'island', hydrate:'visible', render:'4.2', origin:'registry :4001' } },
+    { kind:'client', text:'Módulo ESM baixado em runtime, roda dentro da árvore React do host.',
+      rows:[['Entrega','módulo ESM'],['Hidratação','não há SSR'],['Roda em','árvore React do host']],
+      opts:{ kind:'client', hydrate:'import()', render:'6.1', origin:'registry :4001', status:'client' } },
+    { kind:'rsc', text:'Server Component renderizado no servidor do registry e enviado como Flight.',
+      rows:[['Entrega','payload Flight'],['Hidratação','nenhuma'],['Segredos','estoque e token no servidor']],
+      opts:{ kind:'rsc', hydrate:'nenhuma', render:'12.3', origin:'rsc :4002', status:'rsc' } },
+  ];
+  document.querySelector('[data-fichas]').innerHTML = fichas.map(f => `
+    <div class="host-ficha">
+      ${cardHTML(products[0], { ...f.opts, compact:true, noActions:true })}
+      <div class="host-ficha__label">
+        <h3 class="host-ficha__kind">${f.kind}</h3>
+        <p class="host-ficha__text">${f.text}</p>
+        <dl class="host-ficha__table">${f.rows.map(([k,v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
+      </div>
+    </div>`).join('');
+
+  const shelf = [
+    { name:'Treino', items:[
+      { name:'Tênis Court',    price:349.00, img:'tenis-court.jpg',   stock:'3 em estoque', mod:'' },
+      { name:'Relógio Smart',  price:899.00, img:'relogio-smart.jpg', stock:'últimas unidades', mod:'low' } ] },
+    { name:'Casa', items:[
+      { name:'Costela-de-adão', price:189.00, img:'vaso-costela.jpg',    stock:'3 em estoque', mod:'' },
+      { name:'Planta suspensa', price:79.90,  img:'planta-suspensa.jpg', stock:'esgotado', mod:'out' },
+      { name:'Fone Compacto',   price:149.00, img:'fone-studio.jpg',     stock:'últimas unidades', mod:'low' } ] },
+  ];
+  document.querySelector('[data-shelf]').innerHTML = shelf.map(g => `
+    <div class="vv-product-shelf__group">
+      <h4 class="vv-product-shelf__name">${g.name}</h4>
+      <ul class="vv-product-shelf__items">${g.items.map(i => `
+        <li class="vv-product-shelf__item${i.mod === 'out' ? ' vv-product-shelf__item--out' : ''}">
+          <div class="vv-product-shelf__frame"><img class="vv-product-shelf__img" src="${IMG + i.img}" alt="${i.name}" loading="lazy"></div>
+          <p class="vv-product-shelf__item-name">${i.name}</p>
+          <span class="vv-product-shelf__price">${brl(i.price)}</span><br>
+          <span class="vv-product-shelf__stock${i.mod ? ' vv-product-shelf__stock--' + i.mod : ''}">${i.stock}</span>
+        </li>`).join('')}
+      </ul>
+      <p class="vv-product-shelf__stamp">renderizado no registry às 18:42:07</p>
+    </div>`).join('');
+
+  /* ---------- carrinho ---------- */
+  let cart = 0;
+  const countEl = document.querySelector('[data-cart-count]');
+  function setCart(n) {
+    cart = n; countEl.textContent = n;
+    countEl.classList.toggle('is-filled', n > 0);
+    countEl.classList.remove('is-bump'); void countEl.offsetWidth; countEl.classList.add('is-bump');
+  }
+  document.addEventListener('click', e => {
+    const step = e.target.closest('[data-step]');
+    if (step) {
+      const card = step.closest('.vv-product-card');
+      const q = card.querySelector('[data-qty]');
+      const n = Math.min(9, Math.max(1, +q.textContent + +step.dataset.step));
+      q.textContent = n;
+      card.querySelector('[data-step="-1"]').disabled = n <= 1;
+      card.querySelector('[data-step="1"]').disabled = n >= 9;
+      return;
+    }
+    const add = e.target.closest('[data-add]');
+    if (add) {
+      const card = add.closest('.vv-product-card');
+      setCart(cart + +card.querySelector('[data-qty]').textContent);
+      add.textContent = 'Adicionado'; add.classList.add('is-done');
+      clearTimeout(add._t); add._t = setTimeout(() => { add.textContent = 'Adicionar'; add.classList.remove('is-done'); }, 1400);
+    }
+  });
+
+  /* ---------- hidratação simulada (status real: ssr → hydrated) ---------- */
+  const t0 = performance.now();
+  const remotes = [...document.querySelectorAll('[data-remote]')];
+  remotes.forEach(el => { if (!el.dataset.status) el.dataset.status = 'ssr'; });
+  function hydrate(el) {
+    if (el.dataset.status !== 'ssr' || el.dataset.hydrate === 'nenhuma') return;
+    el.dataset.status = 'hydrated';
+    el.dataset.hydratedAt = Math.round(performance.now() - t0);
+    schedule();
+  }
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { hydrate(e.target); io.unobserve(e.target); } }));
+  remotes.filter(el => el.dataset.hydrate === 'visible').forEach(el => io.observe(el));
+  const idle = window.requestIdleCallback || (fn => setTimeout(fn, 200));
+  remotes.filter(el => el.dataset.hydrate === 'idle').forEach(el => idle(() => hydrate(el)));
+
+  /* ---------- Raio-X: planta técnica ---------- */
+  const NS = 'http://www.w3.org/2000/svg';
+  const layer = document.querySelector('[data-xr-layer]');
+  const svg = document.querySelector('[data-xr-svg]');
+  const caps = document.querySelector('[data-xr-caps]');
+  const sheet = document.querySelector('[data-xr-sheet]');
+  const toggle = document.querySelector('[data-xray-toggle]');
+  const stateEl = document.querySelector('[data-xray-state]');
+  let on = false, raf = 0;
+
+  const line = (x1, y1, x2, y2, extra = '') => `<line class="xr-draw" pathLength="1" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" ${extra}/>`;
+  const label = (x, y, txt, rot) => {
+    const w = txt.length * 7.3 + 10;
+    const t = rot ? ` transform="rotate(-90 ${x} ${y})"` : '';
+    return `<g${t}><rect x="${x - w/2}" y="${y - 9}" width="${w}" height="18" fill="#fff" stroke="none"/>
+      <text x="${x}" y="${y + 4}" text-anchor="middle" fill="currentColor" stroke="none" font-family="IBM Plex Mono, monospace" font-size="12">${txt}</text></g>`;
+  };
+
+  function capHTML(el, compact) {
+    const d = el.dataset;
+    const status = d.status === 'hydrated' ? 'ssr → hydrated' : d.status;
+    const live = `<span class="xr-cap__live${d.status === 'hydrated' ? ' is-on' : ''}"></span>`;
+    const head = `<div class="xr-cap__name">${live}${d.remote}@${d.version}</div>`;
+    if (compact) return head + `<dl><dt>tipo</dt><dd>${d.kind}</dd><dt>status</dt><dd>${d.status}</dd></dl>`;
+    return head + `<dl>
+      <dt>tipo</dt><dd>${d.kind}</dd>
+      <dt>hidratação</dt><dd>${d.hydrate}</dd>
+      <dt>render</dt><dd>${d.render === '—' ? '—' : d.render.replace('.', ',') + ' ms'}</dd>
+      <dt>status</dt><dd>${status}</dd>
+      ${d.hydratedAt ? `<dt>hidratou</dt><dd>+${d.hydratedAt} ms após o load</dd>` : ''}
+      <dt>origem</dt><dd>${d.origin}</dd>
+      ${d.cache ? `<dt>cache</dt><dd>${d.cache}</dd>` : ''}
+    </dl>`;
+  }
+
+  function draw() {
+    raf = 0;
+    if (!on) return;
+    const W = innerWidth, H = innerHeight;
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    let s = `<g fill="none" stroke="var(--vv-color-xray)" stroke-width="1" style="color:var(--vv-color-xray)">`;
+    let c = '';
+    const small = W < 720;
+    remotes.forEach(el => {
+      const r = el.getBoundingClientRect();
+      if (r.bottom < -40 || r.top > H + 40 || !r.width) return;
+      const x = Math.round(r.left) + .5, y = Math.round(r.top) + .5;
+      const w = Math.round(r.width) - 1, h = Math.round(r.height) - 1;
+      // contorno da fronteira
+      s += `<rect class="xr-draw" pathLength="1" x="${x}" y="${y}" width="${w}" height="${h}"/>`;
+      // marcas de registro nos cantos
+      [[x, y], [x + w, y], [x, y + h], [x + w, y + h]].forEach(([cx, cy]) => {
+        s += line(cx - 7, cy, cx + 7, cy) + line(cx, cy - 7, cx, cy + 7);
+      });
+      // cotas: largura em cima, altura à esquerda
+      if (h > 60) {
+        const dy = y - 14;
+        s += line(x, y - 4, x, dy - 5, 'stroke-opacity=".6"') + line(x + w, y - 4, x + w, dy - 5, 'stroke-opacity=".6"');
+        s += line(x, dy, x + w, dy);
+        s += line(x - 4, dy + 4, x + 4, dy - 4) + line(x + w - 4, dy + 4, x + w + 4, dy - 4);
+        s += label(x + w / 2, dy, `${Math.round(r.width)}`);
+        if (!small) {
+          const dx = x - 14;
+          s += line(dx, y, dx, y + h) + line(dx - 4, y + 4, dx + 4, y - 4) + line(dx - 4, y + h + 4, dx + 4, y + h - 4);
+          s += label(dx, y + h / 2, `${Math.round(r.height)}`, true);
+        }
+      }
+      // legenda com linha de chamada
+      const compact = r.width < 250;
+      const mode = el.dataset.cap;
+      let ax, ay, cx, cy, align = 'left';
+      if (mode === 'below-r') { ax = x + w / 2; ay = y + h; cx = Math.min(W - 16, x + w + 40); cy = y + h + 44; align = 'right'; }
+      else if (mode === 'inside-r') { ax = x + w; ay = y + h / 2; cx = x + w - 28; cy = y + 12; align = 'right'; }
+      else if (mode === 'inside-r-low') { ax = x + w; ay = y; cx = x + w - 28; cy = y + 24; align = 'right'; }
+      else { ax = x; ay = y; cx = x + 18; cy = (small && el.dataset.capSmall === 'low') ? y + h - 132 : y + 18; }
+      s += `<circle cx="${ax}" cy="${ay}" r="2.5" fill="var(--vv-color-xray)" stroke="none"/>`;
+      if (mode === 'below-r') s += line(ax, ay, ax, cy) + line(ax, cy, cx, cy);
+      else if (mode === 'inside-r') s += line(ax, ay, cx, ay) + line(cx, ay, cx, cy + 20);
+      else s += line(ax, ay, cx, cy);
+      const pos = align === 'right' ? `right:${W - cx}px;` : `left:${cx}px;`;
+      c += `<div class="xr-cap" style="${pos}top:${cy}px">${capHTML(el, compact)}</div>`;
+    });
+    s += '</g>';
+    svg.innerHTML = s;
+    caps.innerHTML = c;
+    const n = remotes.length;
+    const hyd = remotes.filter(el => el.dataset.status === 'hydrated').length;
+    sheet.innerHTML = `
+      <div class="xr-sheet__row"><span>prancha</span><span class="xr-sheet__title">Vitrine Viva, Início</span></div>
+      <div class="xr-sheet__row"><span>fronteiras</span><span>${n} remotas, ${hyd} hidratadas</span></div>
+      <div class="xr-sheet__row"><span>origens</span><span>registry :4001, rsc :4002</span></div>
+      <div class="xr-sheet__row"><span>assinatura</span><span>Ed25519 + SRI</span></div>
+      <div class="xr-sheet__row"><span>cotas</span><span>px, medidas ao vivo</span></div>`;
+    const br = document.querySelector('.vv-promo-banner').getBoundingClientRect();
+    if (br.bottom > 260) { sheet.style.right = (W - br.right) + 'px'; sheet.style.bottom = (H - br.bottom + 24) + 'px'; }
+    else { sheet.style.right = '16px'; sheet.style.bottom = '16px'; }
+  }
+  function schedule() { if (on && !raf) raf = requestAnimationFrame(draw); }
+
+  function setXray(v, animate = true) {
+    on = v;
+    document.body.classList.toggle('is-xray', v);
+    toggle.setAttribute('aria-pressed', v);
+    stateEl.textContent = v ? 'on' : 'off';
+    history.replaceState(null, '', v ? '#xray' : location.pathname + location.search);
+    if (v) {
+      draw();
+      if (animate) { layer.classList.remove('is-anim'); void layer.offsetWidth; layer.classList.add('is-anim'); setTimeout(() => layer.classList.remove('is-anim'), 900); }
+    }
+  }
+  toggle.addEventListener('click', () => setXray(!on));
+  addEventListener('scroll', schedule, { passive:true });
+  addEventListener('resize', schedule);
+  document.fonts && document.fonts.ready.then(schedule);
+  addEventListener('load', schedule);
+  if (location.hash === '#xray') setXray(true, false);
+})();
+</script>
+</body>
+</html>

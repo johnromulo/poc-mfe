@@ -1,0 +1,26 @@
+/* promo-banner — consome apenas tokens --vv-* do host */
+.vv-promo-banner {
+  position: relative; overflow: hidden; border-radius: var(--vv-radius);
+  background: var(--vv-surface); border: 1px solid var(--vv-line);
+  padding: 72px 56px 64px; min-height: 340px;
+  display: flex; flex-direction: column; justify-content: flex-end;
+}
+.vv-promo-banner__trace { position: absolute; inset: 0; width: 100%; height: 100%; }
+.vv-promo-banner__trace path { fill: none; stroke: var(--vv-line-strong); stroke-width: 1.5; transition: stroke 0.4s; }
+.vv-promo-banner__grid line { stroke: var(--vv-line); stroke-width: 1; }
+.vv-promo-banner__eyebrow {
+  position: relative; margin: 0 0 18px; font-family: var(--vv-font-mono); font-size: var(--vv-fs-label);
+  color: var(--vv-text-muted); letter-spacing: 0.04em;
+}
+.vv-promo-banner__title {
+  position: relative; margin: 0; max-width: 11ch;
+  font-family: var(--vv-font-display); font-weight: 700; font-size: clamp(44px, 7.2vw, 104px);
+  line-height: 0.95; letter-spacing: -0.035em;
+}
+.vv-promo-banner__subtitle { position: relative; margin: 24px 0 0; font-size: 19px; color: var(--vv-text-muted); max-width: 44ch; }
+.is-xray .vv-promo-banner__trace path { stroke: var(--vv-accent); }
+@media (max-width: 760px) {
+  .vv-promo-banner { padding: 40px 22px 36px; min-height: 300px; }
+  .vv-promo-banner__title { font-size: 40px; }
+  .vv-promo-banner__subtitle { font-size: 17px; }
+}
