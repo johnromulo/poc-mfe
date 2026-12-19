@@ -1,7 +1,7 @@
 {
   "name": "@remotes/product-shelf",
-  "version": "1.7.0",
-  "description": "Vitrine RSC: roda no servidor do registry, dados privados do catálogo nunca saem de lá",
+  "version": "1.8.0",
+  "description": "Vitrine RSC e dono do domínio catálogo: roda no servidor do registry e oferece catalog.recommendations@1 a outros times",
   "private": true,
   "type": "module",
   "main": "dist/index.js",
@@ -41,6 +41,15 @@
         "columns": 2
       },
       "width": 640
+    },
+    "uses": {
+      "product-card": "^2"
+    },
+    "provides": {
+      "catalog.recommendations": {
+        "version": 1,
+        "loader": "dist/loaders/recommendations.js"
+      }
     }
   },
   "scripts": {

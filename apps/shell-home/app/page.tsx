@@ -85,9 +85,10 @@ export default function Home() {
         <section className="pt-11 md:pt-[72px]" aria-labelledby="rec-h">
           <Wrap>
             <SectionHead id="rec-h" title="Recomendados para você" />
-            {/* "recomendados" não existe no manifesto: o slot cai no fallback do host */}
+            {/* componente do time Vitrine: dados do time de catálogo + product-card por <Remote> */}
             <RemoteSlot
-              name="recomendados"
+              name="recommendations"
+              props={{ limit: 4 }}
               fallback={<RemoteFallback>Recomendações indisponíveis agora. O resto da página continua funcionando.</RemoteFallback>}
             />
 

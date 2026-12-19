@@ -38,9 +38,11 @@ remotes/                # MICROCOMPONENTES: um pacote por componente, publicados
   product-card/         # island, hidrata ao ficar visível (também usado como client e dentro do RSC)
   cart-badge/           # island, hidrata em idle
   cart-summary/         # island, hidrata na hora (checkout)
-  product-shelf/        # rsc: Server Component executado no registry
+  product-shelf/        # rsc: Server Component executado no registry; dono do catálogo (oferece catalog.recommendations@1)
+  recommendations/      # island que usa o product-card por <Remote> e consome dados do catálogo
 packages/               # bibliotecas: TypeScript em src/, compiladas com tsc para dist/ (é o que se publica)
   remote-runtime/       # o MOTOR, agnóstico de framework: manifesto, versões, loader SSR (Node) e client, Flight
+  remote-api/           # o que um componente usa do motor: <Remote>, dados (implementação vem do app)
   remote-next/          # integração Next: <RemoteSlot>, <RemoteComponent>, webhook, config, tela de versões
   commerce/             # fundação dos remotes: formatação de moeda e URL das fotos (sem regra de negócio)
   ui/                   # design system: shadcn/ui (new-york, Tailwind v4), tema "Sinal ao vivo", chrome dos shells e Raio-X
@@ -68,6 +70,11 @@ Por dentro, cada componente separa visual e regra em camadas, com **uma versão 
 e mecânica) · `index.tsx` (a composição que o registry publica). Outro time pode importar `./core` e
 `./view` na mesma versão e compor no contexto dele. Detalhes em
 [docs/arquitetura.md](docs/arquitetura.md#7-estrutura-de-um-componente).
+
+Um componente pode renderizar outro por `<Remote name="...">` e consumir dados de outro time
+(`catalog.recommendations@1`, executado no servidor do dono), tudo pré-declarado no `mfe`
+(`uses`, `requires`, `provides`). O registry recusa dependência circular. Ver
+[docs/arquitetura.md](docs/arquitetura.md#8-componente-dentro-de-componente-e-dados-compartilhados).
 
 Os apps usam os componentes em runtime (registry). Como pacote, só importam a regra do dono do domínio
 quando precisam dela no servidor (ex.: `getCart()` com o `parseCartCookie` do `cart-summary`). Criar um

@@ -8,6 +8,8 @@ import * as React from "react";
 import { preload } from "react-dom";
 import { loadClientComponent } from "@poc/remote-runtime/client";
 import { provideHostSharedScope } from "./shared.js";
+import { NestedRemotes } from "./NestedRemote.js";
+import type { NestedDescriptor } from "@poc/remote-runtime/client";
 
 // Shared scope: no SSR é o React do SSR do Next; no browser, o React do browser.
 provideHostSharedScope();
@@ -18,11 +20,17 @@ export type RemoteDescriptor = {
   artifact: { url: string; integrity: string; size: number };
   origin?: string;
   allowedOrigins: string[];
+  /** filhos (<Remote>) na versão escolhida pelo app */
+  nested?: NestedDescriptor[];
 };
 
 function Load({ remote, props }: { remote: RemoteDescriptor; props: Record<string, unknown> }) {
   const Comp = React.use(loadClientComponent(remote.artifact, remote));
-  return <Comp {...props} />;
+  return (
+    <NestedRemotes root={remote.name} nested={remote.nested} allowedOrigins={remote.allowedOrigins}>
+      <Comp {...props} />
+    </NestedRemotes>
+  );
 }
 
 export function RemoteClient({ remote, props }: { remote: RemoteDescriptor; props: Record<string, unknown> }) {

@@ -4,6 +4,8 @@ import type { CatalogItem } from "../contracts.js";
 
 export interface CatalogRepository {
   list(category: string): Promise<CatalogItem[]>;
+  /** catálogo inteiro (todas as categorias) */
+  listAll(): Promise<CatalogItem[]>;
 }
 
 const DB: Record<string, CatalogItem[]> = {
@@ -31,5 +33,11 @@ export class PrivateCatalogRepository implements CatalogRepository {
     if (!this.token) throw new Error("sem credencial");
     await new Promise((r) => setTimeout(r, this.latencyMs));
     return DB[category] ?? [];
+  }
+
+  async listAll(): Promise<CatalogItem[]> {
+    if (!this.token) throw new Error("sem credencial");
+    await new Promise((r) => setTimeout(r, this.latencyMs));
+    return Object.values(DB).flat();
   }
 }

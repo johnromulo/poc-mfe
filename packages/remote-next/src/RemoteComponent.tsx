@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { preload } from "react-dom";
 import { connection } from "next/server";
 import type { ReactNode } from "react";
@@ -43,6 +44,24 @@ function Styles({ sheets }: { sheets: Artifact[] }) {
   );
 }
 
+/**
+ * Dado do dono (loader) buscado UMA vez por requisição: vários componentes que pedem o mesmo
+ * contrato com os mesmos params dividem a mesma chamada (cache do React é por request).
+ */
+const loadDataOnce = cache((contract: string, version: number, paramsJson: string) =>
+  registry.loadData({ contract, version, params: JSON.parse(paramsJson) as Record<string, unknown> }),
+);
+
+/** Busca os dados declarados em `requires` e devolve as props com `data` preenchido. */
+async function withData(name: string, props: Record<string, unknown>, o: { version?: string }) {
+  const reqs = await registry.requirementsOf(name, props, o);
+  if (!reqs.length) return props;
+  const entries = await Promise.all(
+    reqs.map(async (r) => [r.contract, await loadDataOnce(r.contract, r.version, JSON.stringify(r.params))] as const),
+  );
+  return { ...props, data: Object.fromEntries(entries) };
+}
+
 export async function renderRemote({
   name,
   props = {},
@@ -64,11 +83,11 @@ export async function renderRemote({
     // versão que ESTE host usa (política da tela /config/components) e a mais recente publicada
     const { entry, latest } = await registry.resolve(name, o);
     const kind = mode ?? entry.kind;
-    const sheets = await registry.stylesFor(name, o);
+    const [sheets, fullProps] = await Promise.all([registry.stylesFor(name, o), withData(name, props, o)]);
 
     if (kind === "rsc") {
       // Árvore vinda do servidor RSC do registry; partes com <Suspense> chegam em streaming.
-      const r = await registry.renderRSC(name, props, o);
+      const r = await registry.renderRSC(name, fullProps, o);
       return (
         <>
           <Styles sheets={sheets} />
@@ -111,17 +130,19 @@ export async function renderRemote({
             }}
           >
             <RemoteBoundary name={name} fallback={fallback}>
-              <RemoteClient remote={remote} props={props} />
+              <RemoteClient remote={remote} props={fullProps} />
             </RemoteBoundary>
           </RemoteFrame>
         </>
       );
     }
 
-    const r = await registry.render(name, props, o);
+    const r = await registry.render(name, fullProps, o);
     if (r.client && !preview) {
-      // Começa o download do JS em paralelo ao HTML (mesmo modo/SRI do fetch do loader).
-      preload(r.client.url, { as: "fetch", crossOrigin: "anonymous", integrity: r.client.integrity });
+      // Começa o download do JS (o do componente e os dos filhos) em paralelo ao HTML.
+      for (const a of [r.client, ...r.nested.map((n) => n.artifact)]) {
+        if (a) preload(a.url, { as: "fetch", crossOrigin: "anonymous", integrity: a.integrity });
+      }
     }
     return (
       <>
@@ -130,10 +151,11 @@ export async function renderRemote({
           name={r.name}
           version={r.version}
           latest={r.latest}
+          nested={r.nested}
           html={r.html}
           hydrate={preview ? false : r.hydrate}
           client={r.client}
-          props={props}
+          props={fullProps}
           allowedOrigins={registry.allowedOrigins}
           origin={r.origin}
           renderMs={r.renderMs}

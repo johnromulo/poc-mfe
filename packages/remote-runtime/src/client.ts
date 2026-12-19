@@ -125,3 +125,44 @@ export function scheduleHydration(el: Element, mode: Exclude<HydrateMode, false>
   io.observe(el);
   return () => io.disconnect();
 }
+
+// ---------- componente remoto dentro de outro (<Remote>) ----------
+
+/** Quanto aninhamento é aceito (A dentro de B dentro de C...). */
+export const MAX_NESTING = 5;
+
+/** O que o app precisa saber de um filho para desenhá-lo e hidratá-lo (versão escolhida pelo app). */
+export interface NestedDescriptor {
+  name: string;
+  version: string;
+  latest: string;
+  origin: string;
+  /** bundle do browser do filho (null se ele não tem JS: só pode ficar em pai que não hidrata) */
+  artifact: Artifact | null;
+}
+
+/**
+ * Por que um <Remote> não pode renderizar o filho (null = pode). Mesma regra no servidor e no
+ * browser, para o HTML do SSR e a hidratação concordarem.
+ */
+export function nestedBlockReason(name: string, chain: readonly string[], known: boolean): string | null {
+  if (chain.includes(name)) return `ciclo: ${[...chain, name].join(" → ")}`;
+  if (chain.length >= MAX_NESTING) return `aninhamento acima de ${MAX_NESTING}`;
+  if (!known) return `não declarado em uses de ${chain[chain.length - 1] ?? "?"}`;
+  return null;
+}
+
+/** Atributos da fronteira de um filho (lidos pelo Raio-X); iguais no SSR e na hidratação. */
+export function nestedBoundaryProps(name: string, parent: string | undefined, d: NestedDescriptor | undefined, blocked: string | null) {
+  return {
+    className: "rt-boundary",
+    "data-remote-name": name,
+    "data-remote-version": d?.version,
+    "data-remote-latest": d?.latest,
+    "data-remote-kind": "aninhado",
+    "data-remote-hydrate": "com o pai",
+    "data-remote-origin": d?.origin,
+    "data-remote-parent": parent,
+    "data-remote-status": blocked ? `${blocked} → fallback` : "ssr",
+  } as const;
+}

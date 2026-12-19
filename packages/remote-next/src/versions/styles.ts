@@ -62,6 +62,8 @@ export const versionsCss = /* css */ `
 .rv-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .rv-tag { font-family: var(--rv-mono); font-size: 12px; line-height: 1; padding: 6px 8px; border-radius: 6px;
   border: 1px solid var(--rv-strong); color: var(--rv-muted); }
+.rv-tag.is-warn { border-color: color-mix(in oklab, var(--rv-warn) 55%, transparent); color: var(--rv-warn); }
+.rv-tag.is-live { border-color: color-mix(in oklab, var(--rv-signal) 45%, transparent); color: var(--rv-signal); }
 .rv-now { display: flex; align-items: baseline; gap: 10px; margin-top: 12px; }
 .rv-label { font-size: 12px; color: var(--rv-faint); }
 .rv-ver { font-family: var(--rv-mono); font-size: 22px; letter-spacing: -.01em; }

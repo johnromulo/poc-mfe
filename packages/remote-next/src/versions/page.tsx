@@ -266,6 +266,28 @@ function LoadingSection({ settings, editable }: { settings: HostSettings; editab
 }
 
 function Status({ c }: { c: InventoryItem }) {
+  if (c.cycle) {
+    return (
+      <>
+        <span className="rv-pill is-danger">Ciclo</span>
+        <p>
+          As versões em uso formam um ciclo: <strong>{c.cycle.join(" → ")}</strong>. O motor corta o ciclo na hora de
+          renderizar (o filho repetido cai no fallback). Troque uma das versões.
+        </p>
+      </>
+    );
+  }
+  const outOfRange = c.uses.filter((u) => !u.ok);
+  if (outOfRange.length) {
+    return (
+      <>
+        <span className="rv-pill is-warn">Filho fora da faixa</span>
+        <p>
+          {outOfRange.map((u) => `${u.name} está em ${u.version ?? "—"}, mas ${c.name} pede ${u.range}`).join("; ")}.
+        </p>
+      </>
+    );
+  }
   if (c.pinMissing && c.policy.mode === "pinned") {
     return (
       <>
@@ -316,7 +338,7 @@ async function InitialPreview({ c }: { c: InventoryItem }) {
 function Row({ c, editable }: { c: InventoryItem; editable: boolean }) {
   const pinned = c.policy.mode === "pinned";
   const selected = pinned && c.policy.mode === "pinned" ? c.policy.version : c.latest;
-  const state = c.pinMissing ? "missing" : c.divergent ? "divergent" : "ok";
+  const state = c.cycle || c.pinMissing ? "missing" : c.divergent || c.uses.some((u) => !u.ok) ? "divergent" : "ok";
   return (
     <article className="rv-row" data-state={state} aria-labelledby={`rv-${c.name}`}>
       <div className="rv-id">
@@ -324,6 +346,22 @@ function Row({ c, editable }: { c: InventoryItem; editable: boolean }) {
         <div className="rv-tags">
           <span className="rv-tag">{KIND_LABEL[c.kind]}</span>
           <span className="rv-tag">{c.versions.length === 1 ? "1 versão" : `${c.versions.length} versões`}</span>
+          {c.uses.map((u) => (
+            <span key={`u-${u.name}`} className={u.ok ? "rv-tag" : "rv-tag is-warn"} title={`Renderiza ${u.name} dentro dele; aceita ${u.range}`}>
+              usa {u.name} {u.range}
+              {u.version ? ` → ${u.version}` : " → ausente"}
+            </span>
+          ))}
+          {c.requires.map((r) => (
+            <span key={`r-${r.contract}`} className={r.provider ? "rv-tag" : "rv-tag is-warn"} title="Dado de outro time, buscado pelo motor">
+              dados {r.contract}@{r.version} {r.provider ? `de ${r.provider}` : "sem dono"}
+            </span>
+          ))}
+          {c.provides.map((p) => (
+            <span key={`p-${p.contract}`} className="rv-tag is-live" title="Dado que este time oferece (loader no servidor dele)">
+              oferece {p.contract}@{p.version}
+            </span>
+          ))}
           {Object.entries(c.embeds).map(([dep, v]) => (
             <span key={dep} className="rv-tag" title={`A ${c.version} embute a regra de ${dep} nesta versão`}>
               regra de {dep}@{v}

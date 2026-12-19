@@ -6,11 +6,15 @@ import vm from "node:vm";
 import { createHash, createPublicKey, verify, type KeyObject } from "node:crypto";
 import type { ComponentType, ReactNode } from "react";
 import { flightClient, registerClientModule } from "./flight.js";
+import { nestedBlockReason, nestedBoundaryProps, type NestedDescriptor } from "./client.js";
 import { request } from "./http.js";
 import {
+  findCycle,
+  satisfies,
   sortVersionsDesc,
   type Artifact,
   type ComponentPreview,
+  type DataRequirement,
   type HydrateMode,
   type Manifest,
   type RemoteKind,
@@ -31,6 +35,7 @@ import {
 
 export * from "./manifest.js";
 export * from "./versions.js";
+export type { NestedDescriptor } from "./client.js";
 
 // React/ReactDOM via require nativo (process.getBuiltinModule não é analisado por bundlers).
 // Assim o Next não tenta empacotar react-dom/server na camada RSC e o componente remoto +
@@ -83,6 +88,8 @@ export interface VersionOverride {
 }
 
 export interface RenderResult {
+  /** filhos (<Remote>) na versão escolhida pelo app: o browser os baixa antes de hidratar */
+  nested: NestedDescriptor[];
   name: string;
   version: string;
   latest: string;
@@ -95,6 +102,8 @@ export interface RenderResult {
 }
 
 export interface ClientDescriptor {
+  /** filhos (<Remote>) do componente, na versão escolhida pelo app */
+  nested?: NestedDescriptor[];
   name: string;
   version: string;
   artifact: Artifact;
@@ -125,6 +134,14 @@ export interface InventoryItem {
   preview: ComponentPreview | null;
   /** regra de outros componentes embutida na versão em uso (nome → versão) */
   embeds: Record<string, string>;
+  /** filhos declarados: faixa pedida, versão que o app usa e se a faixa é atendida */
+  uses: Array<{ name: string; range: string; version: string | null; ok: boolean }>;
+  /** dados consumidos: contrato, versão e quem oferece (na versão em uso pelo app) */
+  requires: Array<{ contract: string; version: number; provider: string | null }>;
+  /** dados oferecidos por este componente */
+  provides: Array<{ contract: string; version: number }>;
+  /** ciclo que a combinação de versões do app forma passando por este componente */
+  cycle: string[] | null;
   versions: Array<Pick<VersionEntry, "version" | "kind" | "publishedAt"> & { bytes: number }>;
 }
 
@@ -145,6 +162,10 @@ export interface RemoteRegistry {
   describeClient(name: string, o?: VersionOverride): Promise<ClientDescriptor>;
   stylesFor(name: string, o?: VersionOverride): Promise<Artifact[]>;
   kindOf(name: string): Promise<RemoteKind>;
+  /** dados que o componente declarou em `requires`, com os params tirados das props */
+  requirementsOf(name: string, props: Record<string, unknown>, o?: VersionOverride): Promise<DataRequest[]>;
+  /** executa o loader do dono do contrato (no servidor dele) e devolve o dado */
+  loadData(req: DataRequest): Promise<unknown>;
   inventory(): Promise<Inventory>;
   /** troca a política de um componente (valida contra o manifesto antes de gravar) */
   setPolicy(name: string, policy: VersionPolicy): Promise<void>;
@@ -155,6 +176,40 @@ export interface RemoteRegistry {
 }
 
 type Shared = Record<string, unknown>;
+
+/** Um pedido de dado pronto para o loader do dono. */
+export interface DataRequest {
+  contract: string;
+  version: number;
+  params: Record<string, unknown>;
+}
+
+/** Contexto de aninhamento no SSR: quem está acima (para detectar ciclo). */
+const NestingContext = React.createContext<readonly string[]>([]);
+type Loaded = { r: Resolution; Component: ComponentType<Record<string, unknown>> };
+/** Filhos pré-compilados do render em andamento (renderToString é síncrono: um por vez). */
+let ssrNested: Map<string, Loaded> | null = null;
+
+/** <Remote> do lado do servidor: entregue aos componentes pelo shared scope (@poc/remote-api). */
+function ServerRemote({ name, props = {}, fallback = null }: { name: string; props?: Record<string, unknown>; fallback?: ReactNode }) {
+  const chain = React.useContext(NestingContext);
+  const child = ssrNested?.get(name);
+  const blocked = nestedBlockReason(name, chain, Boolean(child));
+  const d = child && descriptorOf(child.r);
+  return React.createElement(
+    "div",
+    { ...nestedBoundaryProps(name, chain[chain.length - 1], d, blocked), suppressHydrationWarning: true },
+    blocked || !child
+      ? fallback
+      : React.createElement(NestingContext.Provider, { value: [...chain, name] }, React.createElement(child.Component, props)),
+  );
+}
+
+function descriptorOf(r: Resolution): NestedDescriptor {
+  const art = r.entry.client ?? null;
+  const url = art?.url ?? r.entry.server?.url ?? r.entry.rsc?.url ?? "";
+  return { name: r.name, version: r.version, latest: r.latest, origin: url ? new URL(url).host : "", artifact: art };
+}
 type ModuleMap = Record<string, Record<string, { id: string; chunks: string[]; name: string }>>;
 
 export function createRemoteRegistry(opts: RemoteRegistryOptions): RemoteRegistry {
@@ -176,6 +231,7 @@ export function createRemoteRegistry(opts: RemoteRegistryOptions): RemoteRegistr
     clsx: req("clsx"),
     "tailwind-merge": req("tailwind-merge"),
     "class-variance-authority": req("class-variance-authority"),
+    "@poc/remote-api": { Remote: ServerRemote, readData: (d: Record<string, unknown> | undefined, c: string) => d?.[c] },
   };
 
   const state: { manifest: Manifest | null; etag: string | null; fetchedAt: number; inflight: Promise<Manifest> | null } = {
@@ -341,9 +397,8 @@ export function createRemoteRegistry(opts: RemoteRegistryOptions): RemoteRegistr
     };
   }
 
-  async function load(name: string, o: VersionOverride) {
-    const r = await resolve(name, o);
-    const { entry } = r;
+  async function loadResolved(r: Resolution): Promise<Loaded> {
+    const { entry, name } = r;
     if (!entry.server) throw new RemoteError("wrong_kind", `${name} é "${entry.kind}", não tem bundle SSR`);
     const key = entry.server.integrity;
     if (!modules.has(key)) {
@@ -355,15 +410,52 @@ export function createRemoteRegistry(opts: RemoteRegistryOptions): RemoteRegistr
     return { r, Component: await modules.get(key)! };
   }
 
+  async function load(name: string, o: VersionOverride) {
+    return loadResolved(await resolve(name, o));
+  }
+
+  /**
+   * Todos os filhos (<Remote>) abaixo de um componente, na versão que o app escolheu, até
+   * MAX de profundidade. Um nome que já está no caminho (ciclo) não é seguido: o <Remote>
+   * dele cai no fallback na hora de renderizar.
+   */
+  function nestedClosure(m: Manifest, cfg: VersionConfig, root: Resolution): Resolution[] {
+    const found = new Map<string, Resolution>();
+    const walk = (r: Resolution, path: string[]) => {
+      if (path.length > 6) return;
+      for (const child of Object.keys(r.entry.uses ?? {})) {
+        if (path.includes(child) || !m.components[child]) continue;
+        const cr = found.get(child) ?? resolveIn(m, cfg, child);
+        found.set(child, cr);
+        walk(cr, [...path, child]);
+      }
+    };
+    walk(root, [root.name]);
+    found.delete(root.name);
+    return [...found.values()];
+  }
+
   /**
    * Renderiza no servidor e devolve tudo que a ilha client-side precisa para hidratar.
    * Props precisam ser serializáveis (vão para o browser como JSON).
    */
   async function render(name: string, props: Record<string, unknown> = {}, o: VersionOverride = {}): Promise<RenderResult> {
     const t0 = performance.now();
+    const [m, cfg] = await Promise.all([getManifest(), readConfig()]);
     const { r, Component } = await load(name, o);
-    const html = renderToString(React.createElement(Component, props));
+    // filhos pré-compilados ANTES do render: renderToString não espera download no meio
+    const closure = nestedClosure(m, cfg, r);
+    const children = await Promise.all(closure.filter((c) => c.entry.server).map(loadResolved));
+    if (o.version === undefined) markUsed(closure.map((c) => c.name));
+    ssrNested = new Map(children.map((c) => [c.r.name, c]));
+    let html: string;
+    try {
+      html = renderToString(React.createElement(NestingContext.Provider, { value: [name] }, React.createElement(Component, props)));
+    } finally {
+      ssrNested = null;
+    }
     return {
+      nested: closure.map(descriptorOf),
       name,
       version: r.version,
       latest: r.latest,
@@ -383,7 +475,11 @@ export function createRemoteRegistry(opts: RemoteRegistryOptions): RemoteRegistr
     const [m, cfg] = await Promise.all([getManifest(), readConfig()]);
     const r = resolveIn(m, cfg, name, o.version);
     const refs = (r.entry.clientRefs ?? []).map((n) => resolveIn(m, cfg, n).entry);
-    return [r.entry, ...refs].map((e) => e.css).filter((c): c is Artifact => Boolean(c));
+    const nested = nestedClosure(m, cfg, r).map((c) => c.entry);
+    const seen = new Set<string>();
+    return [r.entry, ...refs, ...nested]
+      .map((e) => e.css)
+      .filter((c): c is Artifact => Boolean(c) && !seen.has(c!.url) && Boolean(seen.add(c!.url)));
   }
 
   // ---------- RSC remoto (Flight) ----------
@@ -454,8 +550,46 @@ export function createRemoteRegistry(opts: RemoteRegistryOptions): RemoteRegistr
 
   /** Descritor para consumir um componente no modo "client" (dentro da árvore do host). */
   async function describeClient(name: string, o: VersionOverride = {}): Promise<ClientDescriptor> {
+    const [m, cfg] = await Promise.all([getManifest(), readConfig()]);
     const r = await resolve(name, o);
-    return clientDescriptor(name, r.entry);
+    const closure = nestedClosure(m, cfg, r);
+    if (o.version === undefined) markUsed(closure.map((c) => c.name));
+    return { ...clientDescriptor(name, r.entry), nested: closure.map(descriptorOf) };
+  }
+
+  // ---------- dados compartilhados (loader do dono) ----------
+
+  async function requirementsOf(name: string, props: Record<string, unknown>, o: VersionOverride = {}): Promise<DataRequest[]> {
+    const r = await resolve(name, o);
+    return Object.entries(r.entry.requires ?? {}).map(([contract, req]: [string, DataRequirement]) => ({
+      contract,
+      version: req.version,
+      params: Object.fromEntries((req.params ?? []).filter((k) => k in props).map((k) => [k, props[k]])),
+    }));
+  }
+
+  /** Quem oferece o contrato, na versão do componente que o APP escolheu (versão em conjunto). */
+  function providerOf(m: Manifest, cfg: VersionConfig, contract: string, version: number) {
+    const found = Object.keys(m.components)
+      .map((n) => resolveIn(m, cfg, n))
+      .filter((r) => r.entry.provides?.[contract]?.version === version);
+    if (found.length > 1) throw new RemoteError("data", `${contract}@${version} é oferecido por mais de um componente`);
+    return found[0] ?? null;
+  }
+
+  async function loadData(reqData: DataRequest): Promise<unknown> {
+    const [m, cfg] = await Promise.all([getManifest(), readConfig()]);
+    const owner = providerOf(m, cfg, reqData.contract, reqData.version);
+    if (!owner) throw new RemoteError("no_provider", `ninguém oferece ${reqData.contract}@${reqData.version}`);
+    const loader = owner.entry.provides![reqData.contract]!;
+    const res = await request(loader.url, {
+      method: "POST",
+      headers: { "content-type": "application/json", accept: "application/json" },
+      body: JSON.stringify(reqData.params),
+      signal: AbortSignal.timeout(timeoutMs * 2),
+    });
+    if (!res.ok) throw new RemoteError("data_http", `${reqData.contract}: HTTP ${res.status}`);
+    return res.json();
   }
 
   async function kindOf(name: string): Promise<RemoteKind> {
@@ -464,10 +598,16 @@ export function createRemoteRegistry(opts: RemoteRegistryOptions): RemoteRegistr
 
   async function inventory(): Promise<Inventory> {
     const [m, cfg] = await Promise.all([getManifest(), readConfig()]);
+    // grafo com as versões que ESTE app usa: combinação de versões fixadas pode formar ciclo
+    const resolved = Object.fromEntries(Object.keys(m.components).map((n) => [n, resolveIn(m, cfg, n)]));
+    const edges = Object.fromEntries(
+      Object.entries(resolved).map(([n, r]) => [n, [...Object.keys(r.entry.uses ?? {}), ...(r.entry.clientRefs ?? [])]]),
+    );
+    const cycle = findCycle(edges);
     const components = Object.keys(m.components)
       .sort()
       .map((name): InventoryItem => {
-        const r = resolveIn(m, cfg, name);
+        const r = resolved[name]!;
         const record = m.components[name]!;
         return {
           name,
@@ -481,6 +621,17 @@ export function createRemoteRegistry(opts: RemoteRegistryOptions): RemoteRegistr
           pinMissing: r.pinMissing,
           preview: record.preview ?? null,
           embeds: r.entry.embeds ?? {},
+          uses: Object.entries(r.entry.uses ?? {}).map(([child, range]) => {
+            const v = resolved[child]?.version ?? null;
+            return { name: child, range, version: v, ok: v !== null && satisfies(v, range) };
+          }),
+          requires: Object.entries(r.entry.requires ?? {}).map(([contract, req]) => ({
+            contract,
+            version: req.version,
+            provider: providerOf(m, cfg, contract, req.version)?.name ?? null,
+          })),
+          provides: Object.entries(r.entry.provides ?? {}).map(([contract, p]) => ({ contract, version: p.version })),
+          cycle: cycle && cycle.includes(name) ? cycle : null,
           versions: sortVersionsDesc(Object.keys(record.versions)).map((v) => {
             const e = record.versions[v]!;
             const bytes = [e.server, e.client, e.rsc, e.css].reduce((n, a) => n + (a?.size ?? 0), 0);
@@ -524,6 +675,8 @@ export function createRemoteRegistry(opts: RemoteRegistryOptions): RemoteRegistr
     renderRSC,
     describeClient,
     kindOf,
+    requirementsOf,
+    loadData,
     stylesFor,
     inventory,
     setPolicy,

@@ -19,8 +19,11 @@ import path from "node:path";
 import {
   COMPONENT_NAME_RE,
   VERSION_RE,
+  findCycle,
   latestOf,
+  satisfies,
   type ComponentPreview,
+  type DataRequirement,
   type HydrateMode,
   type Manifest,
   type RemoteKind,
@@ -55,6 +58,8 @@ const SHARED: Record<string, string> = {
   clsx: "^2.1.0",
   "tailwind-merge": "^3.0.0",
   "class-variance-authority": "^0.7.0",
+  // API do motor para os componentes (<Remote>, dados): implementação vem do app
+  "@poc/remote-api": "^0.1.0",
 };
 const SHARED_RE = new RegExp(
   `^(react-dom|${Object.keys(SHARED)
@@ -80,6 +85,13 @@ type RemoteDef = {
   preview: ComponentPreview | null;
   /** outros componentes de que este depende como pacote (regra embutida no bundle) */
   deps: string[];
+  /** filhos renderizados por <Remote> (nome → faixa) */
+  uses: Record<string, string>;
+  /** dados de outros times que consome */
+  requires: Record<string, DataRequirement>;
+  /** dados que oferece: contrato → { version, loader (arquivo compilado no pacote) } */
+  provides: Record<string, { version: number; loader: string }>;
+  pkgDir: string;
 };
 
 /** Estado do registry (não assinado): todas as versões publicadas de cada componente. */
@@ -158,6 +170,20 @@ async function bundleRsc(entry: string, clientIdsByPath: Map<string, string>) {
   return { code: Buffer.from(r.outputFiles[0]!.contents), clientRefs: [...refs].sort(), inputs: sourcesOf(r.metafile) };
 }
 
+/** Loader de dados do dono: módulo Node que o servidor do registry executa (não vai ao app). */
+async function bundleLoader(entry: string) {
+  const r = await esbuild.build({
+    entryPoints: [entry],
+    bundle: true,
+    write: false,
+    format: "esm",
+    platform: "node",
+    define: { __MFE_MEDIA_URL__: DEFINE.__MFE_MEDIA_URL__ },
+    absWorkingDir: repo,
+  });
+  return Buffer.from(r.outputFiles[0]!.contents);
+}
+
 async function bundle(entry: string, target: "server" | "client") {
   const common: esbuild.BuildOptions = {
     entryPoints: [entry],
@@ -230,7 +256,14 @@ function discoverRemotes(): Record<string, RemoteDef> {
       main?: string;
       style?: string;
       dependencies?: Record<string, string>;
-      mfe?: { kind?: RemoteKind; hydrate?: HydrateMode; preview?: ComponentPreview };
+      mfe?: {
+        kind?: RemoteKind;
+        hydrate?: HydrateMode;
+        preview?: ComponentPreview;
+        uses?: Record<string, string>;
+        requires?: Record<string, DataRequirement>;
+        provides?: Record<string, { version: number; loader: string }>;
+      };
     };
     if (!pkg.mfe) continue;
     const name = pkg.name.replace(/^@remotes\//, "");
@@ -248,7 +281,19 @@ function discoverRemotes(): Record<string, RemoteDef> {
       deps: Object.keys(pkg.dependencies ?? {})
         .filter((d) => d.startsWith("@remotes/"))
         .map((d) => d.slice("@remotes/".length)),
+      uses: pkg.mfe.uses ?? {},
+      requires: pkg.mfe.requires ?? {},
+      provides: pkg.mfe.provides ?? {},
+      pkgDir,
     };
+    for (const [child, range] of Object.entries(config[name]!.uses)) {
+      if (!COMPONENT_NAME_RE.test(child)) throw new Error(`${pkg.name}: mfe.uses com nome inválido "${child}"`);
+      satisfies("0.0.0", range); // valida o formato da faixa (lança se inválida)
+    }
+    for (const [contract, p] of Object.entries(config[name]!.provides)) {
+      if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(contract)) throw new Error(`${pkg.name}: contrato inválido "${contract}" (use dominio.assunto)`);
+      if (!Number.isInteger(p.version) || p.version < 1) throw new Error(`${pkg.name}: ${contract} precisa de version inteira >= 1`);
+    }
   }
   return config;
 }
@@ -268,7 +313,21 @@ function readIndex(): RegistryIndex {
 
 /** Identidade do conteúdo de uma versão (o publishedAt não conta). */
 const fingerprint = (e: VersionEntry | undefined) =>
-  JSON.stringify(e && [e.kind, e.hydrate, e.server?.integrity, e.client?.integrity, e.rsc?.url, e.css?.integrity, e.clientRefs]);
+  JSON.stringify(
+    e && [
+      e.kind,
+      e.hydrate,
+      e.server?.integrity,
+      e.client?.integrity,
+      e.rsc?.url,
+      e.css?.integrity,
+      e.clientRefs,
+      // declarações também são conteúdo da versão: mudou o que usa/consome/oferece → versão nova
+      e.uses ?? {},
+      e.requires ?? {},
+      Object.fromEntries(Object.entries(e.provides ?? {}).map(([c, p]) => [c, [p.version, p.url]])),
+    ],
+  );
 
 /** Quais partes de uma versão mudaram (para a mensagem de erro). */
 function diffOf(a: VersionEntry, b: VersionEntry) {
@@ -310,7 +369,22 @@ async function buildVersion(
 ) {
   const outDir = path.join(PUBLIC_DIR, "c", name);
   mkdirSync(outDir, { recursive: true });
-  const entry: VersionEntry = { version: def.version, kind: def.kind, hydrate: def.hydrate, publishedAt: now };
+  const entry: VersionEntry = {
+    version: def.version,
+    kind: def.kind,
+    hydrate: def.hydrate,
+    publishedAt: now,
+    ...(Object.keys(def.uses).length ? { uses: def.uses } : {}),
+    ...(Object.keys(def.requires).length ? { requires: def.requires } : {}),
+  };
+  // loaders de dados que este time oferece: rodam no servidor do registry (com os segredos dele)
+  for (const [contract, p] of Object.entries(def.provides)) {
+    const code = await bundleLoader(realpathSync(path.join(def.pkgDir, p.loader)));
+    const file = `${def.version}-${shortHash(code)}`;
+    mkdirSync(path.join(RSC_DIR, "data", contract), { recursive: true });
+    writeFileSync(path.join(RSC_DIR, "data", contract, file + ".mjs"), code);
+    entry.provides = { ...entry.provides, [contract]: { version: p.version, url: `${RSC_URL}/data/${contract}/${file}`, size: code.length } };
+  }
   const write = (file: string, buf: Buffer) => writeFileSync(path.join(outDir, file), buf);
   // regra de outros componentes que entra no bundle (referência de cliente de um RSC não entra:
   // o app a resolve na versão que ele escolheu)
@@ -347,6 +421,13 @@ async function buildVersion(
   }
 
   const { code: server, inputs } = await bundle(def.entry, "server");
+  // componente pronto de outro time não entra no bundle: vai por <Remote> (baixado uma vez,
+  // na versão que o app escolher). Embutir só vale para as camadas core/sdk/view.
+  const embedded = inputs.find((f) => f !== def.entry && clientIdsByPath.has(f));
+  if (embedded) {
+    const other = clientIdsByPath.get(embedded)!;
+    throw new Error(`${name} embute o componente ${other} inteiro no bundle. Use <Remote name="${other}"> e declare em mfe.uses.`);
+  }
   publishCss(inputs);
   const sFile = `${def.version}-${shortHash(server)}.server.cjs`;
   write(sFile, server);
@@ -392,6 +473,8 @@ async function publishAll() {
     versions[def.version] = prev ? { ...built, publishedAt: prev.publishedAt } : built;
     published.push(`${name}@${def.version}`);
   }
+
+  validateDeclarations(index, new Set(published));
 
   // referências de cliente usadas por um RSC precisam ter bundle de cliente em TODAS as versões
   for (const [name, versions] of Object.entries(index.components)) {
@@ -455,6 +538,49 @@ async function publishAll() {
     (n) => JSON.stringify(previous?.components[n]) !== JSON.stringify(manifest.components[n]),
   );
   if (previous && changed.length) await notifyHosts(key, now, changed);
+}
+
+/**
+ * Confere as declarações de todas as versões (a nova inclusive) antes de gravar o índice:
+ * filhos e contratos precisam existir, faixas precisam ser atendíveis e o grafo de componentes
+ * (uses + referências de RSC, somando todas as versões, porque o app pode misturá-las) não pode
+ * ter ciclo. Qualquer falha recusa a publicação inteira.
+ */
+function validateDeclarations(index: RegistryIndex, publishedNow: Set<string>) {
+  const all = Object.entries(index.components);
+  const edges: Record<string, string[]> = {};
+  for (const [name, versions] of all) {
+    const out = new Set<string>();
+    for (const e of Object.values(versions)) {
+      // versões já publicadas não mudam (e algumas são de antes das declarações): só contam no grafo
+      const isNew = publishedNow.has(`${name}@${e.version}`);
+      for (const ref of e.clientRefs ?? []) out.add(ref);
+      for (const child of Object.keys(e.uses ?? {})) out.add(child);
+      if (!isNew) continue;
+      for (const [child, range] of Object.entries(e.uses ?? {})) {
+        const childVersions = Object.values(index.components[child] ?? {});
+        const fit = childVersions.filter((c) => satisfies(c.version, range));
+        if (!fit.length) throw new Error(`${name}@${e.version} usa ${child} ${range}, mas nenhuma versão publicada de ${child} atende`);
+        const needsClient = e.kind === "client" || Boolean(e.hydrate);
+        const bad = fit.find((c) => (e.kind !== "rsc" && !c.server) || ((needsClient || e.kind === "rsc") && !c.client));
+        if (bad) {
+          throw new Error(`${name}@${e.version} usa ${child}@${bad.version}, que não tem o bundle que ${name} precisa (servidor e cliente)`);
+        }
+      }
+      for (const ref of e.clientRefs ?? []) {
+        if (!e.uses?.[ref]) throw new Error(`${name}@${e.version} renderiza ${ref} sem declarar em mfe.uses`);
+      }
+      for (const [contract, req] of Object.entries(e.requires ?? {})) {
+        const offered = all.some(([, vs]) => Object.values(vs).some((v) => v.provides?.[contract]?.version === req.version));
+        if (!offered) throw new Error(`${name}@${e.version} consome ${contract}@${req.version}, que nenhum componente oferece`);
+      }
+    }
+    edges[name] = [...out];
+  }
+  const cycle = findCycle(edges);
+  if (cycle) {
+    throw new Error(`dependência circular entre componentes: ${cycle.join(" → ")}. Um componente não pode renderizar (direta ou indiretamente) a si mesmo.`);
+  }
 }
 
 // Webhook de publicação: avisa os micro front-ends para invalidar o cache (`use cache`)

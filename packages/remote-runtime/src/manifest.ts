@@ -39,6 +39,25 @@ export interface VersionEntry {
    * de cada uma: componente e regra são versionados juntos (ex.: { "cart-summary": "1.3.0" }).
    */
   embeds?: Record<string, string>;
+  /** componentes remotos que esta versão renderiza dentro dela (nome → faixa aceita, ex.: "^2") */
+  uses?: Record<string, string>;
+  /** dados de outros times que esta versão consome (o motor busca e entrega na prop `data`) */
+  requires?: Record<string, DataRequirement>;
+  /** dados que esta versão oferece (o time dono do dado roda o loader no servidor dele) */
+  provides?: Record<string, DataProvider>;
+}
+
+/** Pedido de dado: contrato na versão `version` (major), com params tirados das props do componente. */
+export interface DataRequirement {
+  version: number;
+  params?: string[];
+}
+
+/** Loader publicado pelo dono do dado: executa no servidor do registry (com os segredos do dono). */
+export interface DataProvider {
+  version: number;
+  url: string;
+  size: number;
 }
 
 /**
@@ -104,3 +123,53 @@ export function latestOf(versions: string[]): string {
   if (!latest) throw new Error("componente sem versões publicadas");
   return latest;
 }
+
+/**
+ * A versão atende a faixa? Aceita "*", "2", "2.1", "2.1.0", "^2.1.0", "~2.1.0" e ">=2.1.0".
+ * (Subconjunto do semver suficiente para as declarações `uses`.)
+ */
+export function satisfies(version: string, range: string): boolean {
+  const r = range.trim();
+  if (r === "*" || r === "" || r === "x") return true;
+  const v = VERSION_RE.exec(version);
+  if (!v) return false;
+  const [maj, min, pat] = [Number(v[1]), Number(v[2]), Number(v[3])];
+  const m = /^(\^|~|>=)?(\d+)(?:\.(\d+))?(?:\.(\d+))?$/.exec(r);
+  if (!m) throw new Error(`faixa de versão inválida: ${range}`);
+  const op = m[1] ?? "";
+  const [rMaj, rMin, rPat] = [Number(m[2]), m[3] === undefined ? undefined : Number(m[3]), m[4] === undefined ? undefined : Number(m[4])];
+  const base = `${rMaj}.${rMin ?? 0}.${rPat ?? 0}`;
+  if (op === ">=") return compareVersions(version, base) >= 0;
+  if (op === "^") return maj === rMaj && compareVersions(version, base) >= 0;
+  if (op === "~") return maj === rMaj && min === (rMin ?? min) && compareVersions(version, base) >= 0;
+  // sem operador: "2" = 2.x.x, "2.1" = 2.1.x, "2.1.0" = exata
+  return maj === rMaj && (rMin === undefined || min === rMin) && (rPat === undefined || pat === rPat);
+}
+
+/**
+ * Primeiro ciclo do grafo (nome → nomes que ele usa), como caminho fechado ["a", "b", "a"];
+ * null se o grafo é acíclico.
+ */
+export function findCycle(edges: Record<string, readonly string[]>): string[] | null {
+  const state = new Map<string, "visiting" | "done">();
+  const path: string[] = [];
+  const visit = (n: string): string[] | null => {
+    if (state.get(n) === "done") return null;
+    if (state.get(n) === "visiting") return [...path.slice(path.indexOf(n)), n];
+    state.set(n, "visiting");
+    path.push(n);
+    for (const next of edges[n] ?? []) {
+      const c = visit(next);
+      if (c) return c;
+    }
+    path.pop();
+    state.set(n, "done");
+    return null;
+  };
+  for (const n of Object.keys(edges)) {
+    const c = visit(n);
+    if (c) return c;
+  }
+  return null;
+}
+

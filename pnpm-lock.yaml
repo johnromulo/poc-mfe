@@ -209,6 +209,9 @@ importers:
       '@remotes/promo-banner':
         specifier: workspace:*
         version: link:../../remotes/promo-banner
+      '@remotes/recommendations':
+        specifier: workspace:*
+        version: link:../../remotes/recommendations
       '@tailwindcss/cli':
         specifier: ^4.3.5
         version: 4.3.5
@@ -319,6 +322,19 @@ importers:
 
   packages/commerce:
     devDependencies:
+      typescript:
+        specifier: ^5
+        version: 5.9.3
+
+  packages/remote-api:
+    dependencies:
+      react:
+        specifier: ^19
+        version: 19.3.1
+    devDependencies:
+      '@types/react':
+        specifier: ^19
+        version: 19.3.4
       typescript:
         specifier: ^5
         version: 5.9.3
@@ -555,6 +571,31 @@ importers:
         specifier: workspace:*
         version: link:../../packages/ui
     devDependencies:
+      '@types/node':
+        specifier: ^24
+        version: 24.19.5
+      '@types/react':
+        specifier: ^19
+        version: 19.3.4
+      react:
+        specifier: 19.3.1
+        version: 19.3.1
+      typescript:
+        specifier: ^5
+        version: 5.9.3
+
+  remotes/recommendations:
+    dependencies:
+      '@poc/remote-api':
+        specifier: workspace:*
+        version: link:../../packages/remote-api
+      '@poc/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+    devDependencies:
+      '@remotes/product-shelf':
+        specifier: workspace:*
+        version: link:../product-shelf
       '@types/node':
         specifier: ^24
         version: 24.19.5

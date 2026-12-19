@@ -3,7 +3,8 @@
 import * as React from "react";
 import { hydrateRoot, type Root } from "react-dom/client";
 import { loadClientComponent, scheduleHydration } from "@poc/remote-runtime/client";
-import type { Artifact, HydrateMode } from "@poc/remote-runtime/server";
+import type { Artifact, HydrateMode, NestedDescriptor } from "@poc/remote-runtime/server";
+import { NestedRemotes, preloadNested } from "./NestedRemote.js";
 import { provideHostSharedScope } from "./shared.js";
 
 // O host compartilha SUA instância de React (e a base do shadcn) com os remotos (singleton).
@@ -15,6 +16,8 @@ type Props = {
   name: string;
   version: string;
   latest: string;
+  /** filhos (<Remote>) na versão escolhida pelo app */
+  nested?: NestedDescriptor[];
   html: string;
   hydrate: HydrateMode;
   client: Artifact | null;
@@ -25,7 +28,7 @@ type Props = {
   cached?: boolean;
 };
 
-export function RemoteIsland({ name, version, latest, html, hydrate, client, props, allowedOrigins, origin, renderMs, cached }: Props) {
+export function RemoteIsland({ name, version, latest, nested, html, hydrate, client, props, allowedOrigins, origin, renderMs, cached }: Props) {
   const ref = React.useRef<HTMLDivElement>(null);
   const [status, setStatus] = React.useState<"ssr" | "hydrated" | "error">("ssr");
 
@@ -36,7 +39,8 @@ export function RemoteIsland({ name, version, latest, html, hydrate, client, pro
     let cancelled = false;
     const cancel = scheduleHydration(el, hydrate, async () => {
       try {
-        const Comp = await loadClientComponent(client, { allowedOrigins });
+        // o pai e os filhos declarados chegam juntos: a hidratação não espera download no meio
+        const [Comp] = await Promise.all([loadClientComponent(client, { allowedOrigins }), preloadNested(nested, allowedOrigins)]);
         if (cancelled) return;
         // O React do host é dono do <div> com dangerouslySetInnerHTML; o root remoto não pode
         // usar esse mesmo nó. Movemos o HTML do SSR para um container filho e hidratamos nele.
@@ -44,9 +48,13 @@ export function RemoteIsland({ name, version, latest, html, hydrate, client, pro
         container.style.display = "contents";
         while (el.firstChild) container.appendChild(el.firstChild);
         el.appendChild(container);
-        root = hydrateRoot(container, <Comp {...props} />, {
-          onRecoverableError: (e) => console.warn(`[remote:${name}] hydration`, e),
-        });
+        root = hydrateRoot(
+          container,
+          <NestedRemotes root={name} nested={nested} allowedOrigins={allowedOrigins}>
+            <Comp {...props} />
+          </NestedRemotes>,
+          { onRecoverableError: (e) => console.warn(`[remote:${name}] hydration`, e) },
+        );
         setStatus("hydrated");
       } catch (e) {
         console.error(`[remote:${name}]`, e);

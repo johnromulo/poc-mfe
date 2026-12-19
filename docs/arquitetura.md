@@ -13,6 +13,7 @@ ou web) e na extensão "Draw.io Integration" do VS Code.
 | 5 · Versões por micro front-end | [5. Versões por micro front-end](#5-versões-por-micro-front-end) |
 | 6 · Segurança e isolamento | [6. Segurança e isolamento](#6-segurança-e-isolamento) |
 | 7 · Estrutura de um componente | [7. Estrutura de um componente](#7-estrutura-de-um-componente) |
+| 8 · Componente dentro de componente e dados | [8. Componente dentro de componente e dados compartilhados](#8-componente-dentro-de-componente-e-dados-compartilhados) |
 
 ---
 
@@ -329,4 +330,69 @@ Camada vazia não existe: o `promo-banner` não tem regra, então não tem `core
   `cart-summary` (antes isso morava no motor, que não deve ter regra de negócio).
 
 Testes da regra: `pnpm test` (node:test, sem mock — a regra é pura e a porta tem adaptador em memória).
+
+## 8. Componente dentro de componente e dados compartilhados
+
+### Pré-declaração
+
+Cada componente declara no `mfe` do `package.json` o que usa e o que oferece. O registry publica isso no
+manifesto assinado e confere tudo antes de aceitar a versão.
+
+```jsonc
+// remotes/recommendations/package.json (time Vitrine)
+"mfe": {
+  "kind": "island", "hydrate": "visible",
+  "uses":     { "product-card": "^2" },                                  // filhos renderizados por <Remote>
+  "requires": { "catalog.recommendations": { "version": 1, "params": ["limit"] } } // dado de outro time
+}
+// remotes/product-shelf/package.json (time de catálogo, dono do dado)
+"mfe": {
+  "kind": "rsc",
+  "uses":     { "product-card": "^2" },
+  "provides": { "catalog.recommendations": { "version": 1, "loader": "dist/loaders/recommendations.js" } }
+}
+```
+
+### Componente dentro de componente: `<Remote>`
+
+```tsx
+import { Remote } from "@poc/remote-api";   // shared scope: o app entrega a implementação
+<Remote name="product-card" props={{ id, name, price }} fallback={...} />
+```
+
+- **Quem escolhe a versão do filho é o app** (tela de versões). `uses` só declara a faixa aceita; fora dela, a
+  tela avisa "filho fora da faixa".
+- **O filho não entra no bundle do pai.** O registry recusa um componente que embute a composição de outro
+  (`"."`): componente pronto só por `<Remote>`. Embutir vale para `core`, `sdk` e `view`.
+- **Baixado uma vez:** o filho é o mesmo artefato (hash) que o resto da página usa.
+- **Sem cascata:** por estar declarado, o motor pré-compila os filhos (SSR da ilha é síncrono) e o browser os
+  baixa junto com o pai, antes de hidratar.
+- Nos três tipos:
+  - **island:** SSR com os filhos pré-compilados; hidratação com os filhos pré-carregados; o filho hidrata
+    junto com o pai.
+  - **client:** o filho entra na árvore React do app.
+  - **rsc:** referência de cliente; precisa estar em `uses`.
+
+### Dependência circular (A tem B e B tem A)
+
+| Trava | Quando | O que faz |
+|---|---|---|
+| Registry | ao publicar | grafo de `uses` + referências de RSC somando **todas** as versões (o app pode misturá-las); ciclo → **recusa a publicação** com o caminho (`product-card → recommendations → product-card`) |
+| Motor | ao renderizar | cada `<Remote>` conhece a cadeia de ancestrais; nome repetido ou mais de 5 níveis → fallback, e o Raio-X marca `ciclo: a → b → a` (mesma regra no servidor e no browser) |
+| Tela de versões | ao fixar versões | mostra "Ciclo" se a combinação de versões fixadas do app formar um |
+
+### Dados compartilhados entre times (pelo servidor)
+
+- O **time dono do dado** oferece um contrato versionado (`catalog.recommendations@1`) com um **loader** no
+  pacote dele. O registry compila o loader e o executa no servidor dele
+  (`POST :4002/data/<contrato>/<versão>-<hash>`), com os segredos do dono: o token do catálogo e o estoque cru
+  nunca saem de lá.
+- A **regra é do dono** (`recommend` no `core` do `product-shelf`, com testes). Quem consome só lê o contrato
+  (tipos em `@remotes/product-shelf/contracts`).
+- Quem consome declara `requires`. O motor busca **uma vez por requisição** (`cache` do React: três componentes
+  pedindo o mesmo contrato com os mesmos params = uma chamada) e entrega na prop `data`.
+- **Versão em conjunto:** o loader que roda é o da versão do componente dono que o app escolheu. Mudança
+  incompatível no dado = `@2`, e as duas podem conviver.
+- No browser, o dado chega serializado junto com o HTML. Para estado vivo entre componentes da página, o
+  padrão é o do carrinho: uma porta (`CartStore`) com assinatura de mudanças.
 

@@ -4,7 +4,10 @@
   "private": true,
   "description": "Motor de componentes remotos: manifesto assinado, versões por host, SRI, vm com shared scope, Flight",
   "type": "module",
-  "files": ["dist"],
+  "files": [
+    "dist",
+    "!dist/**/*.unit.test.*"
+  ],
   "exports": {
     "./server": {
       "types": "./dist/server.d.ts",
@@ -22,7 +25,8 @@
   "scripts": {
     "build": "rm -rf dist && tsc -p tsconfig.json",
     "dev": "tsc -p tsconfig.json --watch --preserveWatchOutput",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --test \"dist/**/*.unit.test.js\""
   },
   "peerDependencies": {
     "react": "^19",

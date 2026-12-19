@@ -6,6 +6,7 @@ import * as clsx from "clsx";
 import * as tailwindMerge from "tailwind-merge";
 import * as cva from "class-variance-authority";
 import { provideSharedScope } from "@poc/remote-runtime/client";
+import { ClientRemote } from "./NestedRemote.js";
 
 // __esModule: o interop do esbuild trata o objeto como módulo ESM (named + default)
 const esm = (ns: object) => ({ ...ns, __esModule: true });
@@ -17,5 +18,7 @@ export function provideHostSharedScope() {
     clsx: esm(clsx),
     "tailwind-merge": esm(tailwindMerge),
     "class-variance-authority": esm(cva),
+    // API do motor para os componentes: <Remote> (filho remoto) e leitura dos dados
+    "@poc/remote-api": esm({ Remote: ClientRemote, readData: (d: Record<string, unknown> | undefined, c: string) => d?.[c] }),
   });
 }

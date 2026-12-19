@@ -26,6 +26,7 @@
     "@remotes/product-card": "workspace:*",
     "@remotes/product-shelf": "workspace:*",
     "@remotes/promo-banner": "workspace:*",
+    "@remotes/recommendations": "workspace:*",
     "@tailwindcss/cli": "^4.3.5",
     "@types/node": "^24",
     "@types/react": "^19",

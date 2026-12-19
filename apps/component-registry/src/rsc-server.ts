@@ -28,8 +28,32 @@ async function readBody(req: IncomingMessage): Promise<unknown> {
   return chunks.length ? JSON.parse(Buffer.concat(chunks).toString("utf8")) : {};
 }
 
+// Loaders de dados dos donos: POST /data/<contrato>/<versão>-<hash> com os params (JSON).
+const DATA_ROUTE = /^\/data\/([a-z0-9.-]+)\/([\w.-]+)$/;
+
+async function serveData(req: IncomingMessage, res: import("node:http").ServerResponse, contract: string, file: string) {
+  const t0 = performance.now();
+  try {
+    const params = await readBody(req);
+    if (typeof params !== "object" || Array.isArray(params) || params === null) throw Object.assign(new Error("params inválidos"), { status: 400 });
+    const mod = (await import(pathToFileURL(path.join(rscDir, "data", contract, `${file}.mjs`)).href)) as {
+      default: (p: Record<string, unknown>) => Promise<unknown>;
+    };
+    const body = JSON.stringify(await mod.default(params as Record<string, unknown>));
+    res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }).end(body);
+    console.log(`[data] ${contract}/${file} em ${(performance.now() - t0).toFixed(0)}ms`);
+  } catch (e) {
+    const err = e as HttpError;
+    console.error(`[data] ${contract}:`, err.message);
+    if (!res.headersSent) res.writeHead(err.status ?? (err.code === "ERR_MODULE_NOT_FOUND" ? 404 : 500)).end();
+  }
+}
+
 createServer(async (req, res) => {
-  const match = ROUTE.exec(new URL(req.url ?? "/", "http://x").pathname);
+  const pathname = new URL(req.url ?? "/", "http://x").pathname;
+  const data = DATA_ROUTE.exec(pathname);
+  if (req.method === "POST" && data) return serveData(req, res, data[1]!, data[2]!);
+  const match = ROUTE.exec(pathname);
   if (req.method !== "POST" || !match) return res.writeHead(404).end();
   const [, name, file] = match as unknown as [string, string, string];
   const t0 = performance.now();
