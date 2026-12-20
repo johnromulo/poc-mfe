@@ -104,7 +104,7 @@ export function validateCatalog(catalog: Catalog, isNew: (name: string, version:
         if (bad) errors.push(`${name}@${e.version} usa ${child}@${bad.version}, que não tem o bundle que ${name} precisa (servidor e cliente)`);
       }
       for (const ref of e.clientRefs ?? []) {
-        if (!e.uses?.[ref]) errors.push(`${name}@${e.version} renderiza ${ref} sem declarar em mfe.uses`);
+        if (!e.uses?.[ref]) errors.push(`${name}@${e.version} renderiza ${ref}, que não está no uses da versão`);
       }
       for (const [contract, req] of Object.entries(e.requires ?? {})) {
         const offered = all.some(([, vs]) => Object.values(vs).some((v) => v.provides?.[contract]?.version === req.version));

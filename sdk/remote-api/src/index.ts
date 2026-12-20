@@ -5,7 +5,7 @@
 import type { ReactNode } from "react";
 
 export type RemoteProps = {
-  /** nome do componente no manifesto; precisa estar declarado em `mfe.uses` de quem usa */
+  /** nome do componente no manifesto (literal: a publicação detecta e registra no `uses` de quem usa) */
   name: string;
   props?: Record<string, unknown>;
   /** o que aparece se o filho falhar, não estiver declarado ou formar ciclo */
@@ -16,7 +16,7 @@ export type RemoteProps = {
 
 /**
  * Renderiza outro componente remoto dentro deste. A versão do filho é a que o APP escolheu
- * (tela de versões); `mfe.uses` só declara a faixa aceita. O filho não entra no bundle de quem
+ * (tela de versões); o `uses` (detectado na publicação) só registra a faixa aceita. O filho não entra no bundle de quem
  * usa: é baixado uma vez e compartilhado com o resto da página.
  */
 export function Remote(_: RemoteProps): ReactNode {

@@ -26,9 +26,6 @@
       "path": "/checkout",
       "title": "Carrinho",
       "order": 2
-    },
-    "uses": {
-      "cart-summary": "^1"
     }
   },
   "scripts": {

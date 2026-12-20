@@ -4,7 +4,7 @@
 import { useState } from "react";
 import { Remote, useRuntime, useRuntimeRevision } from "@poc/remote-native";
 import { Badge, Button, Card, Pressable, Txt, View, colors, radius, space } from "@poc/ui-native";
-import { clearLocalCache, HUB } from "../runtime";
+import { clearLocalCache, HUB, navigateTo } from "../runtime";
 
 export function VersionsScreen() {
   const rt = useRuntime();
@@ -117,6 +117,8 @@ function ComponentCard({ name }: { name: string }) {
           );
         })}
       </View>
+      <Usages name={name} />
+
       {previewing === null ? (
         <Txt size={12} color="faint">
           Toque numa versão para ver a prévia antes de usar.
@@ -166,6 +168,60 @@ function ComponentCard({ name }: { name: string }) {
         </View>
       )}
     </Card>
+  );
+}
+
+/**
+ * "Em uso no app": em que tela (e por qual caminho de <Remote>) o componente aparece. Detectado sozinho:
+ * o `uses` sai do código na publicação e o <Remote> do app registra onde foi montado. Tocar leva à tela.
+ */
+function Usages({ name }: { name: string }) {
+  const rt = useRuntime();
+  const usages = rt.usagesOf(name);
+  return (
+    <View style={{ gap: space(1.5) }}>
+      <Txt variant="mono" size={11} color="mutedForeground">
+        EM USO NO APP
+      </Txt>
+      {usages.length === 0 ? (
+        <Txt size={13} color="faint">
+          Nenhuma tela do app usa este componente agora.
+        </Txt>
+      ) : (
+        usages.map((u) => (
+          <Pressable
+            key={`${u.where}:${u.chain.join(">")}`}
+            disabled={!u.path}
+            accessibilityRole={u.path ? "link" : undefined}
+            accessibilityLabel={u.path ? `Abrir a tela ${u.where}` : u.where}
+            onPress={() => u.path && navigateTo(u.path)}
+            style={({ pressed }) => ({
+              flexDirection: "row",
+              alignItems: "center",
+              gap: space(2),
+              paddingVertical: space(1.5),
+              paddingHorizontal: space(2.5),
+              borderRadius: radius.md,
+              backgroundColor: pressed ? colors.secondary : colors.background,
+            })}
+          >
+            <View style={{ flex: 1, gap: 2 }}>
+              <Txt size={13} weight={600}>
+                {u.path ? `Tela "${u.where}"` : u.where}
+              </Txt>
+              <Txt variant="mono" size={11} color="faint">
+                {u.chain.length === 1 && u.path ? "é a própria tela (aba)" : u.chain.join(" › ")}
+              </Txt>
+            </View>
+            {u.path ? (
+              <Txt size={13} color="mutedForeground">
+                {"abrir ›"}
+              </Txt>
+            ) : null}
+          </Pressable>
+        ))
+      )}
+    </View>
   );
 }
 

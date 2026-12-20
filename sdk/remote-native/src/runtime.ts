@@ -50,11 +50,15 @@ export type LoadedRemote = {
 
 export type Update = { name: string; from: string | null; to: string | null };
 
+/** Um lugar do app onde o componente aparece (tela + caminho de <Remote> até ele, ou um lugar do host). */
+export type Usage = { where: string; path?: string; chain: string[] };
+
 export type RuntimeEvent =
   | { type: "manifest"; source: "cache" | "hub"; updates: Update[] }
   | { type: "loaded"; remote: Omit<LoadedRemote, "Component"> }
   | { type: "error"; message: string }
-  | { type: "xray"; on: boolean };
+  | { type: "xray"; on: boolean }
+  | { type: "usage"; name: string; where: string };
 
 const KEY_MANIFEST = "manifest.json";
 const KEY_PINS = "pins.json";
@@ -74,6 +78,8 @@ export class NativeRemoteRuntime {
   private readonly modules = new Map<string, Promise<LoadedRemote>>();
   private readonly listeners = new Set<(e: RuntimeEvent) => void>();
   private pins: Record<string, string> = {};
+  /** onde o PRÓPRIO app renderiza componentes fora das telas (registrado pelo <Remote> ao montar) */
+  private readonly hostUsages = new Map<string, Set<string>>();
   private etag: string | null = null;
   private timer: ReturnType<typeof setInterval> | null = null;
 
@@ -197,6 +203,38 @@ export class NativeRemoteRuntime {
       .filter((r): r is ResolvedRemote => Boolean(r?.entry.screen))
       .map((r) => ({ ...r.entry.screen!, name: r.name, owner: r.owner, version: r.version }))
       .sort((a, b) => (a.order ?? 99) - (b.order ?? 99) || a.title.localeCompare(b.title));
+  }
+
+  /**
+   * Onde o componente aparece no app, com as versões que o app usa: em cada tela (seguindo o `uses`
+   * de cada versão — detectado na publicação) e nos lugares do próprio app (registrados pelo <Remote>
+   * ao montar, ex.: cabeçalho). Ninguém mapeia à mão.
+   * `chain` é o caminho da tela até ele (ex.: home-screen › recommendations › product-card).
+   */
+  usagesOf(name: string): Usage[] {
+    const out: Usage[] = [...(this.hostUsages.get(name) ?? [])].map((where) => ({ where, chain: [name] }));
+    for (const screen of this.screens()) {
+      const walk = (current: string, chain: string[]) => {
+        if (current === name) {
+          out.push({ where: screen.title, path: screen.path, chain });
+          return;
+        }
+        for (const child of Object.keys(this.resolve(current)?.entry.uses ?? {})) {
+          if (!chain.includes(child)) walk(child, [...chain, child]);
+        }
+      };
+      walk(screen.name, [screen.name]);
+    }
+    return out;
+  }
+
+  /** O <Remote> do app (fora de outro componente e fora das telas) avisa onde foi montado. */
+  noteHostUsage(name: string, where: string): void {
+    const set = this.hostUsages.get(name) ?? new Set<string>();
+    if (set.has(where)) return;
+    set.add(where);
+    this.hostUsages.set(name, set);
+    this.emit({ type: "usage", name, where });
   }
 
   resolve(name: string): ResolvedRemote | null {

@@ -46,9 +46,6 @@
       },
       "width": 640
     },
-    "uses": {
-      "product-card": "^2"
-    },
     "provides": {
       "catalog.recommendations": {
         "version": 1,

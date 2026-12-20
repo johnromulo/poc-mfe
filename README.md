@@ -276,7 +276,12 @@ time marketing ─┘                                              └─ abas =
   `Skeleton`) lê o mesmo objeto. As fontes são as mesmas faces (`next/font` na web, `@expo-google-fonts` no app).
 - **Aba Versões** (do próprio app, última aba): versão de cada componente/tela e o time dono. Tocar numa versão
   abre a **prévia** dela, renderizada com os props de exemplo do time (`mfe.preview`), sem mudar o que o app usa.
-  "Usar esta versão" fixa a versão neste aparelho (ou volta a seguir a mais nova) e a tela troca na hora. Tem também
+  "Usar esta versão" fixa a versão neste aparelho (ou volta a seguir a mais nova) e a tela troca na hora. Cada card
+  lista **onde o componente é usado no app**: a tela e o caminho de `<Remote>` até ele (ex.: Início · home-screen ›
+  recommendations › product-card) e o lugar do próprio app (cabeçalho). **Nada disso é mapeado à mão:** o `uses`
+  de cada versão é detectado na publicação (os `<Remote name>` do código) e o `<Remote>` do app registra onde foi
+  montado (`place`).
+  Tocar na linha abre a tela. Tem também
   o Raio-X com `nome@versão` e origem (cache local × baixado do hub × chegou agora).
 
 Rodar (com o `pnpm start:all` no ar, em outro terminal):

@@ -35,9 +35,6 @@
   "mfe": {
     "kind": "island",
     "hydrate": "visible",
-    "uses": {
-      "product-card": "^2"
-    },
     "requires": {
       "catalog.recommendations": {
         "version": 1,

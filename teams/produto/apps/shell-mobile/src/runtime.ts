@@ -41,6 +41,11 @@ export function setNavigator(fn: Navigate) {
   navigateImpl = fn;
 }
 
+/** Leva a uma tela do app pelo caminho (o mesmo da web, ex.: "/checkout"). */
+export function navigateTo(href: string) {
+  navigateImpl(href);
+}
+
 export const runtime = new NativeRemoteRuntime({
   hubUrl: HUB_URL,
   hubPublicKey: HUB_PUBLIC_KEY,

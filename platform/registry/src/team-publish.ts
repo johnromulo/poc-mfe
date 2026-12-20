@@ -18,6 +18,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync,
 import { execFileSync } from "node:child_process";
 import { fingerprint, diffOf } from "./rules.js";
 import { restoreTeamSeed, STORAGE_DIR } from "./seed.js";
+import { detectRemoteUses } from "./remote-uses.js";
 import { createRequire } from "node:module";
 import { createElement, type ComponentType } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -531,7 +532,6 @@ async function buildVersion(
     kind: def.kind,
     hydrate: def.hydrate,
     publishedAt: now,
-    ...(Object.keys(def.uses).length ? { uses: def.uses } : {}),
     ...(Object.keys(def.requires).length ? { requires: def.requires } : {}),
     ...(def.events.emits?.length || def.events.listens?.length ? { events: def.events } : {}),
     ...(def.screen ? { screen: def.screen } : {}),
@@ -556,6 +556,31 @@ async function buildVersion(
     );
     return Object.keys(embeds).length ? { ...e, embeds } : e;
   };
+  // Arquivos que entraram em algum bundle desta versão (web, RSC e nativo): é deles que sai o `uses`.
+  const bundled = new Set<string>();
+  /**
+   * `uses` AUTOMÁTICO: os <Remote name> encontrados no código + as referências de cliente de um RSC.
+   * Faixa = a major atual do filho no repositório (product-card 2.4.0 → ^2). `mfe.uses` no package.json
+   * só sobrepõe a faixa (ou declara filhos de nome dinâmico).
+   */
+  const withUses = (e: VersionEntry): VersionEntry => {
+    const { names, dynamic } = detectRemoteUses([...bundled], repo);
+    for (const ref of e.clientRefs ?? []) names.add(ref);
+    if (dynamic.length && !Object.keys(def.uses).length) {
+      throw new Error(`${name}: <Remote> com nome dinâmico em ${[...new Set(dynamic)].join(", ")}. Declare os filhos possíveis em mfe.uses.`);
+    }
+    const uses: Record<string, string> = {};
+    // ordem em que aparecem no código (estável: o esbuild lê os arquivos sempre na mesma ordem)
+    for (const child of new Set([...names, ...Object.keys(def.uses)])) {
+      if (child === name) throw new Error(`${name} renderiza a si mesmo por <Remote>`);
+      const declared = def.uses[child];
+      const current = versionOf(child);
+      if (!declared && !current) throw new Error(`${name} renderiza <Remote name="${child}">, mas nenhum componente publicado se chama "${child}"`);
+      uses[child] = declared ?? `^${current!.split(".")[0]}`;
+    }
+    return Object.keys(uses).length ? { ...e, uses } : e;
+  };
+  const finish = (e: VersionEntry) => withEmbeds(withUses(e));
 
   // Esqueleto de carregamento: HTML estático gerado aqui, artefato imutável + SRI (o CSS dele sai
   // no mesmo CSS do componente, que o app já carrega).
@@ -572,6 +597,7 @@ async function buildVersion(
   const nativeEntry = def.entry.replace(/\.js$/, ".native.js");
   if (existsSync(nativeEntry)) {
     const { code, inputs } = await bundleNative(name, nativeEntry);
+    inputs.forEach((f) => bundled.add(f));
     const embedded = inputs.find((f) => f !== nativeEntry && f !== def.entry && clientIdsByPath.has(f.replace(/\.native\.js$/, ".js")));
     if (embedded) throw new Error(`${name} (nativo) embute o componente ${clientIdsByPath.get(embedded.replace(/\.native\.js$/, ".js"))} inteiro. Use <Remote>.`);
     const file = `${def.version}-${shortHash(code)}.native.js`;
@@ -581,7 +607,7 @@ async function buildVersion(
   if (def.nativeOnly) {
     // tela/componente só do app: nada de SSR, cliente ou CSS da web
     if (!entry.native) throw new Error(`${name}: mfe.platforms é só "native", mas não há src/index.native.tsx`);
-    return withEmbeds(entry);
+    return finish(entry);
   }
 
   // Estilo também é runtime: CSS gerado na publicação, artefato imutável + SRI no manifesto.
@@ -596,6 +622,7 @@ async function buildVersion(
 
   if (def.kind === "rsc") {
     const { code, clientRefs, inputs } = await bundleRsc(def.entry, clientIdsByPath);
+    inputs.forEach((f) => bundled.add(f));
     publishCss(inputs);
     const file = `${def.version}-${shortHash(code)}`;
     mkdirSync(path.join(RSC_DIR, name), { recursive: true });
@@ -603,16 +630,17 @@ async function buildVersion(
     // A URL fixa a versão exata do código RSC → o manifesto assinado decide o que roda.
     entry.rsc = { url: `${RSC_URL}/rsc/${name}/${file}`, size: code.length };
     entry.clientRefs = clientRefs;
-    return withEmbeds(entry);
+    return finish(entry);
   }
 
   const { code: server, inputs } = await bundle(def.entry, "server");
+  inputs.forEach((f) => bundled.add(f));
   // componente pronto de outro time não entra no bundle: vai por <Remote> (baixado uma vez,
   // na versão que o app escolher). Embutir só vale para as camadas core/sdk/view.
   const embedded = inputs.find((f) => f !== def.entry && clientIdsByPath.has(f));
   if (embedded) {
     const other = clientIdsByPath.get(embedded)!;
-    throw new Error(`${name} embute o componente ${other} inteiro no bundle. Use <Remote name="${other}"> e declare em mfe.uses.`);
+    throw new Error(`${name} embute o componente ${other} inteiro no bundle. Use <Remote name="${other}"> (o uses é detectado sozinho).`);
   }
   publishCss(inputs);
   const sFile = `${def.version}-${shortHash(server)}.server.cjs`;
@@ -625,7 +653,7 @@ async function buildVersion(
     write(cFile, client);
     entry.client = { url: `${PUBLIC_URL}/c/${name}/${cFile}`, integrity: sri(client), size: client.length };
   }
-  return withEmbeds(entry);
+  return finish(entry);
 }
 
 async function publishAll() {

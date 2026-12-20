@@ -5,6 +5,8 @@ import { Skeleton, Txt, View, colors, radius } from "@poc/ui-native";
 import type { LoadedRemote, NativeRemoteRuntime } from "./runtime.js";
 
 const RuntimeContext = createContext<NativeRemoteRuntime | null>(null);
+/** Componente remoto em volta (null = o próprio app): é assim que o motor sabe quem renderizou quem. */
+const ParentContext = createContext<string | null>(null);
 
 export function RemoteProvider({ runtime, children }: { runtime: NativeRemoteRuntime; children: ReactNode }) {
   return <RuntimeContext.Provider value={runtime}>{children}</RuntimeContext.Provider>;
@@ -34,6 +36,11 @@ export type NativeRemoteProps = {
    * <Remote> seguem nas versões do app, como na prévia da web.
    */
   version?: string;
+  /**
+   * Onde o app renderiza este componente fora das telas (ex.: "Cabeçalho do app"), para a lista
+   * "Em uso no app". Fica na mesma linha do <Remote>, como o `place` da web.
+   */
+  place?: string;
 };
 
 type State = { loaded: LoadedRemote; data: Record<string, unknown> | undefined } | null;
@@ -42,9 +49,16 @@ type State = { loaded: LoadedRemote; data: Record<string, unknown> | undefined }
  * Componente remoto no app. Versão = a fixada no app ou a mais nova com bundle nativo. Quando o
  * hub publica uma versão nova, a tela troca sozinha (a anterior fica até a nova estar pronta).
  */
-export function Remote({ name, props = {}, fallback, placeholderHeight = 120, version }: NativeRemoteProps) {
+export function Remote({ name, props = {}, fallback, placeholderHeight = 120, version, place }: NativeRemoteProps) {
   const rt = useRuntime();
   useRuntimeRevision();
+  const parent = useContext(ParentContext);
+  // Detecção automática do uso pelo app: montado direto pelo app (sem componente em volta), não é
+  // uma tela (as telas vêm do manifesto) nem uma prévia de versão.
+  const isScreen = Boolean(rt.resolve(name)?.entry.screen);
+  useEffect(() => {
+    if (parent === null && !version && !isScreen && rt.manifest) rt.noteHostUsage(name, place ?? "App");
+  }, [rt, name, parent, version, isScreen, place]);
   const resolved = version ? rt.resolveAt(name, version) : rt.resolve(name);
   const [state, setState] = useState<State>(null);
   const [error, setError] = useState<string | null>(null);
@@ -75,7 +89,9 @@ export function Remote({ name, props = {}, fallback, placeholderHeight = 120, ve
   const { Component: Comp } = state.loaded;
   const body = (
     <Boundary key={`${name}@${state.loaded.version}`} name={name} fallback={fallback}>
-      <Comp {...props} data={state.data} />
+      <ParentContext.Provider value={name}>
+        <Comp {...props} data={state.data} />
+      </ParentContext.Provider>
     </Boundary>
   );
   return rt.xray && !version ? <XRay rt={rt} name={name} version={state.loaded.version} fromCache={state.loaded.fromCache}>{body}</XRay> : body;

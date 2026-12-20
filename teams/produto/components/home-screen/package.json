@@ -26,10 +26,6 @@
       "path": "/",
       "title": "Início",
       "order": 1
-    },
-    "uses": {
-      "promo-banner": "^2",
-      "recommendations": "^1"
     }
   },
   "scripts": {

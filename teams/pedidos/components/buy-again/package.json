@@ -31,9 +31,6 @@
   "mfe": {
     "kind": "island",
     "hydrate": "visible",
-    "uses": {
-      "product-card": "^2"
-    },
     "requires": {
       "orders.history": {
         "version": 1,

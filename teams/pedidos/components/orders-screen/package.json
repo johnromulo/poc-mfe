@@ -26,10 +26,6 @@
       "path": "/pedidos",
       "title": "Pedidos",
       "order": 3
-    },
-    "uses": {
-      "order-tracker": "^1",
-      "buy-again": "^1"
     }
   },
   "scripts": {

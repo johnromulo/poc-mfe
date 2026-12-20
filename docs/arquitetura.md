@@ -389,23 +389,31 @@ Testes da regra: `pnpm test` (node:test, sem mock — a regra é pura e a porta 
 
 ### Pré-declaração
 
-Cada componente declara no `mfe` do `package.json` o que usa e o que oferece. O registry publica isso no
-manifesto assinado e confere tudo antes de aceitar a versão.
+Cada componente declara no `mfe` do `package.json` os dados que consome e oferece. **Quais componentes ele
+renderiza (`uses`) não se declara: a publicação detecta.** O registry publica tudo no manifesto assinado e confere
+antes de aceitar a versão.
 
 ```jsonc
 // teams/produto/components/recommendations/package.json (time Vitrine)
 "mfe": {
   "kind": "island", "hydrate": "visible",
-  "uses":     { "product-card": "^2" },                                  // filhos renderizados por <Remote>
   "requires": { "catalog.recommendations": { "version": 1, "params": ["limit"] } } // dado de outro time
 }
 // teams/produto/components/product-shelf/package.json (time de catálogo, dono do dado)
 "mfe": {
   "kind": "rsc",
-  "uses":     { "product-card": "^2" },
   "provides": { "catalog.recommendations": { "version": 1, "loader": "dist/loaders/recommendations.js" } }
 }
+// no manifesto, a publicação gera: recommendations → "uses": { "product-card": "^2" } (achou <Remote name="product-card">)
+//                                  product-shelf   → "uses": { "product-card": "^2" } (referência de cliente do RSC)
 ```
+
+**Detecção automática do `uses`.** O `team-publish` lê o JS que entrou nos bundles daquela versão (web, RSC e
+nativo) e acha cada `<Remote name="...">` de `@poc/remote-api`, mais as referências de cliente de um RSC. A faixa
+é a major atual do filho (`product-card` 2.4.0 → `^2`). `mfe.uses` no `package.json` fica opcional: só para outra
+faixa ou para um nome dinâmico (`name={x}`), caso em que a publicação para e pede a declaração. No app mobile,
+o `<Remote>` também registra sozinho onde o próprio app o monta (ex.: cabeçalho, com `place`). Assim a aba
+Versões (mobile) mostra onde cada componente é usado sem nenhum mapeamento manual.
 
 ### Componente dentro de componente: `<Remote>`
 
@@ -414,12 +422,12 @@ import { Remote } from "@poc/remote-api";   // shared scope: o app entrega a imp
 <Remote name="product-card" props={{ id, name, price }} fallback={...} />
 ```
 
-- **Quem escolhe a versão do filho é o app** (tela de versões). `uses` só declara a faixa aceita; fora dela, a
-  tela avisa "filho fora da faixa".
+- **Quem escolhe a versão do filho é o app** (tela de versões). `uses` (detectado) só registra a faixa aceita;
+  fora dela, a tela avisa "filho fora da faixa".
 - **O filho não entra no bundle do pai.** O registry recusa um componente que embute a composição de outro
   (`"."`): componente pronto só por `<Remote>`. Embutir vale para `core`, `sdk` e `view`.
 - **Baixado uma vez:** o filho é o mesmo artefato (hash) que o resto da página usa.
-- **Sem cascata:** por estar declarado, o motor pré-compila os filhos (SSR da ilha é síncrono) e o browser os
+- **Sem cascata:** por estar no `uses` do manifesto, o motor pré-compila os filhos (SSR da ilha é síncrono) e o browser os
   baixa junto com o pai, antes de hidratar.
 - Nos três tipos:
   - **island:** SSR com os filhos pré-compilados; hidratação com os filhos pré-carregados; o filho hidrata
