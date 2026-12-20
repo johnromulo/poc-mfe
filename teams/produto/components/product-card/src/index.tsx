@@ -7,7 +7,7 @@ import { apiUrl, mediaUrl } from "@poc/commerce";
 import { addItem, MAX_QTY_PER_ITEM } from "@checkout/cart-summary/core";
 import { createApiCartStore } from "@checkout/cart-summary/sdk";
 import type { ProductCardProps } from "./contracts.js";
-import { installmentsFor, showsFreeShipping } from "./core/pricing.js";
+import { installmentsFor, pixPriceFor, showsFreeShipping } from "./core/pricing.js";
 import { ProductCardView } from "./view/product-card-view.js";
 
 export type { ProductCardProps } from "./contracts.js";
@@ -22,6 +22,7 @@ export default function ProductCard({ id, name, price, image, compact, soldOut }
         price={price}
         imageSrc={image ? mediaUrl(image) : ""}
         installments={installmentsFor(price)}
+        pixPrice={pixPriceFor(price)}
         freeShipping={showsFreeShipping(price, soldOut)}
         soldOut={soldOut}
         compact={compact}

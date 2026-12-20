@@ -1,6 +1,6 @@
 {
   "name": "@checkout/cart-badge",
-  "version": "1.9.0",
+  "version": "1.9.1",
   "description": "Carrinho do cabeçalho: contador e minicarrinho flutuante (itens, subtotal, frete, Ver carrinho)",
   "private": true,
   "type": "module",

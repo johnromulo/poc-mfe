@@ -18,6 +18,8 @@ export type ProductCardViewProps = {
   price: number;
   imageSrc: string;
   installments: Installments;
+  /** preço no Pix (2.5.0) */
+  pixPrice?: number;
   freeShipping: boolean;
   soldOut?: boolean;
   compact?: boolean;
@@ -25,7 +27,7 @@ export type ProductCardViewProps = {
   onAdd: (qty: number) => void;
 };
 
-export function ProductCardView({ id, name, price, imageSrc, installments, freeShipping, soldOut, compact, maxQty, onAdd }: ProductCardViewProps) {
+export function ProductCardView({ id, name, price, imageSrc, installments, pixPrice, freeShipping, soldOut, compact, maxQty, onAdd }: ProductCardViewProps) {
   const [qty, setQty] = useState(1);
   const [added, setAdded] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -65,6 +67,12 @@ export function ProductCardView({ id, name, price, imageSrc, installments, freeS
       <div className={cn("flex flex-1 flex-col gap-1 p-3 md:px-[18px] md:pt-4 md:pb-[18px]", compact && "md:p-3.5")}>
         <h3 className={cn("m-0 text-[15px] font-medium text-primary-foreground/70 md:text-base", compact && "md:text-sm")}>{name}</h3>
         <p className="m-0 font-display text-[26px] leading-none font-bold tracking-[-0.03em] tabular-nums md:text-[32px]">{brl(price)}</p>
+        {pixPrice !== undefined && !soldOut ? (
+          <p className="m-0 mt-1.5 flex flex-wrap items-center gap-1.5 text-[14px] font-semibold text-primary-foreground tabular-nums">
+            {COPY.pix(brl(pixPrice))}
+            <span className="rounded-full bg-signal px-2 py-0.5 font-mono text-[11px] font-medium text-signal-ink">{COPY.pixOff}</span>
+          </p>
+        ) : null}
         <p className="m-0 mt-1 mb-3 text-[13px] text-primary-foreground/60 tabular-nums md:mb-4">
           {COPY.installments(installments.count, brl(installments.value))}
         </p>

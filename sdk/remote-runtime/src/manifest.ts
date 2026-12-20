@@ -45,6 +45,11 @@ export interface VersionEntry {
    */
   native?: Artifact;
   /**
+   * O bundle nativo foi ACRESCENTADO depois (backfill): a versão é anterior ao app mobile e ganhou o
+   * bundle gerado do primeiro código nativo do componente. O que a web recebe desta versão não mudou.
+   */
+  nativeBackfill?: boolean;
+  /**
    * Tela do app mobile que esta versão entrega (mfe.screen): o app monta a navegação com as telas
    * do manifesto — cada time é dono das telas dele, como as zonas da web.
    */

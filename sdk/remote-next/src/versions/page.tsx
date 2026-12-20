@@ -105,6 +105,9 @@ async function Screen() {
   }
 
   const used = inventory.components.filter((c) => c.used);
+  // quem renderiza quem (uses de cada versão em uso — detectado na publicação): mostra também onde o
+  // componente aparece DENTRO de outro, como a aba Versões do app mobile
+  const graph: Graph = Object.fromEntries(inventory.components.map((c) => [c.name, c.uses.map((u) => u.name)]));
   const settings = await registry.hostSettings();
   const others = inventory.components.filter((c) => !c.used);
   const behind = used.filter((c) => c.divergent || c.pinMissing);
@@ -151,7 +154,7 @@ async function Screen() {
         {used.length ? (
           <div className="rv-list">
             {used.map((c) => (
-              <Row key={c.name} c={c} editable={inventory.editable} settings={settings} />
+              <Row key={c.name} c={c} editable={inventory.editable} settings={settings} graph={graph} />
             ))}
           </div>
         ) : (
@@ -165,7 +168,7 @@ async function Screen() {
           <p>Você pode escolher a versão antes de o app começar a usar o componente.</p>
           <div className="rv-list">
             {others.map((c) => (
-              <Row key={c.name} c={c} editable={inventory.editable} settings={settings} />
+              <Row key={c.name} c={c} editable={inventory.editable} settings={settings} graph={graph} />
             ))}
           </div>
         </section>
@@ -276,19 +279,50 @@ const SOURCE_LABEL: Record<SlotSource, string> = { tela: "na tela", código: "no
  * as três opções aparecem; as que o local não aceita ficam desabilitadas, com o motivo e o que
  * mudar na implementação para liberar.
  */
-function Places({ name, settings, editable }: { name: string; settings: HostSettings; editable: boolean }) {
-  const usages = slotUsages().filter((u) => u.name === name);
+type Graph = Record<string, string[]>;
+
+/** Caminhos de <Remote> de `from` até `to` (from › … › to), sem repetir componente (ciclo). */
+function chainsTo(graph: Graph, from: string, to: string, path: string[] = [from]): string[][] {
+  const out: string[][] = [];
+  for (const child of graph[from] ?? []) {
+    if (path.includes(child)) continue;
+    if (child === to) out.push([...path, child]);
+    else out.push(...chainsTo(graph, child, to, [...path, child]));
+  }
+  return out;
+}
+
+function Places({ name, settings, editable, graph }: { name: string; settings: HostSettings; editable: boolean; graph: Graph }) {
+  const all = slotUsages();
+  const usages = all.filter((u) => u.name === name);
+  // dentro de outro componente: a página tem o <RemoteSlot> do pai, e o pai renderiza este por <Remote>
+  const nested = all.flatMap((u) => chainsTo(graph, u.name, name).map((chain) => ({ u, chain })));
   return (
     <section className="rv-places" aria-label={`Onde ${name} é usado neste app`}>
       <h4>Em uso nestas páginas</h4>
-      {usages.length ? (
-        usages.map((u) => <PlaceRow key={`${u.file}:${u.line}`} u={u} settings={settings} editable={editable} />)
-      ) : (
+      {usages.map((u) => (
+        <PlaceRow key={`${u.file}:${u.line}`} u={u} settings={settings} editable={editable} />
+      ))}
+      {nested.map(({ u, chain }) => (
+        <div key={`${u.file}:${u.line}:${chain.join(">")}`} className="rv-place">
+          <div className="rv-place-where">
+            <code className="rv-place-route">{u.route}</code>
+            <span className="rv-dim rv-where">
+              dentro de {chain[0]}
+              {u.place ? <> · local {u.place}</> : null} · {chain.join(" › ")}
+            </span>
+            <span className="rv-place-now">
+              <span className="rv-pill is-pinned">o modo é o de {chain[0]}</span>
+            </span>
+          </div>
+        </div>
+      ))}
+      {usages.length + nested.length === 0 ? (
         <p className="rv-saved">
-          Nenhum <code>&lt;RemoteSlot&gt;</code> deste componente nas páginas deste app (pode aparecer dentro de outro
-          componente, que decide como carregá-lo).
+          Nenhuma página deste app usa este componente agora (nem direto, por <code>&lt;RemoteSlot&gt;</code>, nem dentro de
+          outro componente).
         </p>
-      )}
+      ) : null}
     </section>
   );
 }
@@ -434,7 +468,7 @@ async function InitialPreview({ c }: { c: InventoryItem }) {
   });
 }
 
-function Row({ c, editable, settings }: { c: InventoryItem; editable: boolean; settings: HostSettings }) {
+function Row({ c, editable, settings, graph }: { c: InventoryItem; editable: boolean; settings: HostSettings; graph: Graph }) {
   const pinned = c.policy.mode === "pinned";
   const selected = pinned && c.policy.mode === "pinned" ? c.policy.version : c.latest;
   const state = c.cycle || c.pinMissing ? "missing" : c.divergent || c.uses.some((u) => !u.ok) ? "divergent" : "ok";
@@ -542,7 +576,7 @@ function Row({ c, editable, settings }: { c: InventoryItem; editable: boolean; s
         <p className="rv-saved">Sem prévia: o componente não declara <code>mfe.preview</code> no package.json.</p>
       )}
 
-      <Places name={c.name} settings={settings} editable={editable} />
+      <Places name={c.name} settings={settings} editable={editable} graph={graph} />
 
       <details className="rv-history">
         <summary>Versões publicadas</summary>

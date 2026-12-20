@@ -60,3 +60,30 @@ describe("usagesOf: onde cada componente aparece no app", () => {
     assert.equal(events, 1);
   });
 });
+
+describe("manifesto guardado por hub", () => {
+  it("não reaproveita o manifesto de outro hub (URLs antigas e rollback)", async () => {
+    const saved = new Map<string, string>();
+    const storage = { read: async (k: string) => saved.get(k) ?? null, write: async (k: string, v: string) => void saved.set(k, v) };
+    const { publicKey, privateKey } = generateKeyPairSync("ed25519");
+    const spki = publicKey.export({ format: "der", type: "spki" }).toString("base64");
+    const { sign } = await import("node:crypto");
+    const signed = (registry: string, issuedAt: number) => {
+      const payload = JSON.stringify({ schema: 2, registry, issuedAt, expiresAt: Date.now() + 1e6, shared: {}, components: {} });
+      return JSON.stringify({ payload, signature: sign(null, Buffer.from(payload), privateKey).toString("base64") });
+    };
+    const hubFetch = (registry: string, issuedAt: number) =>
+      (async () => new Response(signed(registry, issuedAt), { headers: { etag: "x" } })) as unknown as typeof fetch;
+
+    // app falou com o hub de teste (:5001), manifesto mais novo
+    const a = new NativeRemoteRuntime({ hubUrl: "http://localhost:5001", hubPublicKey: spki, storage, shared: {}, fetchImpl: hubFetch("http://localhost:5001", 2000) });
+    await a.refresh();
+    // mesmo aparelho, agora apontando para o hub de verdade (:4001), com manifesto MAIS ANTIGO
+    const b = new NativeRemoteRuntime({ hubUrl: "http://localhost:4001", hubPublicKey: spki, storage, shared: {}, fetchImpl: hubFetch("http://localhost:4001", 1000) });
+    await b.start();
+    b.stop();
+    assert.equal(b.manifest?.registry, "http://localhost:4001");
+    assert.equal(saved.size, 2);
+  });
+});
+

@@ -1,6 +1,6 @@
 {
   "name": "@marketing/promo-banner",
-  "version": "2.3.0",
+  "version": "2.4.1",
   "description": "Banner promocional estático (island sem hidratação: zero JS no cliente)",
   "private": true,
   "type": "module",

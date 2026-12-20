@@ -1,6 +1,6 @@
 {
   "name": "@produto/product-card",
-  "version": "2.4.0",
+  "version": "2.5.1",
   "description": "Card de produto com quantidade e adicionar ao carrinho (hidrata ao ficar visível)",
   "private": true,
   "type": "module",

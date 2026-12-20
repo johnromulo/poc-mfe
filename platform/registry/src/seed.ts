@@ -33,7 +33,7 @@ const writeJson = (file: string, data: unknown) => {
 /** Arquivos de uma versão no armazenamento do time (caminhos relativos), a partir das URLs dela. */
 function filesOf(e: VersionEntry): string[] {
   const out: string[] = [];
-  for (const a of [e.server, e.client, e.css, e.skeleton]) if (a) out.push(path.join("public", new URL(a.url).pathname));
+  for (const a of [e.server, e.client, e.css, e.skeleton, e.native]) if (a) out.push(path.join("public", new URL(a.url).pathname));
   if (e.rsc) out.push(path.join("rsc", `${new URL(e.rsc.url).pathname.replace(/^\/rsc\//, "")}.mjs`));
   for (const p of Object.values(e.provides ?? {})) out.push(path.join("rsc", `${new URL(p.url).pathname.replace(/^\//, "")}.mjs`));
   return out;

@@ -97,7 +97,7 @@ function Header({ onBrand }: { onBrand: () => void }) {
         </Txt>
       </Pressable>
       {/* o contador do carrinho é do time de checkout: componente remoto também */}
-      <Remote name="cart-badge" place="Cabeçalho do app" placeholderHeight={44} props={{ href: "/checkout" }} />
+      <Remote name="cart-badge" place="Cabeçalho do app" placeholderHeight={44} props={{ href: "/checkout" }} fallback={<View />} />
     </View>
   );
 }

@@ -1,5 +1,45 @@
 {
   "components": {
+    "buy-again": {
+      "1.0.0": {
+        "version": "1.0.0",
+        "kind": "island",
+        "hydrate": "visible",
+        "publishedAt": 1797687671649,
+        "uses": {
+          "product-card": "^2"
+        },
+        "requires": {
+          "orders.history": {
+            "version": 1,
+            "params": [
+              "limit"
+            ]
+          }
+        },
+        "css": {
+          "url": "http://localhost:4041/c/buy-again/1.0.0-3d0b8b47f7f6.css",
+          "integrity": "sha384-Mq4Ly+YAcx4wR9Js5Ll8naOS3wubzOWJpOsYltzkB7qnNwRvDSM3+DykpIcKpcKA",
+          "size": 962
+        },
+        "server": {
+          "url": "http://localhost:4041/c/buy-again/1.0.0-f1a12ae17814.server.cjs",
+          "integrity": "sha384-YnwHZfJFZxLQDKv/NIl8IZKfTasugYwW21MB0ehqQT8+OO5+IO6HIejdAuk6n8/U",
+          "size": 1572
+        },
+        "client": {
+          "url": "http://localhost:4041/c/buy-again/1.0.0-7ce4f897e9ce.client.mjs",
+          "integrity": "sha384-2ZGsVi+QziyYpPnPYDmyGNR2I+Bv8ej8mdXYDugBZval0QTt6oaNs5MsFfTwjh6W",
+          "size": 1968
+        },
+        "native": {
+          "url": "http://localhost:4041/c/buy-again/1.0.0-c75be5fbb086.native.js",
+          "integrity": "sha384-AWAwikZdwptAdLnGVTfJ15YvOu9XYJ4tAoF4wsPXYHFlPkLiX7V1jJVkHIeNszH3",
+          "size": 1511
+        },
+        "nativeBackfill": true
+      }
+    },
     "order-tracker": {
       "1.0.0": {
         "version": "1.0.0",
@@ -35,7 +75,13 @@
           "url": "http://localhost:4041/c/order-tracker/1.0.0-f80856a6ba7e.server.cjs",
           "integrity": "sha384-WWRWOOM7jqyMFq+WPFnvnYvqaAFufEKFXP+Te4eAzRL94pNYhayBKAc0NZONd4k2",
           "size": 13331
-        }
+        },
+        "native": {
+          "url": "http://localhost:4041/c/order-tracker/1.0.0-a011acfeed77.native.js",
+          "integrity": "sha384-gcuo1nfLRla5OANcoh4BYEszfcWiMGamQbUQp2/96Lo+4aaMo3JIF6/RWvRJm+wo",
+          "size": 3618
+        },
+        "nativeBackfill": true
       },
       "1.1.0": {
         "version": "1.1.0",
@@ -71,7 +117,60 @@
           "url": "http://localhost:4041/c/order-tracker/1.1.0-4fd5ecff6f44.server.cjs",
           "integrity": "sha384-6xrcqbXiDepwXMAO6+b5lMOzEMK84I8p2rDCgq2N9yUSE3J+ZkL97GV8tmxPUX23",
           "size": 13331
-        }
+        },
+        "native": {
+          "url": "http://localhost:4041/c/order-tracker/1.1.0-a011acfeed77.native.js",
+          "integrity": "sha384-gcuo1nfLRla5OANcoh4BYEszfcWiMGamQbUQp2/96Lo+4aaMo3JIF6/RWvRJm+wo",
+          "size": 3618
+        },
+        "nativeBackfill": true
+      },
+      "1.2.0": {
+        "version": "1.2.0",
+        "kind": "island",
+        "hydrate": false,
+        "publishedAt": 1797694693665,
+        "requires": {
+          "orders.tracking": {
+            "version": 1,
+            "params": [
+              "orderId"
+            ]
+          }
+        },
+        "provides": {
+          "orders.tracking": {
+            "version": 1,
+            "url": "http://localhost:4041/data/orders.tracking/1.2.0-7b2b0885804d",
+            "size": 1391
+          },
+          "orders.history": {
+            "version": 1,
+            "url": "http://localhost:4041/data/orders.history/1.2.0-b003183d2e3e",
+            "size": 1805
+          }
+        },
+        "skeleton": {
+          "url": "http://localhost:4041/c/order-tracker/1.2.0-47beacef21cd.skeleton.json",
+          "integrity": "sha384-bHqwVNBJ1RQpMyJihwI0D4UZVyEJeJRfB4gtMlIprCha3dO3VCKgho4YmTSmXw5W",
+          "size": 2297
+        },
+        "css": {
+          "url": "http://localhost:4041/c/order-tracker/1.2.0-94a680130ba8.css",
+          "integrity": "sha384-2Nws/+f4Os1mRKjQEC76q/96tUhYmX4cedlk2Vioh/bxI+rUVywo1RkyRdFs3dOZ",
+          "size": 11592
+        },
+        "server": {
+          "url": "http://localhost:4041/c/order-tracker/1.2.0-4fd5ecff6f44.server.cjs",
+          "integrity": "sha384-6xrcqbXiDepwXMAO6+b5lMOzEMK84I8p2rDCgq2N9yUSE3J+ZkL97GV8tmxPUX23",
+          "size": 13331
+        },
+        "native": {
+          "url": "http://localhost:4041/c/order-tracker/1.2.0-a011acfeed77.native.js",
+          "integrity": "sha384-gcuo1nfLRla5OANcoh4BYEszfcWiMGamQbUQp2/96Lo+4aaMo3JIF6/RWvRJm+wo",
+          "size": 3618
+        },
+        "nativeBackfill": true
       }
     }
   },

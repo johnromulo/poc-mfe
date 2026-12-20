@@ -1,6 +1,6 @@
 // Visual do carrinho no app: lista com quantidade, totais e "Finalizar pedido". Mesmas props e
 // mesmo texto (core/copy) da view web; não calcula nada (frete e totais vêm da regra).
-import { Button, Card, Divider, Image, Txt, View, colors, radius, space } from "@poc/ui-native";
+import { Button, Card, Divider, Icon, Image, Txt, View, colors, radius, space } from "@poc/ui-native";
 import { brl } from "@poc/commerce";
 import { CART_COPY } from "../core/copy.js";
 import type { CartSummaryViewProps } from "./cart-summary-view.js";
@@ -21,11 +21,7 @@ export function CartSummaryView({
   if (confirmed) {
     return (
       <Card style={{ padding: space(7), flexDirection: "row", gap: space(4) }}>
-        <View style={{ width: 40, height: 40, borderRadius: 20, borderWidth: 1.5, borderColor: colors.signal, alignItems: "center", justifyContent: "center" }}>
-          <Txt weight={600} color="signal">
-            ✓
-          </Txt>
-        </View>
+        <Icon name="circleCheck" size={40} strokeWidth={1.5} />
         <View style={{ flex: 1, gap: space(1.5) }}>
           <Txt variant="display" weight={600} size={24}>
             {CART_COPY.confirmedTitle}
@@ -72,13 +68,13 @@ export function CartSummaryView({
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
             <View accessibilityLabel={CART_COPY.quantityOf(i.name)} style={{ flexDirection: "row", alignItems: "center", borderWidth: 1, borderColor: colors.input, borderRadius: radius.full }}>
               <Button variant="ghost" size="icon" accessibilityLabel={i.qty === 1 ? CART_COPY.remove(i.name) : CART_COPY.decrease(i.name)} onPress={() => onQuantityChange(i.id, i.qty - 1)}>
-                {i.qty === 1 ? "✕" : "−"}
+                <Icon name={i.qty === 1 ? "trash" : "minus"} />
               </Button>
               <Txt weight={600} tabular style={{ minWidth: 22, textAlign: "center" }}>
                 {i.qty}
               </Txt>
               <Button variant="ghost" size="icon" accessibilityLabel={CART_COPY.increase(i.name)} disabled={i.qty >= maxQty} onPress={() => onQuantityChange(i.id, i.qty + 1)}>
-                +
+                <Icon name="plus" />
               </Button>
             </View>
             <Txt weight={600} tabular>

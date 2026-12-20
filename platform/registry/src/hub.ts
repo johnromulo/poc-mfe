@@ -149,7 +149,9 @@ function validateTeam(reg: Registration, m: Manifest): string[] {
         if (!allEvents.has(ev)) errors.push(`${id} usa o evento "${ev}", que nenhum time cadastrado define`);
       }
       const seen = hubIndex.seen[name]?.[e.version];
-      if (seen && !fingerprintMatches(seen, e)) {
+      // o hub sabe se a versão que ele já aceitou tinha bundle nativo retroativo (pode ser regerado)
+      const wasBackfill = teams.get(reg.name)?.manifest?.components[name]?.versions[e.version]?.nativeBackfill === true;
+      if (seen && !fingerprintMatches(seen, e, wasBackfill)) {
         if (DEV) log(`dev: ${id} republicada com outro conteúdo (em produção seria recusada)`);
         else errors.push(`${id} já foi aceita com outro conteúdo: versão publicada é imutável`);
       }

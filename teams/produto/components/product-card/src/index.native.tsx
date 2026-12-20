@@ -3,13 +3,18 @@
 // do carrinho (cart-store.native), que o build nativo escolhe sozinho.
 import { useMemo } from "react";
 import { apiUrl, mediaUrl } from "@poc/commerce";
+import { since } from "@poc/ui-native";
 import { addItem, MAX_QTY_PER_ITEM } from "@checkout/cart-summary/core";
 import { createApiCartStore } from "@checkout/cart-summary/sdk";
 import type { ProductCardProps } from "./contracts.js";
-import { installmentsFor, showsFreeShipping } from "./core/pricing.js";
+import { installmentsFor, pixPriceFor, showsFreeShipping } from "./core/pricing.js";
 import { ProductCardView } from "./view/product-card-view.js";
 
 export type { ProductCardProps } from "./contracts.js";
+
+declare const __MFE_VERSION__: string | undefined;
+/** o preço no Pix entrou na 2.5.0 (versões anteriores, no app, ficam como eram na web) */
+const SHOW_PIX = since(typeof __MFE_VERSION__ === "string" ? __MFE_VERSION__ : undefined, "2.5.0");
 
 export default function ProductCard({ id, name, price, image, compact, soldOut }: ProductCardProps) {
   const cart = useMemo(() => createApiCartStore({ baseUrl: apiUrl() }), []);
@@ -20,6 +25,7 @@ export default function ProductCard({ id, name, price, image, compact, soldOut }
       price={price}
       imageSrc={image ? mediaUrl(image) : ""}
       installments={installmentsFor(price)}
+      pixPrice={SHOW_PIX ? pixPriceFor(price) : undefined}
       freeShipping={showsFreeShipping(price, soldOut)}
       soldOut={soldOut}
       compact={compact}

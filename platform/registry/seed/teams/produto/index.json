@@ -20,7 +20,13 @@
           "url": "http://localhost:4011/c/product-card/1.4.0-2efb731454fe.client.mjs",
           "integrity": "sha384-G+q1swiUwGsaWZKC5YD6LqJpuGZZmhCmAuS+cWddQsxLv+H8+w96rT92qGxInLBv",
           "size": 13667
-        }
+        },
+        "native": {
+          "url": "http://localhost:4011/c/product-card/1.4.0-3f64fa66ac8a.native.js",
+          "integrity": "sha384-fE0cVpG6/HPc8D0k+tOEnOsdeC2eLatVaD0Y8cgLT1AZ5eSmDkIsOvcTFt8yGYer",
+          "size": 6427
+        },
+        "nativeBackfill": true
       },
       "1.5.0": {
         "version": "1.5.0",
@@ -41,7 +47,13 @@
           "url": "http://localhost:4011/c/product-card/1.5.0-320cba3b4fc0.client.mjs",
           "integrity": "sha384-RQTIGf8pyL1KIo1TaMK0pGl/cver9N33nBl1r1vzoRxGup4zHvVgb5t67BnQDSPK",
           "size": 13789
-        }
+        },
+        "native": {
+          "url": "http://localhost:4011/c/product-card/1.5.0-bed9f35c58fb.native.js",
+          "integrity": "sha384-xQcdUx5GhJVy/ftXmceWe7Mbq/13jFkeNconi7FcQ/U99Y69asgB3cIrSVLEeBCg",
+          "size": 6427
+        },
+        "nativeBackfill": true
       },
       "1.6.0": {
         "version": "1.6.0",
@@ -62,7 +74,13 @@
           "url": "http://localhost:4011/c/product-card/1.6.0-3061050f40df.client.mjs",
           "integrity": "sha384-b37nLtoddbMwXhJaB4gXGGYB+yDBQM8VwLfwaEyrVukjOclpu/fTadC0sTEfcdpW",
           "size": 15212
-        }
+        },
+        "native": {
+          "url": "http://localhost:4011/c/product-card/1.6.0-0824a8ec2987.native.js",
+          "integrity": "sha384-GYZmIRBVNFvqrWIwKFKUjkr0e+8wmG5jQyR/teV7wm+CfUL4Q3auQ+khhrtRhqU0",
+          "size": 6427
+        },
+        "nativeBackfill": true
       },
       "2.0.0": {
         "version": "2.0.0",
@@ -83,7 +101,13 @@
           "url": "http://localhost:4011/c/product-card/2.0.0-00063feb3e9a.client.mjs",
           "integrity": "sha384-VnOJ0BPXitdOciDGolABqXwu2AZlEj3YXdbw8jBEHRh5m+0kaaK0pDUI8yN/FNtm",
           "size": 15444
-        }
+        },
+        "native": {
+          "url": "http://localhost:4011/c/product-card/2.0.0-b29ed2ab0a5d.native.js",
+          "integrity": "sha384-sdOwOG2hawy1earkDT7jWrFMWvWPGlqbi/8B0oG5JnbpyhQkDdkVZKjKfKNiv4Rn",
+          "size": 6427
+        },
+        "nativeBackfill": true
       },
       "2.1.0": {
         "version": "2.1.0",
@@ -107,7 +131,13 @@
         },
         "embeds": {
           "cart-summary": "1.3.0"
-        }
+        },
+        "native": {
+          "url": "http://localhost:4011/c/product-card/2.1.0-c83e50b3e245.native.js",
+          "integrity": "sha384-w1pZ7VAs8BGEyiTJgkSHcLiB4VW3wjG3fkPV3xs5REXTsgS5mx3WwKz0EyGyZXTh",
+          "size": 6427
+        },
+        "nativeBackfill": true
       },
       "2.2.0": {
         "version": "2.2.0",
@@ -136,6 +166,115 @@
         },
         "embeds": {
           "cart-summary": "1.4.0"
+        },
+        "native": {
+          "url": "http://localhost:4011/c/product-card/2.2.0-c827b40f3c31.native.js",
+          "integrity": "sha384-3V6PPFlsbLz7MA5ZHaH+7yvKIsJt3l7Luzj5bZRK61QmbZ2paXtGmVIY8y4gK/mE",
+          "size": 6427
+        },
+        "nativeBackfill": true
+      },
+      "2.3.0": {
+        "version": "2.3.0",
+        "kind": "island",
+        "hydrate": "visible",
+        "publishedAt": 1797688220165,
+        "events": {
+          "emits": [
+            "cart.change"
+          ]
+        },
+        "css": {
+          "url": "http://localhost:4011/c/product-card/2.3.0-6489a2c4862f.css",
+          "integrity": "sha384-zHPRYOuAP5MMgYAWYkPegkaI+7Z6iRcTK5s0AyKILWvmu0zNNBFq19EL6Bbeds8r",
+          "size": 18070
+        },
+        "server": {
+          "url": "http://localhost:4011/c/product-card/2.3.0-1a9bac075cd3.server.cjs",
+          "integrity": "sha384-Jq5MJUXghFo/pDcN6cc68QJBE29OFjtZ2Kq7QdB6J5T1Sm/FwgBuvH9IIUvVwpov",
+          "size": 16981
+        },
+        "client": {
+          "url": "http://localhost:4011/c/product-card/2.3.0-897e33084529.client.mjs",
+          "integrity": "sha384-RAptMn9ovyUDyuOWGow3gEF2V0N+zLShlWO2WFpgr3BJ629yQXYgFsNhuVCAvkb4",
+          "size": 17540
+        },
+        "embeds": {
+          "cart-summary": "1.5.0"
+        },
+        "native": {
+          "url": "http://localhost:4011/c/product-card/2.3.0-542439bc80be.native.js",
+          "integrity": "sha384-CYol3524vV8rkttJs7J7wHwmF+rijCpBsMJu9HQhXHf/cUDzdE7JKcedPT4ynHLs",
+          "size": 6427
+        },
+        "nativeBackfill": true
+      },
+      "2.4.0": {
+        "version": "2.4.0",
+        "kind": "island",
+        "hydrate": "visible",
+        "publishedAt": 1797784277319,
+        "events": {
+          "emits": [
+            "cart.change"
+          ]
+        },
+        "native": {
+          "url": "http://localhost:4011/c/product-card/2.4.0-d67298e5e1df.native.js",
+          "integrity": "sha384-eY17LNf2vz25bHlQ536hu46gVqfhRfeKw2O5GWkSxvZxv6RkYRzwVB9onSX71uVC",
+          "size": 5059
+        },
+        "css": {
+          "url": "http://localhost:4011/c/product-card/2.4.0-6489a2c4862f.css",
+          "integrity": "sha384-zHPRYOuAP5MMgYAWYkPegkaI+7Z6iRcTK5s0AyKILWvmu0zNNBFq19EL6Bbeds8r",
+          "size": 18070
+        },
+        "server": {
+          "url": "http://localhost:4011/c/product-card/2.4.0-1a9bac075cd3.server.cjs",
+          "integrity": "sha384-Jq5MJUXghFo/pDcN6cc68QJBE29OFjtZ2Kq7QdB6J5T1Sm/FwgBuvH9IIUvVwpov",
+          "size": 16981
+        },
+        "client": {
+          "url": "http://localhost:4011/c/product-card/2.4.0-897e33084529.client.mjs",
+          "integrity": "sha384-RAptMn9ovyUDyuOWGow3gEF2V0N+zLShlWO2WFpgr3BJ629yQXYgFsNhuVCAvkb4",
+          "size": 17540
+        },
+        "embeds": {
+          "cart-summary": "1.6.0"
+        }
+      },
+      "2.5.0": {
+        "version": "2.5.0",
+        "kind": "island",
+        "hydrate": "visible",
+        "publishedAt": 1797785067788,
+        "events": {
+          "emits": [
+            "cart.change"
+          ]
+        },
+        "native": {
+          "url": "http://localhost:4011/c/product-card/2.5.0-3b8736ce83f5.native.js",
+          "integrity": "sha384-o/X0UNMp5bk6lZ67dYDKzaYsZtav5WW6TJeqnMjbx7D3Fdy54v5Qd+/CxMmU+hQm",
+          "size": 5674
+        },
+        "css": {
+          "url": "http://localhost:4011/c/product-card/2.5.0-5a7f21915bc5.css",
+          "integrity": "sha384-ZOzSXGr1SVePD7bhLPwk68A85Y8BKo76a2ub2OeFbEp77u3+OyfhqAfHcJB1rXMH",
+          "size": 18147
+        },
+        "server": {
+          "url": "http://localhost:4011/c/product-card/2.5.0-aa2d42947a51.server.cjs",
+          "integrity": "sha384-4tk0+a6oSH3crHq52BfsC3Re+AVadt8tgozZ8lhHBI7p5yucLRb3Ozp1zJgJ6N0W",
+          "size": 17424
+        },
+        "client": {
+          "url": "http://localhost:4011/c/product-card/2.5.0-b81c2b672d71.client.mjs",
+          "integrity": "sha384-Rz1NklhqWAOeGHp/FZS39DBxX4I3Dx45Av6EV29X52wuLUjR4iAoLzgq3jWnY/cl",
+          "size": 17985
+        },
+        "embeds": {
+          "cart-summary": "1.6.0"
         }
       }
     },
@@ -358,7 +497,13 @@
           "url": "http://localhost:4011/c/recommendations/1.0.0-6a945ac37ecc.client.mjs",
           "integrity": "sha384-JTU0iAtdYM1QqeKg+3UNBzfuZVH6jazSwY/Od3hS1VOdp+9JV4y8cjcDMtI7CBcy",
           "size": 7807
-        }
+        },
+        "native": {
+          "url": "http://localhost:4011/c/recommendations/1.0.0-ee4d3388b567.native.js",
+          "integrity": "sha384-hAWw1ltvSCY9D98U1BQWfoL+uScG3pA2hNgn+HN8rP5pDpKUe5ottP59a5Q+OEQM",
+          "size": 1921
+        },
+        "nativeBackfill": true
       },
       "1.1.0": {
         "version": "1.1.0",
@@ -390,7 +535,56 @@
           "url": "http://localhost:4011/c/recommendations/1.1.0-0661bae2417c.client.mjs",
           "integrity": "sha384-mbrYjMZkeb3ukMdtFNaxZbVKo5FbdOoQ7VmmqUhQWbEhAPI34+3YDpZcvyQqWkgz",
           "size": 7809
-        }
+        },
+        "native": {
+          "url": "http://localhost:4011/c/recommendations/1.1.0-ee4d3388b567.native.js",
+          "integrity": "sha384-hAWw1ltvSCY9D98U1BQWfoL+uScG3pA2hNgn+HN8rP5pDpKUe5ottP59a5Q+OEQM",
+          "size": 1921
+        },
+        "nativeBackfill": true
+      },
+      "1.2.0": {
+        "version": "1.2.0",
+        "kind": "island",
+        "hydrate": "visible",
+        "publishedAt": 1797694692908,
+        "uses": {
+          "product-card": "^2"
+        },
+        "requires": {
+          "catalog.recommendations": {
+            "version": 1,
+            "params": [
+              "limit"
+            ]
+          }
+        },
+        "skeleton": {
+          "url": "http://localhost:4011/c/recommendations/1.2.0-b52153eae6d4.skeleton.json",
+          "integrity": "sha384-T0sMR7imvS8O4h4k7AGkYoDK6NlpE7YSGQOV61PZsmI1NG0m5m1DzOgFBAMx/2DR",
+          "size": 1253
+        },
+        "css": {
+          "url": "http://localhost:4011/c/recommendations/1.2.0-55370933a257.css",
+          "integrity": "sha384-ooI8dVBrXUj36qsaE8MiC8mIk6hfG6ykiKZ1P0llEPFWbQY4+xZJgt9kh5p0hid4",
+          "size": 8425
+        },
+        "server": {
+          "url": "http://localhost:4011/c/recommendations/1.2.0-84a8ae7564fd.server.cjs",
+          "integrity": "sha384-ciaMSzAvRqb51TQCIYwJAeYz/AVWLQyt3aSd6ZZY13sOQGdjVamlJ3UjtCFZe7ni",
+          "size": 6985
+        },
+        "client": {
+          "url": "http://localhost:4011/c/recommendations/1.2.0-0661bae2417c.client.mjs",
+          "integrity": "sha384-mbrYjMZkeb3ukMdtFNaxZbVKo5FbdOoQ7VmmqUhQWbEhAPI34+3YDpZcvyQqWkgz",
+          "size": 7809
+        },
+        "native": {
+          "url": "http://localhost:4011/c/recommendations/1.2.0-ee4d3388b567.native.js",
+          "integrity": "sha384-hAWw1ltvSCY9D98U1BQWfoL+uScG3pA2hNgn+HN8rP5pDpKUe5ottP59a5Q+OEQM",
+          "size": 1921
+        },
+        "nativeBackfill": true
       }
     }
   },

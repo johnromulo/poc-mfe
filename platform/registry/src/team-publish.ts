@@ -19,6 +19,7 @@ import { execFileSync } from "node:child_process";
 import { fingerprint, diffOf } from "./rules.js";
 import { restoreTeamSeed, STORAGE_DIR } from "./seed.js";
 import { detectRemoteUses } from "./remote-uses.js";
+import { bundleNative as buildNative } from "./native-build.js";
 import { createRequire } from "node:module";
 import { createElement, type ComponentType } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -52,6 +53,8 @@ const norm = (p: string) => (process.platform === "win32" ? path.normalize(p).to
 // --team <time> publica só aquele time (como faria o CI do repositório dele).
 const TEAMS_DIR = path.join(repo, "teams");
 const WATCH = process.argv.includes("--watch");
+// --resign: assina o manifesto do time de novo mesmo sem versão nova (ex.: depois do native:backfill)
+const RESIGN = process.argv.includes("--resign");
 
 // --all: um processo por time (cada um com o .env e a chave do seu time), em sequência
 if (process.argv.includes("--all")) {
@@ -175,57 +178,10 @@ module.exports = s[${JSON.stringify(a.path)}];`,
   },
 };
 
-// Shared scope do app MOBILE (Expo): o app fornece estes módulos (singleton) e o bundle nativo
-// não os carrega. O design system nativo (@poc/ui-native) e os tokens também são do app: um tema
-// só para todos os componentes, como o tokens.css na web.
-const NATIVE_SHARED = ["react", "react/jsx-runtime", "react-native", "@poc/ui-native", "@poc/tokens", "@poc/remote-api"];
-const NATIVE_SHARED_RE = new RegExp(`^(${NATIVE_SHARED.map((k) => k.replace(/[/-]/g, "\\$&")).join("|")})(/.*)?$`);
-// o que é só da web e não pode entrar no bundle nativo (DOM, shadcn, ícones svg do browser)
-const WEB_ONLY_RE = /node_modules[\\/](react-dom|lucide-react|@radix-ui|tailwind-merge|class-variance-authority)[\\/]|platform[\\/]ui[\\/]/;
-
-// Resolução por plataforma (como o Metro): `./x.js` vira `./x.native.js` quando o arquivo existe.
-// Vale para o componente e para as camadas de outros times que ele embute (ex.: o sdk do carrinho).
-const nativePlatformPlugin: esbuild.Plugin = {
-  name: "native-platform",
-  setup(b) {
-    b.onResolve({ filter: NATIVE_SHARED_RE }, (a) => ({ path: a.path, external: true }));
-    b.onResolve({ filter: /^\.\.?\// }, (a) => {
-      if (/\.native\.[jt]sx?$/.test(a.path)) return undefined;
-      const base = path.resolve(a.resolveDir, a.path).replace(/\.(m?js|jsx|tsx?)$/, "");
-      for (const ext of [".native.js", ".native.tsx", ".native.ts"]) {
-        if (existsSync(base + ext)) return { path: base + ext };
-      }
-      return undefined;
-    });
-  },
-};
-
-/** Bundle do app mobile: CommonJS que o motor nativo executa com o shared scope do app. */
-async function bundleNative(name: string, entry: string) {
-  const r = await esbuild.build({
-    entryPoints: [entry],
-    bundle: true,
-    write: false,
-    jsx: "automatic",
-    format: "cjs",
-    platform: "neutral",
-    mainFields: ["react-native", "module", "main"],
-    conditions: ["react-native"],
-    // Hermes (motor JS do React Native)
-    target: "es2019",
-    minify: true,
-    legalComments: "none",
-    define: DEFINE,
-    plugins: [nativePlatformPlugin],
-    metafile: true,
-    absWorkingDir: repo,
-  });
-  const webOnly = Object.keys(r.metafile.inputs).find((f) => WEB_ONLY_RE.test(f));
-  if (webOnly) {
-    throw new Error(`${name}: o bundle nativo puxou código só da web (${webOnly}). Crie a view .native.tsx com @poc/ui-native.`);
-  }
-  return { code: Buffer.from(r.outputFiles[0]!.contents), inputs: sourcesOf(r.metafile) };
-}
+/** Bundle do app mobile (ver native-build.ts). */
+// __MFE_VERSION__: a view nativa reproduz o layout que a mesma versão tem na web
+const bundleNative = (name: string, entry: string, version: string) =>
+  buildNative(name, entry, { define: { ...DEFINE, __MFE_VERSION__: JSON.stringify(version) }, absWorkingDir: repo, sourcesOf });
 
 // Build RSC: qualquer import de um arquivo "use client" vira uma referência de cliente
 // (registerClientReference). O id é o NOME do componente no manifesto — é assim que o
@@ -596,7 +552,7 @@ async function buildVersion(
   // contracts/core/sdk; a view vem do arquivo .native. Artefato imutável + SRI, como os da web.
   const nativeEntry = def.entry.replace(/\.js$/, ".native.js");
   if (existsSync(nativeEntry)) {
-    const { code, inputs } = await bundleNative(name, nativeEntry);
+    const { code, inputs } = await bundleNative(name, nativeEntry, def.version);
     inputs.forEach((f) => bundled.add(f));
     const embedded = inputs.find((f) => f !== nativeEntry && f !== def.entry && clientIdsByPath.has(f.replace(/\.native\.js$/, ".js")));
     if (embedded) throw new Error(`${name} (nativo) embute o componente ${clientIdsByPath.get(embedded.replace(/\.native\.js$/, ".js"))} inteiro. Use <Remote>.`);
@@ -697,7 +653,7 @@ async function publishAll() {
     ? (JSON.parse((JSON.parse(readFileSync(manifestFile, "utf8")) as SignedManifest).payload) as Manifest)
     : null;
   // versões restauradas do histórico também pedem manifesto novo (senão o hub não as veria)
-  if (previous && !published.length && !previewsChanged && !RESTORED) {
+  if (previous && !published.length && !previewsChanged && !RESTORED && !RESIGN) {
     console.log(`[${TEAM}] nada novo para publicar (manifesto de ${new Date(previous.issuedAt).toLocaleTimeString()} mantido)`);
     return;
   }
@@ -764,7 +720,7 @@ async function askHub(route: string, body: Record<string, unknown>, key: KeyObje
   const out = (await res.json().catch(() => ({}))) as { ok?: boolean; errors?: string[] };
   if (res.status === 404 && (out.errors ?? []).some((e) => e.includes("não está cadastrado"))) {
     // o time pode publicar no ambiente dele antes do cadastro; os apps só veem depois
-    console.warn(`[${TEAM}] time ainda NÃO cadastrado no hub: publicado no ambiente do time, mas os apps só veem depois de \`hub:register ${TEAM}\``);
+    console.warn(`[${TEAM}] time ainda NÃO cadastrado no hub: publicado no ambiente do time, mas os apps só veem depois de \`pnpm hub:add ${TEAM}\``);
     return;
   }
   if (!res.ok || out.ok === false) {

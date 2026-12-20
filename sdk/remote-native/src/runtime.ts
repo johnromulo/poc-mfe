@@ -60,7 +60,6 @@ export type RuntimeEvent =
   | { type: "xray"; on: boolean }
   | { type: "usage"; name: string; where: string };
 
-const KEY_MANIFEST = "manifest.json";
 const KEY_PINS = "pins.json";
 
 export class NativeRemoteRuntime {
@@ -74,6 +73,12 @@ export class NativeRemoteRuntime {
   readonly arrivedAt = new Map<string, number>();
 
   private readonly key: Uint8Array;
+  /**
+   * Manifesto guardado POR HUB: trocar o hub do app (outro ambiente, outro IP) não reaproveita o
+   * manifesto do anterior — as URLs dele apontariam para o hub antigo e a proteção contra rollback
+   * ignoraria o hub novo.
+   */
+  private readonly manifestKey: string;
   private readonly fetchImpl: typeof fetch;
   private readonly modules = new Map<string, Promise<LoadedRemote>>();
   private readonly listeners = new Set<(e: RuntimeEvent) => void>();
@@ -85,13 +90,14 @@ export class NativeRemoteRuntime {
 
   constructor(private readonly opts: NativeRuntimeOptions) {
     this.key = ed25519KeyFromSpki(opts.hubPublicKey);
+    this.manifestKey = `manifest-${opts.hubUrl.replace(/^https?:\/\//, "").replace(/[^A-Za-z0-9]+/g, "_")}.json`;
     this.fetchImpl = opts.fetchImpl ?? ((...a: Parameters<typeof fetch>) => fetch(...a));
   }
 
   // ------------------------------------------------------------ ciclo de vida
 
   async start(): Promise<void> {
-    const [stored, pins] = await Promise.all([this.opts.storage.read(KEY_MANIFEST), this.opts.storage.read(KEY_PINS)]);
+    const [stored, pins] = await Promise.all([this.opts.storage.read(this.manifestKey), this.opts.storage.read(KEY_PINS)]);
     if (pins) this.pins = JSON.parse(pins) as Record<string, string>;
     if (stored) {
       try {
@@ -107,6 +113,16 @@ export class NativeRemoteRuntime {
   stop(): void {
     if (this.timer) clearInterval(this.timer);
     this.timer = null;
+  }
+
+  /** Esquece o que está em memória (depois de apagar o cache local) e busca tudo do hub de novo. */
+  async reset(): Promise<void> {
+    this.manifest = null;
+    this.etag = null;
+    this.modules.clear();
+    this.arrivedAt.clear();
+    this.emit({ type: "manifest", source: "cache", updates: [] });
+    await this.refresh();
   }
 
   subscribe = (listener: (e: RuntimeEvent) => void): (() => void) => {
@@ -136,7 +152,7 @@ export class NativeRemoteRuntime {
       const manifest = this.parseSigned(text);
       this.etag = res.headers.get("etag");
       if (this.manifest && manifest.issuedAt <= this.manifest.issuedAt) return [];
-      await this.opts.storage.write(KEY_MANIFEST, text);
+      await this.opts.storage.write(this.manifestKey, text);
       this.lastError = null;
       return this.accept(manifest, "hub");
     } catch (e) {
@@ -186,6 +202,14 @@ export class NativeRemoteRuntime {
       .filter((e) => e.native)
       .map((e) => e.version)
       .sort((a, b) => compareVersions(b, a));
+  }
+
+  /** TODAS as versões publicadas (mais nova primeiro), marcando as que têm bundle nativo. */
+  allVersions(name: string): Array<{ version: string; native: boolean; backfill: boolean; publishedAt: number; size: number }> {
+    const versions = this.manifest?.components[name]?.versions ?? {};
+    return Object.values(versions)
+      .map((e) => ({ version: e.version, native: Boolean(e.native), backfill: Boolean(e.nativeBackfill), publishedAt: e.publishedAt, size: e.native?.size ?? 0 }))
+      .sort((a, b) => compareVersions(b.version, a.version));
   }
 
   /** Componentes do manifesto que têm versão para o app mobile. */

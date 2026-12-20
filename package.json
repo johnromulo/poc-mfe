@@ -22,7 +22,8 @@
     "dev:pedidos": "pnpm --filter shell-pedidos dev",
     "start:api": "turbo start --filter=mock-api",
     "dev:api": "pnpm --filter mock-api dev",
-    "versions:snapshot": "pnpm --filter component-registry --reporter=silent versions:snapshot"
+    "versions:snapshot": "pnpm --filter component-registry --reporter=silent versions:snapshot",
+    "native:backfill": "pnpm --filter component-registry --reporter=silent compile && node platform/registry/dist/native-backfill.js"
   },
   "engines": {
     "node": ">=24"

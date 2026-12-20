@@ -14,7 +14,11 @@ import {
   type TextStyle,
   type ViewStyle,
 } from "react-native";
+import Svg, { Circle, Path } from "react-native-svg";
 import { colors, radius, space, type ColorToken } from "@poc/tokens";
+
+// Desenho vetorial (traçados, ícones): os componentes usam daqui, o app entrega o react-native-svg
+export { default as Svg, Circle, G, Line, Path, Rect } from "react-native-svg";
 
 export { colors, radius, space, fontSize, tokens } from "@poc/tokens";
 export type { ColorToken } from "@poc/tokens";
@@ -108,12 +112,14 @@ export function Card({ children, tone = "card", style }: CardProps) {
   );
 }
 
-export type BadgeProps = { children?: ReactNode; tone?: "signal" | "neutral" | "inverse" | "warning" | "outline"; style?: StyleProp<ViewStyle> };
+export type BadgeProps = { children?: ReactNode; tone?: "signal" | "neutral" | "inverse" | "dark" | "warning" | "outline"; style?: StyleProp<ViewStyle> };
 
 const BADGE: Record<NonNullable<BadgeProps["tone"]>, { bg: string; fg: ColorToken; border?: string }> = {
   signal: { bg: colors.signal, fg: "signalInk" },
   neutral: { bg: colors.secondary, fg: "foreground" },
   inverse: { bg: colors.primary, fg: "primaryForeground" },
+  /** escuro sobre superfície clara (o selo do card claro na web: bg-primary-foreground text-primary) */
+  dark: { bg: colors.primaryForeground, fg: "primary" },
   warning: { bg: colors.warning, fg: "primaryForeground" },
   outline: { bg: "transparent", fg: "mutedForeground", border: colors.border },
 };
@@ -229,3 +235,49 @@ const styles = StyleSheet.create({
   buttonLg: { minHeight: 48, paddingHorizontal: space(5) },
   buttonIcon: { width: 48, height: 48, minHeight: 48, paddingHorizontal: 0 },
 });
+
+// ------------------------------------------------------------------ ícones
+
+/**
+ * Os mesmos ícones da web (lucide, licença ISC): traçados 24×24, linha 2, pontas arredondadas.
+ * Na web vêm do lucide-react; aqui, os mesmos desenhos em react-native-svg.
+ */
+const ICONS = {
+  bag: ["M16 10a4 4 0 0 1-8 0", "M3.103 6.034h17.794", "M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z"],
+  minus: ["M5 12h14"],
+  plus: ["M5 12h14", "M12 5v14"],
+  check: ["M20 6 9 17l-5-5"],
+  trash: ["M3 6h18", "M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6", "M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2", "M10 11v6", "M14 11v6"],
+  circleCheck: ["M9 12l2 2 4-4"],
+} as const;
+
+export type IconName = keyof typeof ICONS;
+
+export function Icon({ name, size = 16, color = "foreground", strokeWidth = 2 }: { name: IconName; size?: number; color?: ColorToken; strokeWidth?: number }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={colors[color]} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round">
+      {name === "circleCheck" ? <Circle cx={12} cy={12} r={10} /> : null}
+      {ICONS[name].map((d) => (
+        <Path key={d} d={d} />
+      ))}
+    </Svg>
+  );
+}
+
+// ------------------------------------------------------------------ versão do bundle
+
+/**
+ * A versão do componente em que ESTE bundle foi publicado (o registry injeta `__MFE_VERSION__` no
+ * build nativo). Serve para a view reproduzir o layout que a mesma versão tem na web.
+ */
+export function since(version: string | undefined, min: string): boolean {
+  if (!version) return true;
+  const a = version.split(/[.-]/).map(Number);
+  const b = min.split(".").map(Number);
+  for (let i = 0; i < 3; i++) {
+    const d = (a[i] ?? 0) - (b[i] ?? 0);
+    if (d) return d > 0;
+  }
+  return true;
+}
+

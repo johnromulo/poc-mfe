@@ -7,29 +7,46 @@ export type Catalog = Record<string, Record<string, VersionEntry>>;
 /** Identidade do conteúdo de uma versão (o publishedAt não conta). */
 export function fingerprint(e: VersionEntry | undefined): string {
   // campos opcionais entram só quando existem: versões antigas (sem eles) continuam com a mesma impressão
-  return JSON.stringify(
-    e && [
-      ...fingerprintParts(e),
-      ...(e.skeleton ? [["skeleton", e.skeleton.integrity]] : []),
-      ...(e.native ? [["native", e.native.integrity]] : []),
-      ...(e.screen ? [["screen", e.screen]] : []),
-    ],
-  );
+  return JSON.stringify(e && [...fingerprintParts(e), ...(e.skeleton ? [["skeleton", e.skeleton.integrity]] : []), ...laterParts(e)]);
+}
+
+/** Campos que vieram depois do esqueleto (app mobile): entram em todos os formatos de impressão. */
+function laterParts(e: VersionEntry): unknown[] {
+  return [...(e.native ? [["native", e.native.integrity]] : []), ...(e.screen ? [["screen", e.screen]] : [])];
 }
 
 /**
  * Mesma versão? Compara com a impressão guardada no índice do hub. Aceita também os formatos de
  * quando o esqueleto (mfe.skeleton) entrou: gravado por um hub que ainda não o conhecia, ou com ele
- * no meio da lista. Sem isso, versões já aceitas pareceriam alteradas.
+ * no meio da lista. Sem isso, versões já aceitas pareceriam alteradas. (Só o esqueleto é tolerado:
+ * qualquer outro campo novo numa versão aceita é mudança.)
  */
-export function fingerprintMatches(seen: string, e: VersionEntry): boolean {
+export function fingerprintMatches(seen: string, e: VersionEntry, wasBackfill = false): boolean {
   if (seen === fingerprint(e)) return true;
+  // backfill nativo: a versão aceita antes do app mobile só GANHOU o bundle nativo (o resto é igual)
+  if (e.nativeBackfill && e.native) {
+    const { native: _native, nativeBackfill: _flag, ...before } = e;
+    // ...ou o bundle retroativo foi regerado — só se a versão aceita antes JÁ era retroativa (o hub
+    // confere no manifesto que aceitou); o bundle nativo de uma versão que nasceu com ele não muda
+    return fingerprintMatches(seen, before) || (wasBackfill && fingerprintMatches(withoutNative(seen), before));
+  }
   const parts = fingerprintParts(e);
+  const later = laterParts(e);
   return (
     // aceita por um hub anterior ao esqueleto (ele não via o campo)
-    seen === JSON.stringify(parts) ||
-    seen === JSON.stringify([...parts.slice(0, 6), e.skeleton?.integrity ?? null, ...parts.slice(6)])
+    seen === JSON.stringify([...parts, ...later]) ||
+    seen === JSON.stringify([...parts.slice(0, 6), e.skeleton?.integrity ?? null, ...parts.slice(6), ...later])
   );
+}
+
+/** A impressão guardada sem a parte do bundle nativo (para comparar só o que a web recebe). */
+function withoutNative(seen: string): string {
+  try {
+    const parts = JSON.parse(seen) as unknown[];
+    return Array.isArray(parts) ? JSON.stringify(parts.filter((p) => !(Array.isArray(p) && p[0] === "native"))) : seen;
+  } catch {
+    return seen;
+  }
 }
 
 function fingerprintParts(e: VersionEntry): unknown[] {
@@ -93,10 +110,12 @@ export function validateCatalog(catalog: Catalog, isNew: (name: string, version:
           errors.push(`${name}@${e.version} usa ${child} ${range}, mas nenhuma versão publicada de ${child} atende`);
           continue;
         }
-        // só do app mobile (sem bundle web): os filhos precisam do bundle nativo
+        // só do app mobile (sem bundle web): basta UMA versão do filho na faixa ter bundle nativo — o app
+        // escolhe entre as que têm (versões antigas, só web, continuam no histórico sem atrapalhar)
         if (e.native && !e.server && !e.client && !e.rsc) {
-          const noNative = fit.find((c) => !c.native);
-          if (noNative) errors.push(`${name}@${e.version} (app mobile) usa ${child}@${noNative.version}, que não tem bundle nativo`);
+          if (!fit.some((c) => c.native)) {
+            errors.push(`${name}@${e.version} (app mobile) usa ${child} ${range}, mas nenhuma versão dele nessa faixa tem bundle nativo`);
+          }
           continue;
         }
         const needsClient = e.kind === "client" || Boolean(e.hydrate) || e.kind === "rsc";

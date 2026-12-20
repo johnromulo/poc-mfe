@@ -15,7 +15,13 @@
           "url": "http://localhost:4031/c/promo-banner/1.2.0-274c603cc695.server.cjs",
           "integrity": "sha384-xKnQf8sB8GTXKdgA51GLz88KU4ZXz53OnqgYXcvGY0h+PVsEm5Yu1tfrbuyRwsCE",
           "size": 6935
-        }
+        },
+        "native": {
+          "url": "http://localhost:4031/c/promo-banner/1.2.0-b3564e65db88.native.js",
+          "integrity": "sha384-1+TWaKh28Ik326YgBIBl0+iMpbMwJZxsFSfeWW8OeaObILefOxRfI6CP/gAhTXKA",
+          "size": 3668
+        },
+        "nativeBackfill": true
       },
       "1.3.0": {
         "version": "1.3.0",
@@ -31,7 +37,13 @@
           "url": "http://localhost:4031/c/promo-banner/1.3.0-fe1d90effc3c.server.cjs",
           "integrity": "sha384-93dQuvrzvFKm0/Ij6FbPxtmLlg8gdr9FqX7BWndIPv9gHaIgC4SmrGz4wv2xczIJ",
           "size": 7055
-        }
+        },
+        "native": {
+          "url": "http://localhost:4031/c/promo-banner/1.3.0-1a05790bf1ed.native.js",
+          "integrity": "sha384-8o8KCaRFWX2GUsPFZm6qaXgbLwqOs+vE970Q1fwJ8pgUSsonQOY31++TAJuL35on",
+          "size": 3668
+        },
+        "nativeBackfill": true
       },
       "2.0.0": {
         "version": "2.0.0",
@@ -47,7 +59,13 @@
           "url": "http://localhost:4031/c/promo-banner/2.0.0-cd57a3bc7346.server.cjs",
           "integrity": "sha384-kcdPSkqSebjE/88wrRST8dw0pGGKHBhHhnK1cLZnO3/sL+chDyvV4pCakkQxC9Bw",
           "size": 7060
-        }
+        },
+        "native": {
+          "url": "http://localhost:4031/c/promo-banner/2.0.0-1d7fb7beeee3.native.js",
+          "integrity": "sha384-c/bF46NO8gUbz+7oLxlZi4X8TINPMPG3mlg/PUozGevoY3AuWepzUsYVMe7wE1JR",
+          "size": 3668
+        },
+        "nativeBackfill": true
       },
       "2.1.0": {
         "version": "2.1.0",
@@ -63,6 +81,91 @@
           "url": "http://localhost:4031/c/promo-banner/2.1.0-0cb11b9405b0.server.cjs",
           "integrity": "sha384-igaMmoaqZWSXOwmWAOBGaV5aejqQMvD2JSXbAN+Ny2NcN7BvkQ4RMv8tVqBAhzjf",
           "size": 7139
+        },
+        "native": {
+          "url": "http://localhost:4031/c/promo-banner/2.1.0-3286df4ac2d9.native.js",
+          "integrity": "sha384-RrNIUJqKGdv2gaajvXIAAKps7rzvtlpLwvclVdqVRpGd0HhcWxizKyP9sncV0m8e",
+          "size": 3668
+        },
+        "nativeBackfill": true
+      },
+      "2.2.0": {
+        "version": "2.2.0",
+        "kind": "island",
+        "hydrate": false,
+        "publishedAt": 1797695415263,
+        "skeleton": {
+          "url": "http://localhost:4031/c/promo-banner/2.2.0-96b02c6b90c9.skeleton.json",
+          "integrity": "sha384-ZHg75yOv59PJHuBitiug5LnwK3QXImFNGC0QC+ZF41HQ4+BhnrKV+IdTTqWXxD0Y",
+          "size": 1198
+        },
+        "css": {
+          "url": "http://localhost:4031/c/promo-banner/2.2.0-a3aa839d167d.css",
+          "integrity": "sha384-SLwUCwA9FFwgmcyKA2vL3/39nUbMaNQ+Up/77Q0gKgRyEkhgwHY9Fg0ckFyf5DUf",
+          "size": 10186
+        },
+        "server": {
+          "url": "http://localhost:4031/c/promo-banner/2.2.0-0cb11b9405b0.server.cjs",
+          "integrity": "sha384-igaMmoaqZWSXOwmWAOBGaV5aejqQMvD2JSXbAN+Ny2NcN7BvkQ4RMv8tVqBAhzjf",
+          "size": 7139
+        },
+        "native": {
+          "url": "http://localhost:4031/c/promo-banner/2.2.0-ddf3b759adec.native.js",
+          "integrity": "sha384-6EwLUS5aDPqm6IBIdvIOl/lmVn4dDaPLmXcsj4YPYkFtPDKZXORD44nyK+yH3eN3",
+          "size": 3668
+        },
+        "nativeBackfill": true
+      },
+      "2.3.0": {
+        "version": "2.3.0",
+        "kind": "island",
+        "hydrate": false,
+        "publishedAt": 1797784276677,
+        "skeleton": {
+          "url": "http://localhost:4031/c/promo-banner/2.3.0-96b02c6b90c9.skeleton.json",
+          "integrity": "sha384-ZHg75yOv59PJHuBitiug5LnwK3QXImFNGC0QC+ZF41HQ4+BhnrKV+IdTTqWXxD0Y",
+          "size": 1198
+        },
+        "native": {
+          "url": "http://localhost:4031/c/promo-banner/2.3.0-76493f05fa03.native.js",
+          "integrity": "sha384-nTS6OeTLXnENXGDcqVOCZWKbVJ6iEWka6Eh608cuQVxScU82bZ0iSWOsyQu7t5a0",
+          "size": 2347
+        },
+        "css": {
+          "url": "http://localhost:4031/c/promo-banner/2.3.0-a3aa839d167d.css",
+          "integrity": "sha384-SLwUCwA9FFwgmcyKA2vL3/39nUbMaNQ+Up/77Q0gKgRyEkhgwHY9Fg0ckFyf5DUf",
+          "size": 10186
+        },
+        "server": {
+          "url": "http://localhost:4031/c/promo-banner/2.3.0-0cb11b9405b0.server.cjs",
+          "integrity": "sha384-igaMmoaqZWSXOwmWAOBGaV5aejqQMvD2JSXbAN+Ny2NcN7BvkQ4RMv8tVqBAhzjf",
+          "size": 7139
+        }
+      },
+      "2.4.0": {
+        "version": "2.4.0",
+        "kind": "island",
+        "hydrate": false,
+        "publishedAt": 1797785067396,
+        "skeleton": {
+          "url": "http://localhost:4031/c/promo-banner/2.4.0-28aaacfc7923.skeleton.json",
+          "integrity": "sha384-d64zGjD9Ca250+l1nIdrvMbS6ILg+MI/Ou0t3V5a7qm3NF25RtjzH3SlFiVd6oUJ",
+          "size": 1171
+        },
+        "native": {
+          "url": "http://localhost:4031/c/promo-banner/2.4.0-2baa0afe4ce8.native.js",
+          "integrity": "sha384-GhxUjvwW8ZbgjrITWJprUiGUQ8Yny7IWkcdqcRcTsrYotQHHeCacwPoD7Az1fuqG",
+          "size": 2364
+        },
+        "css": {
+          "url": "http://localhost:4031/c/promo-banner/2.4.0-131f04f12c79.css",
+          "integrity": "sha384-TO0ceIvfYgSdr/kUQuZUbuwVmJD2cj2VDXxKnE5+KPp/roOiVzx345Hslm+bsKeR",
+          "size": 10009
+        },
+        "server": {
+          "url": "http://localhost:4031/c/promo-banner/2.4.0-64376929d523.server.cjs",
+          "integrity": "sha384-8CRM8MyyWRnWneMAX/8gd9jCZshRlreb2U1AK1aUkuvuexFfb9bpJDPtjDwW3b7Q",
+          "size": 7123
         }
       }
     }

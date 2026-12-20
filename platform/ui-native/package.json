@@ -24,12 +24,14 @@
   },
   "peerDependencies": {
     "react": "^19",
-    "react-native": ">=0.80"
+    "react-native": ">=0.80",
+    "react-native-svg": ">=15"
   },
   "devDependencies": {
     "@types/react": "~19.3.0",
     "react": "19.3.0",
     "react-native": "0.88.2",
-    "typescript": "^5"
+    "typescript": "^5",
+    "react-native-svg": "15.16.0"
   }
 }

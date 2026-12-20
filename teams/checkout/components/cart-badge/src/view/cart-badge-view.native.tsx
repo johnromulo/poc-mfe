@@ -1,12 +1,18 @@
 // Visual do contador e do minicarrinho no app: botão no cabeçalho + folha que sobe de baixo
-// (o "flutuante" do celular). Mesmo texto (core/copy) e mesmo modelo de linhas da web.
+// (o "flutuante" do celular). Mesmo texto (core/copy) e mesmo modelo de linhas da web. Como a web na
+// largura de celular: ícone de sacola + número (o texto "Carrinho" fica só para leitor de tela).
+// Cada versão segue a MESMA versão da web (__MFE_VERSION__): o minicarrinho entrou na 1.8.0; antes,
+// tocar leva direto à tela do carrinho.
 import { useEffect, useRef, useState } from "react";
-import { Animated, Button, Divider, Image, Modal, Pressable, Txt, View, colors, radius, space } from "@poc/ui-native";
+import { Animated, Button, Divider, Icon, Image, Modal, Pressable, Txt, View, colors, radius, since, space } from "@poc/ui-native";
 import { brl } from "@poc/commerce";
 import { CART_BADGE_COPY as COPY } from "../core/copy.js";
 import type { CartBadgeViewProps, MiniCartViewModel } from "./cart-badge-view.js";
 
 export type { CartBadgeViewProps, MiniCartViewLine, MiniCartViewModel } from "./cart-badge-view.js";
+
+declare const __MFE_VERSION__: string | undefined;
+const MINI_CART = since(typeof __MFE_VERSION__ === "string" ? __MFE_VERSION__ : undefined, "1.8.0");
 
 export function CartBadgeView({ count, href, miniCart, onOpen, onNavigate }: CartBadgeViewProps & { onNavigate?: (href: string) => void }) {
   const [open, setOpen] = useState(false);
@@ -30,6 +36,7 @@ export function CartBadgeView({ count, href, miniCart, onOpen, onNavigate }: Car
         accessibilityLabel={COPY.aria(count)}
         testID="cart-badge"
         onPress={() => {
+          if (!MINI_CART) return onNavigate?.(href);
           setOpen(true);
           onOpen?.();
         }}
@@ -44,7 +51,7 @@ export function CartBadgeView({ count, href, miniCart, onOpen, onNavigate }: Car
           backgroundColor: pressed ? colors.secondary : "transparent",
         })}
       >
-        <Txt weight={500}>{COPY.label}</Txt>
+        <Icon name="bag" size={22} />
         <Animated.View
           style={{
             minWidth: 28,

@@ -56,7 +56,9 @@ export function VersionPreview({ name, current, latest, width, children }: Props
         } catch {
           if (id !== lastRequest.current) return;
           shownRef.current = ""; // permite tentar de novo a mesma versão
-          startTransition(() => setError(`Não foi possível carregar a prévia da ${version}.`));
+          // causas comuns: o app foi recompilado depois que esta página abriu (as ações do servidor mudam
+          // de id) ou a sessão de administração expirou
+          startTransition(() => setError(`Não foi possível carregar a prévia da ${version}. Recarregue a página (o app pode ter sido atualizado ou a sessão expirou).`));
         }
       });
     };
