@@ -231,6 +231,9 @@ importers:
       '@pedidos/order-tracker':
         specifier: workspace:*
         version: link:../../teams/pedidos/components/order-tracker
+      '@pedidos/orders-screen':
+        specifier: workspace:*
+        version: link:../../teams/pedidos/components/orders-screen
       '@poc/commerce':
         specifier: workspace:*
         version: link:../commerce
@@ -669,6 +672,9 @@ importers:
       '@poc/remote-api':
         specifier: workspace:*
         version: link:../../../../sdk/remote-api
+      '@poc/ui-native':
+        specifier: workspace:*
+        version: link:../../../../platform/ui-native
     devDependencies:
       '@pedidos/order-tracker':
         specifier: workspace:*
@@ -697,9 +703,34 @@ importers:
       '@poc/ui':
         specifier: workspace:*
         version: link:../../../../platform/ui
+      '@poc/ui-native':
+        specifier: workspace:*
+        version: link:../../../../platform/ui-native
       lucide-react:
         specifier: ^1.94.0
         version: 1.94.0(@types/react@19.3.4)(react@19.3.1)
+    devDependencies:
+      '@types/node':
+        specifier: ^24
+        version: 24.19.5
+      '@types/react':
+        specifier: ^19
+        version: 19.3.4
+      react:
+        specifier: 19.3.1
+        version: 19.3.1
+      typescript:
+        specifier: ^5
+        version: 5.9.3
+
+  teams/pedidos/components/orders-screen:
+    dependencies:
+      '@poc/remote-api':
+        specifier: workspace:*
+        version: link:../../../../sdk/remote-api
+      '@poc/ui-native':
+        specifier: workspace:*
+        version: link:../../../../platform/ui-native
     devDependencies:
       '@types/node':
         specifier: ^24

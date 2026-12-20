@@ -30,6 +30,7 @@
     "@marketing/promo-banner": "workspace:*",
     "@pedidos/buy-again": "workspace:*",
     "@pedidos/order-tracker": "workspace:*",
+    "@pedidos/orders-screen": "workspace:*",
     "@poc/commerce": "workspace:*",
     "@poc/remote-runtime": "workspace:*",
     "@poc/ui": "workspace:*",

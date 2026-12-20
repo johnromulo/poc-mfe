@@ -1,6 +1,6 @@
 {
   "name": "@pedidos/buy-again",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Compre de novo (time pedidos): histórico de compras + product-card do time de produto por <Remote>",
   "private": true,
   "type": "module",
@@ -55,7 +55,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@poc/remote-api": "workspace:*"
+    "@poc/remote-api": "workspace:*",
+    "@poc/ui-native": "workspace:*"
   },
   "peerDependencies": {
     "react": "^19.0.0"

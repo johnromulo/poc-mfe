@@ -1,6 +1,6 @@
 {
   "name": "@pedidos/order-tracker",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Rastreio do pedido (time pedidos). Dono do domínio pedidos: oferece orders.tracking@1 e orders.history@1",
   "private": true,
   "type": "module",
@@ -73,6 +73,7 @@
     "@poc/commerce": "workspace:*",
     "@poc/remote-api": "workspace:*",
     "@poc/ui": "workspace:*",
+    "@poc/ui-native": "workspace:*",
     "lucide-react": "^1.94.0"
   },
   "peerDependencies": {

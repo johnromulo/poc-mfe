@@ -8,7 +8,7 @@ A loja de demonstração é a **Vitrine Viva**, com design feito pelo método
 [Huashu Design](https://github.com/alchaincyf/huashu-design) e implementado com **shadcn/ui**
 (Tailwind v4), tanto no host quanto nos microcomponentes remotos (ver [Design](#design)).
 
-> **Arquitetura**: diagrama em [`docs/arquitetura.drawio`](docs/arquitetura.drawio) (9 páginas, do macro ao micro) e
+> **Arquitetura**: diagrama em [`docs/arquitetura.drawio`](docs/arquitetura.drawio) (15 páginas, do macro ao micro) e
 > explicação em [`docs/arquitetura.md`](docs/arquitetura.md).
 
 ## Estrutura: times, plataforma e SDK
@@ -261,6 +261,10 @@ time marketing ─┘                                              └─ abas =
   tela do app (`@produto/home-screen` → "Início", `@checkout/cart-screen` → "Carrinho"). O app monta as abas
   com as telas do manifesto. Um time publica uma tela nova e ela aparece sem passar pela loja. A web não vê esses
   pacotes (o motor web ignora o que não tem bundle web).
+- **Time novo entra sem loja.** O time pedidos já tem a versão nativa (`order-tracker`, `buy-again` e a tela
+  `orders-screen` → "Pedidos"), mas não está cadastrado no hub. Com o app aberto, `pnpm hub:add pedidos` faz a aba
+  "Pedidos" aparecer sozinha (rastreio + compre de novo, com o product-card do time produto dentro).
+  `pnpm hub:remove pedidos` a tira.
 - **Motor nativo** (`sdk/remote-native`). Ele abre com o último manifesto verificado do disco (funciona offline)
   e pergunta ao hub a cada 5 s (ETag). Confere a assinatura Ed25519 e o SRI (sha384) em JS puro, guarda os bundles
   em `Documentos/mfe` e executa com o shared scope do app (`react`, `react-native`, `@poc/ui-native`, `@poc/tokens`,
