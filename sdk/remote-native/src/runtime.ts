@@ -6,7 +6,7 @@
 //   4. baixa o bundle (ou usa o do cache), confere o SRI e executa com o shared scope do app
 //   5. a cada verificação, se um componente em uso mudou de versão, avisa a tela (OTA ao vivo)
 import type { ComponentType } from "react";
-import { compareVersions, type Manifest, type ScreenInfo, type SignedManifest, type VersionEntry } from "@poc/remote-runtime/manifest";
+import { compareVersions, type ComponentPreview, type Manifest, type ScreenInfo, type SignedManifest, type VersionEntry } from "@poc/remote-runtime/manifest";
 import { ed25519KeyFromSpki, matchesIntegrity, verifySignature } from "./crypto.js";
 
 /** Onde o motor guarda manifesto, versões fixadas e bundles (o app fornece: expo-file-system). */
@@ -210,6 +210,19 @@ export class NativeRemoteRuntime {
     return { name, version, entry: record.versions[version]!, owner: record.owner, pinned: pinned && available.includes(pinned) ? pinned : null };
   }
 
+  /** Uma versão exata (prévia na tela de versões): não muda o que o app usa. */
+  resolveAt(name: string, version: string): ResolvedRemote | null {
+    const record = this.manifest?.components[name];
+    const entry = record?.versions[version];
+    if (!record || !entry?.native) return null;
+    return { name, version, entry, owner: record.owner, pinned: this.pins[name] ?? null };
+  }
+
+  /** Props de exemplo que o time declarou para a prévia (mfe.preview) e a largura da moldura. */
+  previewOf(name: string): ComponentPreview | undefined {
+    return this.manifest?.components[name]?.preview;
+  }
+
   /** Fixa a versão de um componente neste app (null = volta a seguir a mais nova). */
   async setPin(name: string, version: string | null): Promise<void> {
     const before = this.resolve(name)?.version ?? null;
@@ -223,8 +236,9 @@ export class NativeRemoteRuntime {
 
   // ------------------------------------------------------------ código
 
-  load(name: string): Promise<LoadedRemote> {
-    const r = this.resolve(name);
+  /** Carrega a versão em uso (ou `version`, para a prévia). Cada versão é baixada uma vez. */
+  load(name: string, version?: string): Promise<LoadedRemote> {
+    const r = version ? this.resolveAt(name, version) : this.resolve(name);
     if (!r) return Promise.reject(new Error(`${name} não tem versão para o app mobile no hub`));
     const id = `${name}@${r.version}`;
     let p = this.modules.get(id);
@@ -276,8 +290,8 @@ export class NativeRemoteRuntime {
   // ------------------------------------------------------------ dados (contratos entre times)
 
   /** Dados que a versão do componente declarou em `requires`, buscados no loader do time dono (via hub). */
-  async dataFor(name: string, props: Record<string, unknown>): Promise<Record<string, unknown> | undefined> {
-    const r = this.resolve(name);
+  async dataFor(name: string, props: Record<string, unknown>, version?: string): Promise<Record<string, unknown> | undefined> {
+    const r = version ? this.resolveAt(name, version) : this.resolve(name);
     const requires = Object.entries(r?.entry.requires ?? {});
     if (!requires.length || !this.manifest) return undefined;
     const out: Record<string, unknown> = {};

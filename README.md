@@ -274,8 +274,10 @@ time marketing ─┘                                              └─ abas =
 - **Design system único** (`platform/tokens`). Os tokens (cores, raio, fontes) estão em TypeScript. Na web, o build
   gera o `tokens.css` que o tema shadcn lê; no app, `@poc/ui-native` (`Card`, `Button`, `Badge`, `Txt`,
   `Skeleton`) lê o mesmo objeto. As fontes são as mesmas faces (`next/font` na web, `@expo-google-fonts` no app).
-- **Aba Versões** (do próprio app): versão de cada componente/tela, fixar ou voltar para a mais nova (atualiza a
-  tela na hora), Raio-X com `nome@versão` e origem (cache local × baixado do hub × chegou agora).
+- **Aba Versões** (do próprio app, última aba): versão de cada componente/tela e o time dono. Tocar numa versão
+  abre a **prévia** dela, renderizada com os props de exemplo do time (`mfe.preview`), sem mudar o que o app usa.
+  "Usar esta versão" fixa a versão neste aparelho (ou volta a seguir a mais nova) e a tela troca na hora. Tem também
+  o Raio-X com `nome@versão` e origem (cache local × baixado do hub × chegou agora).
 
 Rodar (com o `pnpm start:all` no ar, em outro terminal):
 

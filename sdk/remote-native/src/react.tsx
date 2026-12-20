@@ -29,6 +29,11 @@ export type NativeRemoteProps = {
   fallback?: ReactNode;
   /** altura reservada enquanto o componente chega (sem pulo de layout) */
   placeholderHeight?: number;
+  /**
+   * Versão exata (prévia na tela de versões). Sem ela, a versão em uso no app. Os filhos por
+   * <Remote> seguem nas versões do app, como na prévia da web.
+   */
+  version?: string;
 };
 
 type State = { loaded: LoadedRemote; data: Record<string, unknown> | undefined } | null;
@@ -37,10 +42,10 @@ type State = { loaded: LoadedRemote; data: Record<string, unknown> | undefined }
  * Componente remoto no app. Versão = a fixada no app ou a mais nova com bundle nativo. Quando o
  * hub publica uma versão nova, a tela troca sozinha (a anterior fica até a nova estar pronta).
  */
-export function Remote({ name, props = {}, fallback, placeholderHeight = 120 }: NativeRemoteProps) {
+export function Remote({ name, props = {}, fallback, placeholderHeight = 120, version }: NativeRemoteProps) {
   const rt = useRuntime();
   useRuntimeRevision();
-  const resolved = rt.resolve(name);
+  const resolved = version ? rt.resolveAt(name, version) : rt.resolve(name);
   const [state, setState] = useState<State>(null);
   const [error, setError] = useState<string | null>(null);
   const propsKey = JSON.stringify(props);
@@ -48,7 +53,8 @@ export function Remote({ name, props = {}, fallback, placeholderHeight = 120 }: 
   useEffect(() => {
     if (!resolved) return;
     let alive = true;
-    Promise.all([rt.load(name), rt.dataFor(name, props)]).then(
+    setError(null);
+    Promise.all([rt.load(name, version), rt.dataFor(name, props, version)]).then(
       ([loaded, data]) => {
         if (!alive) return;
         setError(null);
@@ -60,7 +66,7 @@ export function Remote({ name, props = {}, fallback, placeholderHeight = 120 }: 
       alive = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rt, name, resolved?.version, propsKey]);
+  }, [rt, name, resolved?.version, propsKey, version]);
 
   if (!resolved && rt.manifest) return <>{fallback ?? <Missing name={name} reason="sem versão para o app mobile no hub" />}</>;
   if (error && !state) return <>{fallback ?? <Missing name={name} reason={error} />}</>;
@@ -72,7 +78,7 @@ export function Remote({ name, props = {}, fallback, placeholderHeight = 120 }: 
       <Comp {...props} data={state.data} />
     </Boundary>
   );
-  return rt.xray ? <XRay rt={rt} name={name} version={state.loaded.version} fromCache={state.loaded.fromCache}>{body}</XRay> : body;
+  return rt.xray && !version ? <XRay rt={rt} name={name} version={state.loaded.version} fromCache={state.loaded.fromCache}>{body}</XRay> : body;
 }
 
 /** Raio-X: moldura com nome@versão e o sinal verde quando a versão acabou de chegar (OTA). */
