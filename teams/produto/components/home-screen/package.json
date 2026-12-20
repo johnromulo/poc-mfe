@@ -1,0 +1,52 @@
+{
+  "name": "@produto/home-screen",
+  "version": "1.0.0",
+  "description": "Tela Início do app mobile (time produto): banner do marketing + recomendações, por <Remote>",
+  "private": true,
+  "type": "module",
+  "main": "dist/index.js",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "!dist/**/*.unit.test.*"
+  ],
+  "sideEffects": false,
+  "mfe": {
+    "kind": "island",
+    "hydrate": false,
+    "platforms": [
+      "native"
+    ],
+    "screen": {
+      "path": "/",
+      "title": "Início",
+      "order": 1
+    },
+    "uses": {
+      "promo-banner": "^2",
+      "recommendations": "^1"
+    }
+  },
+  "scripts": {
+    "build": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@poc/remote-api": "workspace:*",
+    "@poc/ui-native": "workspace:*"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24",
+    "@types/react": "^19",
+    "react": "19.3.1",
+    "typescript": "^5"
+  }
+}

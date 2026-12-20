@@ -238,6 +238,56 @@ Os componentes são os oficiais do shadcn; as personalizações da direção (bo
   com uma linha de sinal ligando cada componente ao servidor de onde veio.
 - Fotos: Wikimedia Commons, autores e licenças em `design/assets/CREDITS.md`.
 
+## App mobile (Expo / React Native)
+
+**Um app na loja, e cada time entrega as telas e os componentes dele em runtime (OTA), pelo mesmo hub.**
+O app (`teams/produto/apps/shell-mobile`) é só o host: cabeçalho, abas, o motor nativo e o design system.
+O resto chega do hub, assinado, como na web.
+
+```
+time produto   ─┐  (ambiente do time: *.native.js com hash no nome)
+time checkout  ─┼─► hub (valida, assina o manifesto global) ─► app (confere Ed25519 + SRI, cache local, executa)
+time marketing ─┘                                              └─ abas = telas publicadas (mfe.screen)
+```
+
+- **Mesmas camadas, outra view.** `contracts`, `core` e `sdk` são os mesmos da web. Cada componente ganha só
+  `index.native.tsx` (composição) e `view/*.native.tsx`. O build nativo resolve `./x.js` → `./x.native.js` quando
+  o arquivo existe, como o Metro. Por isso o carrinho usa `sdk/cart-store.native.ts` (cookie de sessão do fetch
+  nativo + canal em `globalThis` no lugar de `document.cookie`/`window` events) sem mudar quem o importa.
+- **Publicação.** O `team-publish` gera também `<versão>-<hash>.native.js` (CommonJS, alvo Hermes) com SRI no
+  manifesto (`native`). Ele recusa o bundle se puxar código só da web (DOM, shadcn, lucide). Versão imutável
+  como as outras: o hub serve o arquivo pelo `/t/<time>/...`.
+- **Telas por time.** Um pacote com `mfe.screen: { path, title, order }` e `mfe.platforms: ["native"]` é uma
+  tela do app (`@produto/home-screen` → "Início", `@checkout/cart-screen` → "Carrinho"). O app monta as abas
+  com as telas do manifesto. Um time publica uma tela nova e ela aparece sem passar pela loja. A web não vê esses
+  pacotes (o motor web ignora o que não tem bundle web).
+- **Motor nativo** (`sdk/remote-native`). Ele abre com o último manifesto verificado do disco (funciona offline)
+  e pergunta ao hub a cada 5 s (ETag). Confere a assinatura Ed25519 e o SRI (sha384) em JS puro, guarda os bundles
+  em `Documentos/mfe` e executa com o shared scope do app (`react`, `react-native`, `@poc/ui-native`, `@poc/tokens`,
+  `@poc/remote-api`). Quando o hub publica uma versão nova de algo em uso, a tela troca sozinha e aparece o aviso
+  "Atualização OTA aplicada". `<Remote>` dentro de um componente funciona como na web. Os dados de outros times
+  (`requires`) vêm do loader do dono, via hub.
+- **Design system único** (`platform/tokens`). Os tokens (cores, raio, fontes) estão em TypeScript. Na web, o build
+  gera o `tokens.css` que o tema shadcn lê; no app, `@poc/ui-native` (`Card`, `Button`, `Badge`, `Txt`,
+  `Skeleton`) lê o mesmo objeto. As fontes são as mesmas faces (`next/font` na web, `@expo-google-fonts` no app).
+- **Aba Versões** (do próprio app): versão de cada componente/tela, fixar ou voltar para a mais nova (atualiza a
+  tela na hora), Raio-X com `nome@versão` e origem (cache local × baixado do hub × chegou agora).
+
+Rodar (com o `pnpm start:all` no ar, em outro terminal):
+
+```bash
+pnpm mobile        # Metro do Expo: i = simulador iOS, a = emulador Android, QR = Expo Go no celular
+```
+
+O `.env` do app (criado pelo bootstrap) aponta para o hub em `localhost:4001`. Para o emulador Android, use
+`http://10.0.2.2:4001`. Num celular de verdade, use o IP do computador e publique os times com `HUB_URL` e
+`MOCK_API_URL` nesse IP, porque fotos e API vão nos bundles.
+
+Limites desta POC: só JavaScript vem por OTA. Um componente que precise de módulo nativo novo (câmera,
+pagamento) exige um app novo na loja. Em produção, o manifesto teria a versão do runtime nativo e o hub
+recusaria bundles incompatíveis. Os bundles rodam por `new Function` no Hermes. Para produção, o caminho é
+pré-compilar em bytecode Hermes por plataforma (como faz o Re.Pack).
+
 ## Versões dos componentes
 
 Cada componente publicado guarda **todas** as versões. Uma versão publicada é imutável: os arquivos
@@ -338,6 +388,7 @@ Em outro terminal:
 pnpm hub:add pedidos       # cadastra o time no hub (os componentes dele aparecem nos apps)
 pnpm hub:remove pedidos    # tira do cadastro (volta ao estado inicial)
 pnpm hub:list              # quem está cadastrado e os componentes aceitos de cada time
+pnpm mobile                # app mobile (Expo), ver "App mobile"
 ```
 
 ### Passo a passo (cada parte num terminal)

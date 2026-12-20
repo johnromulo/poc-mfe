@@ -9,6 +9,7 @@
 //   *.client.mjs -> carregado no browser, verificado por SRI e hidratado
 //   *.css        -> utilitários Tailwind só das classes que o componente usa
 //   rsc/*.mjs    -> executado pelo servidor do time (RSC e loaders de dados)
+//   *.native.js  -> app mobile (Expo/React Native): view `.native` + as mesmas camadas da web, OTA
 // Versões: o índice do time guarda TODAS as versões já publicadas; publicar de novo a mesma
 // versão com outro conteúdo é recusado (suba a versão no package.json).
 import * as esbuild from "esbuild";
@@ -16,7 +17,7 @@ import { createHash, createPrivateKey, sign, type KeyObject } from "node:crypto"
 import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { fingerprint, diffOf } from "./rules.js";
-import { restoreTeamSeed } from "./seed.js";
+import { restoreTeamSeed, STORAGE_DIR } from "./seed.js";
 import { createRequire } from "node:module";
 import { createElement, type ComponentType } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -32,6 +33,7 @@ import {
   type HydrateMode,
   type Manifest,
   type RemoteKind,
+  type ScreenInfo,
   type SignedManifest,
   type TeamInfo,
   type VersionEntry,
@@ -72,7 +74,7 @@ const TEAM = (() => {
 // o ambiente do time: chave privada dele, a URL do registry dele e o hub
 const TEAM_ENV = path.join(TEAMS_DIR, TEAM, ".env");
 if (existsSync(TEAM_ENV)) process.loadEnvFile(TEAM_ENV);
-const STORAGE = path.join(root, "storage", "teams", TEAM); // simula o armazenamento/CDN do time
+const STORAGE = path.join(STORAGE_DIR, "teams", TEAM); // simula o armazenamento/CDN do time
 const PUBLIC_DIR = path.join(STORAGE, "public"); // servido pelo servidor do time
 const RSC_DIR = path.join(STORAGE, "rsc"); // código que só o servidor do time executa
 const INDEX_FILE = path.join(STORAGE, "index.json");
@@ -129,6 +131,10 @@ type RemoteDef = {
   style: string | null;
   /** esqueleto de carregamento (mfe.skeleton: JS compilado de um componente só visual) */
   skeleton: string | null;
+  /** tela do app mobile (mfe.screen) */
+  screen: ScreenInfo | null;
+  /** mfe.platforms: ["native"] — só o app mobile (sem bundles web) */
+  nativeOnly: boolean;
   preview: ComponentPreview | null;
   /** outros componentes de que este depende como pacote (regra embutida no bundle) */
   deps: string[];
@@ -167,6 +173,58 @@ module.exports = s[${JSON.stringify(a.path)}];`,
     }));
   },
 };
+
+// Shared scope do app MOBILE (Expo): o app fornece estes módulos (singleton) e o bundle nativo
+// não os carrega. O design system nativo (@poc/ui-native) e os tokens também são do app: um tema
+// só para todos os componentes, como o tokens.css na web.
+const NATIVE_SHARED = ["react", "react/jsx-runtime", "react-native", "@poc/ui-native", "@poc/tokens", "@poc/remote-api"];
+const NATIVE_SHARED_RE = new RegExp(`^(${NATIVE_SHARED.map((k) => k.replace(/[/-]/g, "\\$&")).join("|")})(/.*)?$`);
+// o que é só da web e não pode entrar no bundle nativo (DOM, shadcn, ícones svg do browser)
+const WEB_ONLY_RE = /node_modules[\\/](react-dom|lucide-react|@radix-ui|tailwind-merge|class-variance-authority)[\\/]|platform[\\/]ui[\\/]/;
+
+// Resolução por plataforma (como o Metro): `./x.js` vira `./x.native.js` quando o arquivo existe.
+// Vale para o componente e para as camadas de outros times que ele embute (ex.: o sdk do carrinho).
+const nativePlatformPlugin: esbuild.Plugin = {
+  name: "native-platform",
+  setup(b) {
+    b.onResolve({ filter: NATIVE_SHARED_RE }, (a) => ({ path: a.path, external: true }));
+    b.onResolve({ filter: /^\.\.?\// }, (a) => {
+      if (/\.native\.[jt]sx?$/.test(a.path)) return undefined;
+      const base = path.resolve(a.resolveDir, a.path).replace(/\.(m?js|jsx|tsx?)$/, "");
+      for (const ext of [".native.js", ".native.tsx", ".native.ts"]) {
+        if (existsSync(base + ext)) return { path: base + ext };
+      }
+      return undefined;
+    });
+  },
+};
+
+/** Bundle do app mobile: CommonJS que o motor nativo executa com o shared scope do app. */
+async function bundleNative(name: string, entry: string) {
+  const r = await esbuild.build({
+    entryPoints: [entry],
+    bundle: true,
+    write: false,
+    jsx: "automatic",
+    format: "cjs",
+    platform: "neutral",
+    mainFields: ["react-native", "module", "main"],
+    conditions: ["react-native"],
+    // Hermes (motor JS do React Native)
+    target: "es2019",
+    minify: true,
+    legalComments: "none",
+    define: DEFINE,
+    plugins: [nativePlatformPlugin],
+    metafile: true,
+    absWorkingDir: repo,
+  });
+  const webOnly = Object.keys(r.metafile.inputs).find((f) => WEB_ONLY_RE.test(f));
+  if (webOnly) {
+    throw new Error(`${name}: o bundle nativo puxou código só da web (${webOnly}). Crie a view .native.tsx com @poc/ui-native.`);
+  }
+  return { code: Buffer.from(r.outputFiles[0]!.contents), inputs: sourcesOf(r.metafile) };
+}
 
 // Build RSC: qualquer import de um arquivo "use client" vira uma referência de cliente
 // (registerClientReference). O id é o NOME do componente no manifesto — é assim que o
@@ -368,6 +426,8 @@ function discoverRemotes(teams: Record<string, TeamInfo>): Record<string, Remote
           hydrate?: HydrateMode;
           preview?: ComponentPreview;
           skeleton?: string;
+          screen?: ScreenInfo;
+          platforms?: Array<"web" | "native">;
           uses?: Record<string, string>;
           requires?: Record<string, DataRequirement>;
           provides?: Record<string, { version: number; loader: string }>;
@@ -390,6 +450,8 @@ function discoverRemotes(teams: Record<string, TeamInfo>): Record<string, Remote
         entry: norm(realpathSync(path.join(pkgDir, pkg.main ?? "dist/index.js"))),
         style: pkg.style ? realpathSync(path.join(pkgDir, pkg.style)) : null,
         skeleton: pkg.mfe.skeleton ? realpathSync(path.join(pkgDir, pkg.mfe.skeleton)) : null,
+        screen: parseScreen(pkg.name, pkg.mfe.screen),
+        nativeOnly: Boolean(pkg.mfe.platforms && !pkg.mfe.platforms.includes("web")),
         preview: parsePreview(pkg.name, pkg.mfe.preview),
         // dependências que são componentes de algum time (camadas embutidas no bundle)
         deps: Object.keys(pkg.dependencies ?? {}),
@@ -421,6 +483,14 @@ function discoverRemotes(teams: Record<string, TeamInfo>): Record<string, Remote
   const byPkg = new Map(Object.entries(config).map(([n, d]) => [`@${d.team}/${n}`, n]));
   for (const d of Object.values(config)) d.deps = d.deps.map((x) => byPkg.get(x)).filter((x): x is string => Boolean(x));
   return config;
+}
+
+function parseScreen(pkgName: string, raw: unknown): ScreenInfo | null {
+  if (raw == null) return null;
+  const sc = raw as Partial<ScreenInfo>;
+  if (typeof sc.path !== "string" || !/^\/[a-z0-9/-]*$/.test(sc.path)) throw new Error(`${pkgName}: mfe.screen.path inválido (ex.: "/checkout")`);
+  if (typeof sc.title !== "string" || !sc.title.trim()) throw new Error(`${pkgName}: mfe.screen.title é obrigatório`);
+  return { path: sc.path, title: sc.title, ...(Number.isFinite(sc.order) ? { order: sc.order } : {}) };
 }
 
 function parsePreview(pkgName: string, raw: unknown): ComponentPreview | null {
@@ -464,6 +534,7 @@ async function buildVersion(
     ...(Object.keys(def.uses).length ? { uses: def.uses } : {}),
     ...(Object.keys(def.requires).length ? { requires: def.requires } : {}),
     ...(def.events.emits?.length || def.events.listens?.length ? { events: def.events } : {}),
+    ...(def.screen ? { screen: def.screen } : {}),
   };
   // loaders de dados que este time oferece: rodam no servidor do registry (com os segredos dele)
   for (const [contract, p] of Object.entries(def.provides)) {
@@ -494,6 +565,23 @@ async function buildVersion(
     const file = `${def.version}-${shortHash(json)}.skeleton.json`;
     write(file, json);
     entry.skeleton = { url: `${PUBLIC_URL}/c/${name}/${file}`, integrity: sri(json), size: json.length };
+  }
+
+  // App mobile: só se o componente tem a composição nativa (dist/index.native.js). Mesmas camadas
+  // contracts/core/sdk; a view vem do arquivo .native. Artefato imutável + SRI, como os da web.
+  const nativeEntry = def.entry.replace(/\.js$/, ".native.js");
+  if (existsSync(nativeEntry)) {
+    const { code, inputs } = await bundleNative(name, nativeEntry);
+    const embedded = inputs.find((f) => f !== nativeEntry && f !== def.entry && clientIdsByPath.has(f.replace(/\.native\.js$/, ".js")));
+    if (embedded) throw new Error(`${name} (nativo) embute o componente ${clientIdsByPath.get(embedded.replace(/\.native\.js$/, ".js"))} inteiro. Use <Remote>.`);
+    const file = `${def.version}-${shortHash(code)}.native.js`;
+    write(file, code);
+    entry.native = { url: `${PUBLIC_URL}/c/${name}/${file}`, integrity: sri(code), size: code.length };
+  }
+  if (def.nativeOnly) {
+    // tela/componente só do app: nada de SSR, cliente ou CSS da web
+    if (!entry.native) throw new Error(`${name}: mfe.platforms é só "native", mas não há src/index.native.tsx`);
+    return withEmbeds(entry);
   }
 
   // Estilo também é runtime: CSS gerado na publicação, artefato imutável + SRI no manifesto.

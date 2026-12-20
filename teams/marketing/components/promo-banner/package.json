@@ -1,6 +1,6 @@
 {
   "name": "@marketing/promo-banner",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "description": "Banner promocional estático (island sem hidratação: zero JS no cliente)",
   "private": true,
   "type": "module",
@@ -46,7 +46,9 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@poc/ui": "workspace:*"
+    "@poc/remote-api": "workspace:*",
+    "@poc/ui": "workspace:*",
+    "@poc/ui-native": "workspace:*"
   },
   "peerDependencies": {
     "react": "^19.0.0"

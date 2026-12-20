@@ -1,0 +1,32 @@
+{
+  "name": "shell-mobile",
+  "version": "0.1.0",
+  "main": "index.ts",
+  "dependencies": {
+    "@expo-google-fonts/bricolage-grotesque": "^0.4.2",
+    "@expo-google-fonts/instrument-sans": "^0.4.2",
+    "@expo-google-fonts/jetbrains-mono": "^0.4.1",
+    "@poc/remote-native": "workspace:*",
+    "@poc/tokens": "workspace:*",
+    "@poc/ui-native": "workspace:*",
+    "expo": "~58.1.4",
+    "expo-file-system": "~58.0.18",
+    "expo-font": "~58.0.12",
+    "expo-status-bar": "~58.0.6",
+    "react": "19.3.0",
+    "react-native": "0.88.2",
+    "react-native-safe-area-context": "~5.11.1"
+  },
+  "devDependencies": {
+    "@types/react": "~19.3.0",
+    "typescript": "~6.0.3"
+  },
+  "scripts": {
+    "start": "expo start",
+    "ios": "expo start --ios",
+    "android": "expo start --android",
+    "typecheck": "tsc --noEmit"
+  },
+  "private": true,
+  "description": "App mobile (Expo/React Native) que consome os componentes remotos do hub: view .native, mesmas regras da web, OTA por componente"
+}

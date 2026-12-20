@@ -1,6 +1,6 @@
 {
   "name": "@checkout/cart-badge",
-  "version": "1.8.0",
+  "version": "1.9.0",
   "description": "Carrinho do cabeçalho: contador e minicarrinho flutuante (itens, subtotal, frete, Ver carrinho)",
   "private": true,
   "type": "module",
@@ -53,7 +53,9 @@
   "dependencies": {
     "@checkout/cart-summary": "workspace:*",
     "@poc/commerce": "workspace:*",
+    "@poc/remote-api": "workspace:*",
     "@poc/ui": "workspace:*",
+    "@poc/ui-native": "workspace:*",
     "lucide-react": "^1.94.0"
   },
   "peerDependencies": {

@@ -1,6 +1,6 @@
 {
   "name": "@produto/recommendations",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Recomendações da Home (time Vitrine): consome catalog.recommendations@1 do time de catálogo e renderiza o product-card publicado por <Remote>",
   "private": true,
   "type": "module",
@@ -62,7 +62,8 @@
   },
   "dependencies": {
     "@poc/remote-api": "workspace:*",
-    "@poc/ui": "workspace:*"
+    "@poc/ui": "workspace:*",
+    "@poc/ui-native": "workspace:*"
   },
   "peerDependencies": {
     "react": "^19.0.0"

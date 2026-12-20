@@ -6,7 +6,15 @@ export type Catalog = Record<string, Record<string, VersionEntry>>;
 
 /** Identidade do conteúdo de uma versão (o publishedAt não conta). */
 export function fingerprint(e: VersionEntry | undefined): string {
-  return JSON.stringify(e && [...fingerprintParts(e), ...(e.skeleton ? [["skeleton", e.skeleton.integrity]] : [])]);
+  // campos opcionais entram só quando existem: versões antigas (sem eles) continuam com a mesma impressão
+  return JSON.stringify(
+    e && [
+      ...fingerprintParts(e),
+      ...(e.skeleton ? [["skeleton", e.skeleton.integrity]] : []),
+      ...(e.native ? [["native", e.native.integrity]] : []),
+      ...(e.screen ? [["screen", e.screen]] : []),
+    ],
+  );
 }
 
 /**
@@ -50,6 +58,9 @@ export function diffOf(a: VersionEntry, b: VersionEntry): string {
     client: [a.client?.integrity, b.client?.integrity],
     rsc: [a.rsc?.url, b.rsc?.url],
     css: [a.css?.integrity, b.css?.integrity],
+    skeleton: [a.skeleton?.integrity, b.skeleton?.integrity],
+    native: [a.native?.integrity, b.native?.integrity],
+    screen: [JSON.stringify(a.screen), JSON.stringify(b.screen)],
     clientRefs: [String(a.clientRefs), String(b.clientRefs)],
     declarações: [JSON.stringify([a.uses, a.requires, a.events, a.provides]), JSON.stringify([b.uses, b.requires, b.events, b.provides])],
   };
@@ -80,6 +91,12 @@ export function validateCatalog(catalog: Catalog, isNew: (name: string, version:
         const fit = Object.values(catalog[child] ?? {}).filter((c) => satisfies(c.version, range));
         if (!fit.length) {
           errors.push(`${name}@${e.version} usa ${child} ${range}, mas nenhuma versão publicada de ${child} atende`);
+          continue;
+        }
+        // só do app mobile (sem bundle web): os filhos precisam do bundle nativo
+        if (e.native && !e.server && !e.client && !e.rsc) {
+          const noNative = fit.find((c) => !c.native);
+          if (noNative) errors.push(`${name}@${e.version} (app mobile) usa ${child}@${noNative.version}, que não tem bundle nativo`);
           continue;
         }
         const needsClient = e.kind === "client" || Boolean(e.hydrate) || e.kind === "rsc";

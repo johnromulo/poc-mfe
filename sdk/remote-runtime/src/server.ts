@@ -10,6 +10,7 @@ import { nestedBlockReason, nestedBoundaryProps, type NestedDescriptor } from ".
 import { request } from "./http.js";
 import {
   findCycle,
+  latestOf,
   satisfies,
   sortVersionsDesc,
   type Artifact,
@@ -283,7 +284,16 @@ export function createRemoteRegistry(opts: RemoteRegistryOptions): RemoteRegistr
         }
       }
     }
-    // 4) compatibilidade do shared scope (estilo Module Federation "singleton + requiredVersion")
+    // 4) componentes e telas só do app mobile (mfe.platforms: ["native"], sem bundle web) não
+    //    existem para a web: some do inventário, das versões e da resolução deste host
+    for (const [name, c] of Object.entries(m.components)) {
+      const web = Object.entries(c.versions).filter(([, v]) => v.server || v.client || v.rsc);
+      if (!web.length) delete m.components[name];
+      else if (web.length !== Object.keys(c.versions).length) {
+        m.components[name] = { ...c, versions: Object.fromEntries(web), latest: latestOf(web.map(([v]) => v)) };
+      }
+    }
+    // 5) compatibilidade do shared scope (estilo Module Federation "singleton + requiredVersion")
     for (const [mod, range] of Object.entries(m.shared ?? {})) {
       if (mod === "react" && major(range) !== major(React.version)) {
         throw new RemoteError("shared_mismatch", `registry exige react ${range}, host tem ${React.version}`);

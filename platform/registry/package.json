@@ -25,6 +25,7 @@
   },
   "devDependencies": {
     "@checkout/cart-badge": "workspace:*",
+    "@checkout/cart-screen": "workspace:*",
     "@checkout/cart-summary": "workspace:*",
     "@marketing/promo-banner": "workspace:*",
     "@pedidos/buy-again": "workspace:*",
@@ -32,6 +33,7 @@
     "@poc/commerce": "workspace:*",
     "@poc/remote-runtime": "workspace:*",
     "@poc/ui": "workspace:*",
+    "@produto/home-screen": "workspace:*",
     "@produto/product-card": "workspace:*",
     "@produto/product-shelf": "workspace:*",
     "@produto/recommendations": "workspace:*",
