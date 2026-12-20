@@ -1,6 +1,6 @@
 {
   "name": "@checkout/cart-summary",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "description": "Resumo do carrinho do checkout (hidrata imediatamente)",
   "private": true,
   "type": "module",
@@ -73,7 +73,9 @@
   },
   "dependencies": {
     "@poc/commerce": "workspace:*",
+    "@poc/remote-api": "workspace:*",
     "@poc/ui": "workspace:*",
+    "@poc/ui-native": "workspace:*",
     "lucide-react": "^1.94.0"
   },
   "peerDependencies": {

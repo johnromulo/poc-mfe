@@ -13,7 +13,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import path from "node:path";
 import { createElement, type ComponentType } from "react";
 import { renderToPipeableStream } from "react-server-dom-webpack/server";
-import { restoreTeamSeed } from "./seed.js";
+import { restoreTeamSeed, STORAGE_DIR } from "./seed.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const repo = path.resolve(root, "../..");
@@ -28,7 +28,7 @@ if (existsSync(teamEnv)) process.loadEnvFile(teamEnv);
 const URL_ = process.env.TEAM_REGISTRY_URL;
 if (!URL_) throw new Error(`teams/${TEAM}/.env sem TEAM_REGISTRY_URL`);
 const PORT = Number(new URL(URL_).port);
-const storage = path.join(root, "storage", "teams", TEAM);
+const storage = path.join(STORAGE_DIR, "teams", TEAM);
 // clone novo: serve as versões já publicadas (histórico versionado em seed/)
 restoreTeamSeed(TEAM);
 const publicDir = path.join(storage, "public");
@@ -36,7 +36,7 @@ const rscDir = path.join(storage, "rsc");
 const MAX_BODY = 16 * 1024;
 const RSC_ROUTE = /^\/rsc\/([a-z0-9-]+)\/([\w.-]+)$/;
 const DATA_ROUTE = /^\/data\/([a-z0-9.-]+)\/([\w.-]+)$/;
-const TYPES: Record<string, string> = { ".json": "application/json", ".mjs": "text/javascript", ".cjs": "text/javascript", ".css": "text/css; charset=utf-8" };
+const TYPES: Record<string, string> = { ".json": "application/json", ".mjs": "text/javascript", ".cjs": "text/javascript", ".js": "text/javascript", ".css": "text/css; charset=utf-8" };
 
 type HttpError = Error & { status?: number; code?: string };
 

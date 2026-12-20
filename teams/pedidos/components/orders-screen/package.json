@@ -1,0 +1,52 @@
+{
+  "name": "@pedidos/orders-screen",
+  "version": "1.0.0",
+  "description": "Tela Pedidos do app mobile (time pedidos): rastreio + compre de novo, por <Remote>",
+  "private": true,
+  "type": "module",
+  "main": "dist/index.js",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "!dist/**/*.unit.test.*"
+  ],
+  "sideEffects": false,
+  "mfe": {
+    "kind": "island",
+    "hydrate": false,
+    "platforms": [
+      "native"
+    ],
+    "screen": {
+      "path": "/pedidos",
+      "title": "Pedidos",
+      "order": 3
+    },
+    "uses": {
+      "order-tracker": "^1",
+      "buy-again": "^1"
+    }
+  },
+  "scripts": {
+    "build": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@poc/remote-api": "workspace:*",
+    "@poc/ui-native": "workspace:*"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24",
+    "@types/react": "^19",
+    "react": "19.3.1",
+    "typescript": "^5"
+  }
+}

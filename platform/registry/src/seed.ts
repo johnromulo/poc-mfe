@@ -16,7 +16,10 @@ import type { VersionEntry } from "@poc/remote-runtime/manifest";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const repo = path.resolve(root, "../..");
 export const SEED_DIR = path.join(root, "seed");
-export const STORAGE_DIR = path.join(root, "storage");
+// REGISTRY_STORAGE_DIR: outro diretório (ex.: um ambiente de teste não mexe no estado deste)
+/** REGISTRY_SKIP_SEED=1: não restaura o histórico (ambiente de teste com os times em outras portas). */
+const SKIP = process.env.REGISTRY_SKIP_SEED === "1";
+export const STORAGE_DIR = process.env.REGISTRY_STORAGE_DIR ?? path.join(root, "storage");
 
 type TeamIndex = { components: Record<string, Record<string, VersionEntry>>; previews?: Record<string, unknown> };
 type HubIndex = { owners: Record<string, string>; seen: Record<string, Record<string, string>> };
@@ -50,6 +53,7 @@ function currentVersions(team: string): Record<string, string> {
 
 /** Mescla no ambiente do time as versões do retrato que ainda não estão lá. Devolve quantas entraram. */
 export function restoreTeamSeed(team: string): number {
+  if (SKIP) return 0;
   const seedDir = path.join(SEED_DIR, "teams", team);
   const seed = readJson<TeamIndex | null>(path.join(seedDir, "index.json"), null);
   if (!seed) return 0;
@@ -86,6 +90,7 @@ export function restoreTeamSeed(team: string): number {
 
 /** Mescla no índice do hub o que o retrato diz que já foi aceito. */
 export function restoreHubSeed(hubDir: string): number {
+  if (SKIP) return 0;
   const seed = readJson<HubIndex | null>(path.join(SEED_DIR, "hub-index.json"), null);
   if (!seed) return 0;
   const file = path.join(hubDir, "index.json");

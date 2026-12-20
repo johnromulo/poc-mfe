@@ -58,6 +58,8 @@ export function apps(): App[] {
       const appDir = path.join(dir, a);
       const pkgFile = path.join(appDir, "package.json");
       if (!existsSync(pkgFile)) continue;
+      // app mobile (Expo) não é micro front-end web: sobe com `pnpm mobile`, fora do start:all
+      if (!existsSync(path.join(appDir, "next.config.ts"))) continue;
       const pkg = JSON.parse(readFileSync(pkgFile, "utf8")) as { name: string; scripts?: { start?: string } };
       const port = Number(/-p\s+(\d+)/.exec(pkg.scripts?.start ?? "")?.[1] ?? 0);
       const conf = existsSync(path.join(appDir, "next.config.ts")) ? readFileSync(path.join(appDir, "next.config.ts"), "utf8") : "";

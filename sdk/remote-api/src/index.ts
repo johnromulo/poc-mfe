@@ -10,6 +10,8 @@ export type RemoteProps = {
   props?: Record<string, unknown>;
   /** o que aparece se o filho falhar, não estiver declarado ou formar ciclo */
   fallback?: ReactNode;
+  /** app mobile: altura reservada enquanto o filho chega (na web o esqueleto vem do componente) */
+  placeholderHeight?: number;
 };
 
 /**
@@ -27,4 +29,12 @@ export type RemoteData = Readonly<Record<string, unknown>>;
 /** Lê um contrato da prop `data` com o tipo publicado pelo dono do dado. */
 export function readData<T>(data: RemoteData | undefined, contract: string): T | undefined {
   return data?.[contract] as T | undefined;
+}
+
+/**
+ * Pede ao app para ir a uma tela (ex.: "/checkout"). No app mobile o motor nativo mapeia o
+ * caminho para a tela dele; na web os componentes usam links (<a href>) e não chamam isto.
+ */
+export function navigate(_href: string): void {
+  throw new Error("[mfe] navigate() é fornecido pelo app (shared scope)");
 }

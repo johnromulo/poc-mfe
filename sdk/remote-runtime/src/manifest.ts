@@ -38,6 +38,17 @@ export interface VersionEntry {
    * sem CLS). Gerado na publicação a partir de `mfe.skeleton`.
    */
   skeleton?: Artifact;
+  /**
+   * Bundle do app MOBILE (React Native/Expo): CommonJS com a view `.native` do componente e as
+   * mesmas camadas contracts/core/sdk da web. O app confere o SRI antes de executar (OTA por
+   * componente, sem publicar o app na loja). Só existe se o componente tem `index.native`.
+   */
+  native?: Artifact;
+  /**
+   * Tela do app mobile que esta versão entrega (mfe.screen): o app monta a navegação com as telas
+   * do manifesto — cada time é dono das telas dele, como as zonas da web.
+   */
+  screen?: ScreenInfo;
   /** componentes de cliente que um RSC renderiza (resolvidos pela versão escolhida no host) */
   clientRefs?: string[];
   /**
@@ -53,6 +64,13 @@ export interface VersionEntry {
   provides?: Record<string, DataProvider>;
   /** eventos de página que esta versão dispara e escuta (cada evento tem um time dono) */
   events?: { emits?: string[]; listens?: string[] };
+}
+
+/** Tela do app mobile: caminho (o mesmo da web, ex.: "/checkout"), título da aba e ordem. */
+export interface ScreenInfo {
+  path: string;
+  title: string;
+  order?: number;
 }
 
 /** Pedido de dado: contrato na versão `version` (major), com params tirados das props do componente. */

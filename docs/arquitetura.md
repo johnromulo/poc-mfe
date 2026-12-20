@@ -19,6 +19,8 @@ ou web) e na extensão "Draw.io Integration" do VS Code.
 | 11 · API mock | [11. Dados por API (mock): SSR e browser](#11-dados-por-api-mock-ssr-e-browser) |
 | 12 · Comandos | [README: Tudo com um comando](../README.md#tudo-com-um-comando) |
 | 13 · Esqueleto | [Esqueleto de carregamento do próprio componente](#esqueleto-de-carregamento-do-próprio-componente-sem-cls) |
+| 14 · App mobile | [12. App mobile: um app na loja, cada time entrega o dele](#12-app-mobile-um-app-na-loja-cada-time-entrega-o-dele) |
+| 15 · OTA no app | [12. App mobile](#ota-de-um-componente-o-mesmo-fluxo-da-web) |
 
 ---
 
@@ -573,4 +575,36 @@ Detalhes:
   carrinho no cookie `mfe_cart`, para versões antigas fixadas em algum app (ex.: o minicart 1.3.0 no Checkout)
   continuarem vendo o mesmo carrinho.
 - Em produção, a API ficaria atrás do domínio dos apps (BFF ou gateway), e a sessão seria a do login.
+
+## 12. App mobile: um app na loja, cada time entrega o dele
+
+O app mobile (`teams/produto/apps/shell-mobile`, Expo) é **um só** na loja, mas funciona como um shell fino.
+Ele tem as abas, o motor nativo e o design system. As telas e os componentes chegam do hub em runtime, publicados
+por cada time no próprio ambiente, com a mesma assinatura e o mesmo SRI da web.
+
+| | Web | App mobile |
+|---|---|---|
+| Distribuição | um app Next por time (zona) | um app na loja (o shell) |
+| O que é de cada time | o app dele + os componentes | as **telas** (`mfe.screen`) e os componentes, por OTA |
+| Artefato | `.server.cjs`, `.client.mjs`, `.css` | `.native.js` (CommonJS, Hermes), na mesma versão |
+| Camadas | contracts · core · sdk · view | as mesmas; muda só a view (`*.native.tsx`) |
+| Design system | `@poc/ui` (shadcn) | `@poc/ui-native`; os dois leem `@poc/tokens` |
+
+- **Telas por time.** Um pacote com `mfe.screen: { path, title, order }` e `mfe.platforms: ["native"]` vira uma
+  aba do app (`home-screen` do time produto, `cart-screen` do time checkout). O hub exige que os filhos de uma tela
+  nativa tenham `.native.js`. O motor web ignora esses pacotes.
+- **Motor nativo** (`sdk/remote-native`). Ele abre com o último manifesto verificado do disco e pergunta ao hub a
+  cada 5 s. Confere a assinatura (Ed25519) e o SRI em JS puro, guarda os bundles no aparelho e executa com o shared
+  scope do app. `<Remote>` aninhado e dados de outros times (`requires`) funcionam como na web.
+- **Time novo.** O time pedidos publica `orders-screen` ("Pedidos"), `order-tracker` e `buy-again` no próprio
+  ambiente antes de entrar no hub. `pnpm hub:add pedidos` faz a aba aparecer no app aberto, sem loja.
+- **Limite.** Só JavaScript vem por OTA: um módulo nativo novo exige um app novo na loja.
+
+### OTA de um componente: o mesmo fluxo da web
+
+1. O time muda a view (`*.native.tsx`, e a web se quiser) e sobe a versão (`2.4.0 → 2.5.0`).
+2. Ele publica no próprio ambiente: saem os artefatos da web e o `.native.js` da 2.5.0. A 2.4.0 continua lá.
+3. O hub puxa, valida e assina o manifesto global.
+4. A web revalida pelo webhook. O app vê a versão nova na próxima verificação, baixa o `.native.js`, confere o SRI
+   e troca na tela ("Atualização OTA aplicada"). Fixar ou voltar a versão: aba **Versões** do app.
 

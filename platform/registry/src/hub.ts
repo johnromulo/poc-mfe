@@ -26,7 +26,8 @@ const POLL_MS = Number(process.env.HUB_POLL_MS ?? 15_000);
 // Em produção, nunca: versão publicada é imutável.
 const DEV = process.env.HUB_DEV === "1";
 const MANIFEST_TTL_MS = 7 * 24 * 3600 * 1000;
-const REG_FILE = path.join(root, "hub", "teams.json");
+// HUB_REGISTRATIONS_FILE: outro cadastro (ex.: um hub de teste com os times em outras portas)
+const REG_FILE = process.env.HUB_REGISTRATIONS_FILE ?? path.join(root, "hub", "teams.json");
 // HUB_STORAGE_DIR: outro diretório (ex.: um segundo hub de teste não mexe no estado deste)
 const HUB_DIR = process.env.HUB_STORAGE_DIR ?? path.join(root, "storage", "hub");
 const CACHE_DIR = path.join(HUB_DIR, "cache");
@@ -137,7 +138,7 @@ function validateTeam(reg: Registration, m: Manifest): string[] {
     if (owner && owner !== reg.name) errors.push(`o componente "${name}" pertence ao time ${owner}; o time ${reg.name} não pode publicá-lo`);
     for (const e of Object.values(record.versions)) {
       const id = `${name}@${e.version}`;
-      for (const url of [e.server?.url, e.client?.url, e.css?.url, e.skeleton?.url, e.rsc?.url, ...Object.values(e.provides ?? {}).map((p) => p.url)]) {
+      for (const url of [e.server?.url, e.client?.url, e.css?.url, e.skeleton?.url, e.native?.url, e.rsc?.url, ...Object.values(e.provides ?? {}).map((p) => p.url)]) {
         if (url && !url.startsWith(reg.origin + "/")) errors.push(`${id}: artefato fora do ambiente cadastrado do time (${url})`);
       }
       for (const contract of Object.keys(e.provides ?? {})) {
@@ -244,6 +245,7 @@ async function rebuildGlobal() {
             ...(e.client ? { client: { ...e.client, url: viaHub(reg, e.client.url) } } : {}),
             ...(e.css ? { css: { ...e.css, url: viaHub(reg, e.css.url) } } : {}),
             ...(e.skeleton ? { skeleton: { ...e.skeleton, url: viaHub(reg, e.skeleton.url) } } : {}),
+            ...(e.native ? { native: { ...e.native, url: viaHub(reg, e.native.url) } } : {}),
             ...(e.rsc ? { rsc: { ...e.rsc, url: viaHub(reg, e.rsc.url) } } : {}),
             ...(e.provides
               ? { provides: Object.fromEntries(Object.entries(e.provides).map(([c, p]) => [c, { ...p, url: viaHub(reg, p.url) }])) }
@@ -327,7 +329,7 @@ async function teamRequest(req: IncomingMessage): Promise<{ team: string; body: 
   return { team, body };
 }
 
-const TYPES: Record<string, string> = { ".json": "application/json", ".mjs": "text/javascript", ".cjs": "text/javascript", ".css": "text/css; charset=utf-8", ".jpg": "image/jpeg" };
+const TYPES: Record<string, string> = { ".json": "application/json", ".mjs": "text/javascript", ".cjs": "text/javascript", ".js": "text/javascript", ".css": "text/css; charset=utf-8", ".jpg": "image/jpeg" };
 
 /** Artefato de time: cache no hub (imutável); se não está em cache, busca no ambiente do time. */
 async function serveArtifact(res: ServerResponse, pathname: string) {

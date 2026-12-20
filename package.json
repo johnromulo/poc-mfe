@@ -9,6 +9,8 @@
     "hub:add": "pnpm --filter component-registry --reporter=silent compile && node platform/registry/dist/hub-register.js --team",
     "hub:remove": "pnpm --filter component-registry --reporter=silent compile && node platform/registry/dist/hub-unregister.js --team",
     "hub:list": "pnpm --filter devtools --reporter=silent build && node platform/devtools/dist/hub-list.js",
+    "mobile": "pnpm --filter shell-mobile start",
+    "mobile:ios": "pnpm --filter shell-mobile ios",
     "dev": "turbo dev",
     "build": "turbo build",
     "typecheck": "turbo typecheck",

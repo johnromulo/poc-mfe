@@ -1,0 +1,41 @@
+{
+  "name": "@poc/remote-native",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Motor de componentes remotos do app mobile (React Native/Expo): manifesto assinado do hub, SRI, cache local dos bundles, OTA por componente e <Remote>",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "!dist/**/*.unit.test.*"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.json",
+    "dev": "tsc -p tsconfig.json --watch --preserveWatchOutput",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --test \"dist/**/*.unit.test.js\""
+  },
+  "dependencies": {
+    "@noble/ed25519": "^3.0.0",
+    "@noble/hashes": "^2.0.0",
+    "@poc/remote-runtime": "workspace:*"
+  },
+  "peerDependencies": {
+    "react": "^19",
+    "react-native": ">=0.80"
+  },
+  "devDependencies": {
+    "@poc/ui-native": "workspace:*",
+    "@types/node": "^24",
+    "@types/react": "~19.3.0",
+    "react": "19.3.0",
+    "react-native": "0.88.2",
+    "typescript": "^5"
+  }
+}

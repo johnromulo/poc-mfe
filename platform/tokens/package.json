@@ -1,0 +1,27 @@
+{
+  "name": "@poc/tokens",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Tokens do design system (fonte única para web e mobile): cores, raio, tipografia e espaçamento. Gera o CSS da web e o tema do app nativo",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./tokens.css": "./dist/tokens.css"
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.json && node dist/emit-css.js",
+    "dev": "tsc -p tsconfig.json && node dist/emit-css.js && tsc -p tsconfig.json --watch --preserveWatchOutput",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^24",
+    "typescript": "^5"
+  }
+}
