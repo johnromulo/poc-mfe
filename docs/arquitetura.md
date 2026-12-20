@@ -608,3 +608,7 @@ por cada time no próprio ambiente, com a mesma assinatura e o mesmo SRI da web.
 4. A web revalida pelo webhook. O app vê a versão nova na próxima verificação, baixa o `.native.js`, confere o SRI
    e troca na tela ("Atualização OTA aplicada"). Fixar ou voltar a versão: aba **Versões** do app.
 
+**Prévia antes de usar.** Na aba Versões, tocar numa versão renderiza a prévia dela (`<Remote version>`, com os props de
+exemplo do time em `mfe.preview`) sem mudar o que o app usa. "Usar esta versão" fixa a versão no aparelho, ou volta a
+seguir a mais nova, e a tela troca na hora.
+
