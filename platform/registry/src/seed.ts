@@ -63,7 +63,21 @@ export function restoreTeamSeed(team: string): number {
   const added: string[] = [];
   for (const [name, versions] of Object.entries(seed.components)) {
     for (const [v, e] of Object.entries(versions)) {
-      if (index.components[name]?.[v]) continue;
+      const local = index.components[name]?.[v];
+      if (local) {
+        // versão que já existia neste computador (publicada antes do mobile): completa só o
+        // bundle nativo retroativo do histórico. Um nativo de nascença nunca é trocado.
+        const fromSeed = e.native && e.nativeBackfill && (!local.native || local.nativeBackfill) && local.native?.url !== e.native.url;
+        if (!fromSeed) continue;
+        const f = path.join("public", new URL(e.native!.url).pathname);
+        if (!existsSync(path.join(seedDir, f))) continue;
+        mkdirSync(path.dirname(path.join(target, f)), { recursive: true });
+        cpSync(path.join(seedDir, f), path.join(target, f));
+        local.native = e.native;
+        local.nativeBackfill = true;
+        added.push(`${name}@${v} (nativo)`);
+        continue;
+      }
       for (const f of filesOf(e)) {
         const from = path.join(seedDir, f);
         const to = path.join(target, f);
